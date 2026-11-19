@@ -179,6 +179,27 @@ Custom Graph From A Settings JSON Without An Id Is Rendered
     Length Should Be    ${graphs}[0][1]    18
     Should Be Equal    ${graphs}[0][2]    ${{ ["Passed", "Failed", "Skipped"] }}
 
+Custom Graph With Columns Per View Scrolls Through The Runs
+    [Documentation]    A graph with viz.columns shows that many runs at a time, the most recent ones first;
+    ...    its scrollbar and shift + wheel over the chart page through the other runs.
+    Apply Settings JSON
+    ...    s.customGraphs = [{ id: "scroll", section: "run", title: "Scrolling", source: "tests", x: { field: "run" }, series: { field: "status" }, metric: { agg: "count" }, viz: { type: "stacked_bar", columns: 5 } }]
+    Wait For Function    () => !!document.querySelector("#customGraph-scroll-body .custom-graph-scrollbar")    timeout=10s
+    ${range}    Get Custom Graph X Range    scroll
+    Should Be Equal    ${range}    ${{ [13, 17] }}
+    Evaluate JavaScript    ${None}
+    ...    () => { document.querySelector("#customGraph-scroll-body .custom-graph-scrollbar").scrollLeft = 0; }
+    Wait For Function    () => Chart.getChart(document.getElementById("customGraph-scroll-graph")).scales.x.min === 0    timeout=5s
+    ${range}    Get Custom Graph X Range    scroll
+    Should Be Equal    ${range}    ${{ [0, 4] }}
+    Hover    selector=id=customGraph-scroll-graph
+    Keyboard Key    down    Shift
+    Mouse Wheel    0    100
+    Keyboard Key    up    Shift
+    Wait For Function    () => Chart.getChart(document.getElementById("customGraph-scroll-graph")).scales.x.min > 0    timeout=5s
+    ${range}    Get Custom Graph X Range    scroll
+    Should Be Equal As Integers    ${{ ${range}[1] - ${range}[0] }}    4
+
 Custom Graph Follows The Section Filters When Enabled
     Enter Layout Edit Mode
     Open Custom Graph Builder    test

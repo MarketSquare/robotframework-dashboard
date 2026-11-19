@@ -114,6 +114,25 @@ describe('validate_custom_graph_spec', () => {
         expect(validate_custom_graph_spec({ ...base, series: { field: 'name' }, metric: { agg: 'pass_rate' } }).spec.viz.percent).toBe(false);
     });
 
+    it('keeps columns per view only on chart types with an X axis to scroll', () => {
+        const base = { source: 'tests', x: { field: 'run' }, metric: { agg: 'count' } };
+        expect(validate_custom_graph_spec({ ...base, viz: { type: 'bar', columns: 10 } }).spec.viz.columns).toBe(10);
+        expect(validate_custom_graph_spec({ ...base, viz: { type: 'line', columns: '5' } }).spec.viz.columns).toBe(5);
+        expect(validate_custom_graph_spec({ ...base, series: { field: 'name' }, viz: { type: 'heatmap', columns: 5 } }).spec.viz.columns).toBe(5);
+        expect(validate_custom_graph_spec({ ...base, viz: { type: 'hbar', columns: 10 } }).spec.viz).not.toHaveProperty('columns');
+        expect(validate_custom_graph_spec({ ...base, viz: { type: 'table', columns: 10 } }).spec.viz).not.toHaveProperty('columns');
+        expect(validate_custom_graph_spec({ ...base, x: null, viz: { type: 'bar', columns: 10 } }).spec.viz).not.toHaveProperty('columns');
+    });
+
+    it('clamps columns per view and leaves the key out when not set', () => {
+        const base = { source: 'tests', x: { field: 'run' }, metric: { agg: 'count' } };
+        expect(validate_custom_graph_spec({ ...base, viz: { type: 'bar', columns: 1 } }).spec.viz.columns).toBe(2);
+        expect(validate_custom_graph_spec({ ...base, viz: { type: 'bar', columns: 9999 } }).spec.viz.columns).toBe(100);
+        for (const columns of [0, -3, 'abc', null, undefined]) {
+            expect(validate_custom_graph_spec({ ...base, viz: { type: 'bar', columns } }).spec.viz).toEqual({ type: 'bar', percent: false });
+        }
+    });
+
     it('does not reinterpret a spec of a newer version', () => {
         const { errors } = validate_custom_graph_spec({ v: 2, source: 'runs', metric: { agg: 'count' }, viz: { type: 'bar' } });
         expect(errors[0]).toContain('newer version');
@@ -185,6 +204,16 @@ describe('sanitize_custom_graph_spec', () => {
     it('drops options that do not belong to the aggregation', () => {
         const spec = sanitize_custom_graph_spec({ ...create_default_custom_graph_spec(), metric: { agg: 'count', field: 'elapsed_s', ignoreSkips: true } });
         expect(spec.metric).toEqual({ agg: 'count' });
+    });
+});
+
+describe('sanitize_custom_graph_spec columns', () => {
+    it('drops columns per view when the chart type or X axis cannot scroll', () => {
+        const base = { ...create_default_custom_graph_spec(), viz: { type: 'bar', percent: false, columns: 10 } };
+        expect(sanitize_custom_graph_spec(base).viz.columns).toBe(10);
+        expect(sanitize_custom_graph_spec({ ...base, viz: { type: 'donut', percent: false, columns: 10 } }).viz).not.toHaveProperty('columns');
+        expect(sanitize_custom_graph_spec({ ...base, x: null }).viz).not.toHaveProperty('columns');
+        expect(sanitize_custom_graph_spec({ ...base, viz: { type: 'bar', percent: false, columns: 0 } }).viz).not.toHaveProperty('columns');
     });
 });
 

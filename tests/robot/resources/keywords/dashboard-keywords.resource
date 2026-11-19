@@ -784,6 +784,13 @@ Get Custom Graphs In Grid
     ...    () => [...document.querySelectorAll('#${grid} [data-gs-id^="customGraph-"]')].map(el => { const canvas = el.querySelector("canvas"); const chart = canvas ? Chart.getChart(canvas) : null; return [el.querySelector("h6").innerText, chart?.data.labels ?? [], chart ? chart.data.datasets.map(dataset => dataset.label) : [], chart?.data.datasets[0]?.data.length ?? 0]; })
     RETURN    ${graphs}
 
+Get Custom Graph X Range
+    [Documentation]    [min, max] of the x scale of the custom graph with id ${id}: the columns in view.
+    [Arguments]    ${id}
+    ${range}    Evaluate JavaScript    ${None}
+    ...    () => { const scale = Chart.getChart(document.getElementById("customGraph-${id}-graph")).scales.x; return [scale.min, scale.max]; }
+    RETURN    ${range}
+
 Get Stat Widgets In Grid
     [Documentation]    [title, value] of every custom stat widget tile in the grid.
     [Arguments]    ${grid}
