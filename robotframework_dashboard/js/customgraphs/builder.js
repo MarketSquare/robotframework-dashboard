@@ -21,6 +21,7 @@ import {
     sanitize_custom_graph_spec,
     is_custom_graph_status_grouped,
     custom_graph_supports_percent,
+    custom_graph_supports_columns,
 } from "./spec.js";
 import { CUSTOM_GRAPH_PRESETS } from "./presets.js";
 import { get_custom_graph_rows } from "./engine.js";
@@ -165,6 +166,8 @@ function render_custom_graph_form() {
                         data-viz="${viz.key}" aria-pressed="${viz.key === draft.viz.type}">${viz.label}</button>`).join("");
     document.getElementById("customGraphPercentGroup").hidden = !custom_graph_supports_percent(draft);
     document.getElementById("customGraphPercent").checked = draft.viz.percent === true;
+    document.getElementById("customGraphColumnsGroup").hidden = !custom_graph_supports_columns(draft);
+    document.getElementById("customGraphColumns").value = draft.viz.columns || "";
     document.getElementById("customGraphGlobalFilters").checked = draft.useGlobalFilters !== false;
     const sectionData = CUSTOM_GRAPH_SECTION_FILTER_DATA[customGraphSection];
     document.getElementById("customGraphSectionFiltersGroup").hidden = !sectionData;
@@ -209,6 +212,8 @@ function read_custom_graph_form() {
     draft.order = document.getElementById("customGraphOrder").value;
     draft.limit = parseInt(document.getElementById("customGraphLimit").value, 10) || 0;
     draft.viz = { type: customGraphDraft.viz.type, percent: document.getElementById("customGraphPercent").checked };
+    const columns = parseInt(document.getElementById("customGraphColumns").value, 10) || 0;
+    if (columns > 0) draft.viz.columns = columns;
     draft.useGlobalFilters = document.getElementById("customGraphGlobalFilters").checked;
     draft.useSectionFilters = !!CUSTOM_GRAPH_SECTION_FILTER_DATA[customGraphSection]
         && document.getElementById("customGraphSectionFilters").checked;
