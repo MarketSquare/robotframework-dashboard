@@ -135,6 +135,7 @@ Rules the engine relies on:
 - A run/suite/keyword row grouped by status lands in every status it has counts for; only aggregations flagged `statusSplit` (count, passed, failed, skipped) stay correct there, so `get_custom_graph_aggs(source, statusGrouped)` offers only those.
 - `percent` needs a split by and a `sums` aggregation (`custom_graph_supports_percent`).
 - The heatmap places cells on the keys and maps them to labels in the tick and tooltip callbacks; run labels are not unique.
+- Column scrolling (`viz.columns`, only on `CUSTOM_GRAPH_SCROLL_VIZ_TYPES` with an X axis, key left out when unset): `viz.js` turns a `{ start, count }` view into the x scale `min`/`max` (category indexes, run starts on the line time axis); `widgets.js` keeps the view per chart id in `customGraphViews` and drives it from the `.custom-graph-scrollbar` and shift + wheel.
 
 Adding a field: one entry in `fields.js` + the value in `build_custom_graph_rows` (engine.js) + a unit test. Adding a preset: one entry in `presets.js` + a row in `docs/custom-graphs.md`. `viz.js` is unit tested in `viz.test.js`. Robot coverage lives in `08_layout.robot` (`Get Custom Graphs In Grid` reads charts via `Chart.getChart(canvas)`).
 
