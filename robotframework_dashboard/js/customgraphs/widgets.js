@@ -16,13 +16,23 @@ import {
 } from "../variables/globals.js";
 import { CUSTOM_GRAPH_SECTIONS, validate_custom_graph_spec } from "./spec.js";
 import { run_custom_graph_query } from "./engine.js";
-import { build_custom_graph_chart_config, build_custom_graph_table_html } from "./viz.js";
+import {
+    build_custom_graph_chart_config,
+    build_custom_graph_table_html,
+    get_custom_graph_view_size,
+    get_custom_graph_x_range,
+} from "./viz.js";
 
 // graphs switched to their data table with the "show data" button, for this page load only
 const customGraphDataView = new Set();
 // not kept on window like the built-in graphs: window[canvasId] would resolve to the canvas
 // element itself (named element access), since custom graph ids are not declared up front
 const customGraphCharts = new Map();
+// column scrolling state per chart id: { start, count, total, spec, result }. Kept apart from the
+// charts, so the scroll position survives the chart being recreated (fullscreen, edits, filters)
+const customGraphViews = new Map();
+// a mouse wheel notch is at least this many pixels; smaller deltas come from a touchpad
+const CUSTOM_GRAPH_WHEEL_NOTCH = 40;
 const CUSTOM_GRAPH_FILTER_SECTIONS = ["suite", "test", "keyword"];
 const CUSTOM_GRAPH_FULLSCREEN_LIMIT_FACTOR = 5;
 let customGraphFullscreenId = null;
@@ -123,6 +133,88 @@ function create_custom_graph_chart(canvas, config, logClick) {
     }
 }
 
+// the columns a graph with column scrolling shows: the previous position when the graph is
+// redrawn, otherwise the most recent columns of a time ordered axis or the first ones of any other
+function get_custom_graph_view(chartId, spec, result, count) {
+    const previous = customGraphViews.get(chartId);
+    const total = result.x.length;
+    const maxStart = total - count;
+    let start;
+    if (previous && previous.count === count) {
+        // a graph scrolled to its end stays there when new runs come in
+        start = previous.start >= previous.total - previous.count ? maxStart : Math.min(previous.start, maxStart);
+    } else {
+        const chronological = (result.xKind === "run" || result.xKind === "time") && spec.order === "auto";
+        start = chronological ? maxStart : 0;
+    }
+    const view = { start, count, total, spec, result };
+    customGraphViews.set(chartId, view);
+    return view;
+}
+
+function build_custom_graph_scroll_html(chartId) {
+    return `<div class="custom-graph-scroll">
+                <div class="custom-graph-canvas"><canvas id="${chartId}"></canvas></div>
+                <div class="custom-graph-scrollbar"><div class="custom-graph-scrollbar-content"></div></div>
+            </div>`;
+}
+
+// moves the scrollbar to the columns in view; the scrollbar content is as many times wider than
+// the scrollbar as there are views of columns, so one column is clientWidth / count pixels
+function sync_custom_graph_scrollbar(scrollbar, view) {
+    scrollbar.firstElementChild.style.width = `${(view.total / view.count) * 100}%`;
+    scrollbar.scrollLeft = view.start * (scrollbar.clientWidth / view.count);
+}
+
+function show_custom_graph_view(chartId, start) {
+    const view = customGraphViews.get(chartId);
+    const chart = customGraphCharts.get(chartId);
+    if (!view || !chart || start === view.start) return;
+    view.start = start;
+    Object.assign(chart.options.scales.x, get_custom_graph_x_range(view.spec, view.result, start, view.count));
+    chart.update("none"); // no animation
+}
+
+// wires the scrollbar of a freshly built scroll container: scrolling it pages the chart through
+// the columns, shift + wheel (or a horizontal touchpad swipe) over the chart scrolls it
+function setup_custom_graph_scroll(body, chartId) {
+    const container = body.querySelector(".custom-graph-scroll");
+    const scrollbar = body.querySelector(".custom-graph-scrollbar");
+    scrollbar.addEventListener("scroll", () => {
+        const view = customGraphViews.get(chartId);
+        if (!view) return;
+        const scrollable = scrollbar.scrollWidth - scrollbar.clientWidth;
+        const maxStart = view.total - view.count;
+        const start = scrollable > 0 ? Math.round((scrollbar.scrollLeft / scrollable) * maxStart) : 0;
+        show_custom_graph_view(chartId, Math.max(0, Math.min(maxStart, start)));
+    });
+    container.addEventListener("wheel", (event) => {
+        const view = customGraphViews.get(chartId);
+        // return if scroll not mostly horizontal (on touchpad for example)
+        if (!view || (!event.shiftKey && Math.abs(event.deltaX) <= Math.abs(event.deltaY))) return;
+        event.preventDefault();
+        // browsers report shift + wheel as deltaX or as deltaY, depending on the browser and OS
+        let delta = event.deltaX || event.deltaY;
+        if (event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL) delta *= CUSTOM_GRAPH_WHEEL_NOTCH;
+        const columnWidth = scrollbar.clientWidth / view.count;
+        // a wheel notch moves at least one column, a touchpad keeps scrolling smoothly
+        if (Math.abs(delta) >= CUSTOM_GRAPH_WHEEL_NOTCH && Math.abs(delta) < columnWidth) delta = Math.sign(delta) * columnWidth;
+        scrollbar.scrollLeft += delta;
+    }, { passive: false }); // prevent default handling from browser
+    // a graph drawn while hidden (builder tab, collapsed section) has a scrollbar without a width;
+    // it is moved to the columns in view once it gets one, and again after every resize
+    const observer = new ResizeObserver(() => {
+        // the scrollbar is replaced when the graph switches to a table, a message or no scrolling
+        if (!scrollbar.isConnected) {
+            observer.disconnect();
+            return;
+        }
+        const view = customGraphViews.get(chartId);
+        if (view) sync_custom_graph_scrollbar(scrollbar, view);
+    });
+    observer.observe(scrollbar);
+}
+
 function show_custom_graph_message(body, chartId, message) {
     destroy_custom_graph_chart(chartId);
     body.innerHTML = `<div class="custom-graph-message">${escape_html(message)}</div>`;
@@ -159,12 +251,17 @@ function draw_custom_graph_into(body, rawSpec, chartId, { forceCreate = false, s
         body.innerHTML = build_custom_graph_table_html(spec, result);
         return;
     }
-    if (!body.querySelector("canvas") || body.querySelector("canvas").id !== chartId) {
+    const viewSize = get_custom_graph_view_size(spec, result);
+    const view = viewSize > 0 ? get_custom_graph_view(chartId, spec, result, viewSize) : null;
+    if (!view) customGraphViews.delete(chartId);
+    const canvas = body.querySelector("canvas");
+    if (!canvas || canvas.id !== chartId || !!view !== !!body.querySelector(".custom-graph-scroll")) {
         destroy_custom_graph_chart(chartId);
-        body.innerHTML = `<canvas id="${chartId}"></canvas>`;
+        body.innerHTML = view ? build_custom_graph_scroll_html(chartId) : `<canvas id="${chartId}"></canvas>`;
+        if (view) setup_custom_graph_scroll(body, chartId);
         forceCreate = true;
     }
-    const config = build_custom_graph_chart_config(spec, result);
+    const config = build_custom_graph_chart_config(spec, result, view);
     const chart = customGraphCharts.get(chartId);
     if (forceCreate || !chart) {
         create_custom_graph_chart(body.querySelector("canvas"), config, result.xKind === "run" && !["donut", "heatmap"].includes(spec.viz.type));
@@ -173,6 +270,7 @@ function draw_custom_graph_into(body, rawSpec, chartId, { forceCreate = false, s
         chart.options = config.options;
         chart.update();
     }
+    if (view) sync_custom_graph_scrollbar(body.querySelector(".custom-graph-scrollbar"), view);
 }
 
 function draw_custom_graph(graph, forceCreate = false) {
@@ -325,6 +423,7 @@ function delete_custom_graph(id, gridStack) {
     if (item) gridStack.removeWidget(item);
     set_local_storage_item("customGraphs", get_custom_graphs().filter(graph => graph.id !== id));
     customGraphDataView.delete(id);
+    customGraphViews.delete(`customGraph-${id}-graph`);
     document.dispatchEvent(new CustomEvent("layout-user-action"));
 }
 

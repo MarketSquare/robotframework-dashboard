@@ -4,6 +4,34 @@
   min-height: 0;
 }
 
+/* column scrolling: the chart above a scrollbar that pages it through the columns */
+.custom-graph-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* a zero basis keeps Chart.js from growing the container with the canvas in a resize loop */
+.custom-graph-canvas {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.custom-graph-scrollbar {
+  flex: 0 0 auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.custom-graph-scrollbar-content {
+  height: 1px;
+}
+
 .custom-graph-message {
   margin: auto;
   padding: 1rem;
