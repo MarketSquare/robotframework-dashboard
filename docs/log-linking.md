@@ -6,6 +6,8 @@ outline: deep
 
 Enable interactive log navigation directly from dashboard graphs. When enabled, clicking on a graph element (run, suite, test, or keyword) opens the corresponding `log.html` file. And in the case of suites or tests the log opens at the correct suite or test within the log file.
 
+[Custom graphs](/custom-graphs.md#working-with-custom-graphs) link to logs too: a value made up of several runs lets you pick the run first.
+
 ## Enabling Log Linking
 
 Add the `--uselogs` (or `-u`) flag when generating your dashboard:

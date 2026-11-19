@@ -136,6 +136,7 @@ Rules the engine relies on:
 - `percent` needs a split by and a `sums` aggregation (`custom_graph_supports_percent`).
 - The heatmap places cells on the keys and maps them to labels in the tick and tooltip callbacks; run labels are not unique.
 - Column scrolling (`viz.columns`, only on `CUSTOM_GRAPH_SCROLL_VIZ_TYPES` with an X axis, key left out when unset): `viz.js` turns a `{ start, count }` view into the x scale `min`/`max` (category indexes, run starts on the line time axis); `widgets.js` keeps the view per chart id in `customGraphViews` and drives it from the `.custom-graph-scrollbar` and shift + wheel.
+- Log linking: every result series carries `runs[column]` = `[{ runStart, id }]` (`id` = the one suite/test of that run in the cell, else `""`). `viz.js` drops the built-in `onClick`; `get_custom_graph_clicked_value` maps a clicked element to `{ name, runs }` and `widgets.js` opens it with `open_test_log` (one run) or `eventlisteners/custom_graph_runs_modal.js` (several). Off in the builder preview (`logLinks: false`).
 
 Adding a field: one entry in `fields.js` + the value in `build_custom_graph_rows` (engine.js) + a unit test. Adding a preset: one entry in `presets.js` + a row in `docs/custom-graphs.md`. `viz.js` is unit tested in `viz.test.js`. Robot coverage lives in `08_layout.robot` (`Get Custom Graphs In Grid` reads charts via `Chart.getChart(canvas)`).
 
