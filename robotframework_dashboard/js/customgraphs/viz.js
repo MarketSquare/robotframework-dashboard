@@ -147,7 +147,7 @@ function get_custom_graph_heatmap_color(spec, value, max) {
 
 // the cells are placed on the unique keys, not on the labels: runs with the same name (run name
 // or alias labels) would otherwise share a column and draw on top of each other
-function build_custom_graph_heatmap_config(spec, result, xTitle) {
+function build_custom_graph_heatmap_config(spec, result, xTitle, view) {
     const columns = result.x.map(String);
     const rows = result.series.map(item => String(item.key));
     const columnLabels = new Map(columns.map((key, index) => [key, String(result.xLabels[index])]));
@@ -170,7 +170,8 @@ function build_custom_graph_heatmap_config(spec, result, xTitle) {
                 backgroundColor: (context) => get_custom_graph_heatmap_color(spec, context.raw?.v, max),
                 borderWidth: 1,
                 borderColor: "rgba(128, 128, 128, 0.2)",
-                width: ({ chart }) => Math.max(1, (chart.chartArea?.width ?? 0) / Math.max(1, columns.length) - 2),
+                // with column scrolling only the columns in view share the width
+                width: ({ chart }) => Math.max(1, (chart.chartArea?.width ?? 0) / Math.max(1, view ? view.count : columns.length) - 2),
                 height: ({ chart }) => Math.max(1, (chart.chartArea?.height ?? 0) / Math.max(1, rows.length) - 2),
             }],
         },
@@ -225,12 +226,45 @@ function build_custom_graph_heatmap_config(spec, result, xTitle) {
     };
 }
 
-// returns the Chart.js config of a custom graph, or null when the result is empty
-function build_custom_graph_chart_config(spec, result) {
+// the number of columns a graph shows at a time, or 0 when all of them fit in the spec's columns
+function get_custom_graph_view_size(spec, result) {
+    const columns = spec.viz?.columns ?? 0;
+    const isSet = columns > 0;
+    const hasMoreColumnsThanFit = result.x.length > columns;
+    return isSet && hasMoreColumnsThanFit ? columns : 0;
+}
+
+// Returns the { min, max } of the X axis that shows `count` columns, beginning at column `start`.
+// Most graphs have a category axis, so min and max are column positions (0, 1, 2, ...).
+// A line graph over runs has a time axis instead, so min and max are run start times.
+function get_custom_graph_x_range(spec, result, start, count) {
+    const end = Math.min(result.x.length, start + count) - 1;
+    if (spec.viz.type === "line" && result.xKind === "run") {
+        return { min: strip_tz_suffix(String(result.x[start])), max: strip_tz_suffix(String(result.x[end])) };
+    }
+    return { min: start, max: end };
+}
+
+function apply_custom_graph_view(config, spec, result, view) {
+    Object.assign(config.options.scales.x, get_custom_graph_x_range(spec, result, view.start, view.count));
+    // a category axis looks a numeric min/max up as a label first, so labels that are numbers
+    // themselves (e.g. a number field on the X axis) would select the wrong columns
+    if (Array.isArray(config.data.labels)) config.data.labels = config.data.labels.map(String);
+    // values of columns outside the view would be drawn over the axes
+    if (config.options.plugins.datalabels) config.options.plugins.datalabels.clip = true;
+}
+
+// returns the Chart.js config of a custom graph, or null when the result is empty. view
+// ({ start, count }) shows count columns from start, for column scrolling
+function build_custom_graph_chart_config(spec, result, view = null) {
     if (result.x.length === 0 || result.series.length === 0) return null;
     const xTitle = get_custom_graph_axis_title(spec);
     const valueTitle = get_custom_graph_value_title(result);
-    if (spec.viz.type === "heatmap") return build_custom_graph_heatmap_config(spec, result, xTitle);
+    if (spec.viz.type === "heatmap") {
+        const heatmap = build_custom_graph_heatmap_config(spec, result, xTitle, view);
+        if (view) apply_custom_graph_view(heatmap, spec, result, view);
+        return heatmap;
+    }
     let config;
     if (spec.viz.type === "line") config = build_custom_graph_line_config(spec, result, xTitle, valueTitle);
     else if (spec.viz.type === "donut") config = build_custom_graph_donut_config(spec, result);
@@ -248,6 +282,7 @@ function build_custom_graph_chart_config(spec, result) {
     if (result.meta.hiddenSeries > 0) {
         config.options.plugins.subtitle = { display: true, text: `${result.meta.hiddenSeries} more series not shown` };
     }
+    if (view && config.options.scales) apply_custom_graph_view(config, spec, result, view);
     return config;
 }
 
@@ -270,6 +305,8 @@ function build_custom_graph_table_html(spec, result) {
 
 export {
     build_custom_graph_chart_config,
+    get_custom_graph_view_size,
+    get_custom_graph_x_range,
     build_custom_graph_table_html,
     format_custom_graph_value,
 };
