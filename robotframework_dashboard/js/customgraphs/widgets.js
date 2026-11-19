@@ -3,7 +3,9 @@ import { settings, get_run_label } from "../variables/settings.js";
 import { set_local_storage_item } from "../localstorage.js";
 import { add_alert, generate_id } from "../common.js";
 import { apply_widget_control_icons } from "../theme.js";
-import { open_log_from_label } from "../log.js";
+import { open_log_from_label, open_test_log } from "../log.js";
+import { use_logs } from "../variables/data.js";
+import { open_custom_graph_runs_modal } from "../eventlisteners/custom_graph_runs_modal.js";
 import { get_transformed_data } from "../filter/pipeline.js";
 import { get_suite_data_exclusion, get_keyword_select_key, get_test_section_predicate } from "../graph_data/helpers.js";
 import {
@@ -21,6 +23,7 @@ import {
     build_custom_graph_table_html,
     get_custom_graph_view_size,
     get_custom_graph_x_range,
+    get_custom_graph_clicked_value,
 } from "./viz.js";
 
 // graphs switched to their data table with the "show data" button, for this page load only
@@ -215,6 +218,16 @@ function setup_custom_graph_scroll(body, chartId) {
     observer.observe(scrollbar);
 }
 
+// opens the log behind a clicked value: directly when one run is behind it, else after picking a run
+function open_custom_graph_value_log(spec, result, event, chart) {
+    // bars react to the whole column (interaction mode "x"), the log belongs to the clicked part
+    const [clicked] = chart.getElementsAtEventForMode(event, "nearest", { intersect: true }, false);
+    const value = get_custom_graph_clicked_value(spec, result, clicked);
+    if (!value || value.runs.length === 0) return;
+    if (value.runs.length === 1) open_test_log(value.runs[0].runStart, value.runs[0].id);
+    else open_custom_graph_runs_modal(value.name, value.runs);
+}
+
 function show_custom_graph_message(body, chartId, message) {
     destroy_custom_graph_chart(chartId);
     body.innerHTML = `<div class="custom-graph-message">${escape_html(message)}</div>`;
@@ -222,7 +235,7 @@ function show_custom_graph_message(body, chartId, message) {
 
 // draws one spec into a graph body: a chart, its data table, or a message explaining why there
 // is nothing to show. Shared by the grid tiles and the builder preview
-function draw_custom_graph_into(body, rawSpec, chartId, { forceCreate = false, showTable = false, fullscreen = false } = {}) {
+function draw_custom_graph_into(body, rawSpec, chartId, { forceCreate = false, showTable = false, fullscreen = false, logLinks = true } = {}) {
     const { spec, errors } = validate_custom_graph_spec(rawSpec);
     if (errors.length > 0) {
         show_custom_graph_message(body, chartId, errors[0]);
@@ -262,6 +275,7 @@ function draw_custom_graph_into(body, rawSpec, chartId, { forceCreate = false, s
         forceCreate = true;
     }
     const config = build_custom_graph_chart_config(spec, result, view);
+    if (use_logs && logLinks) config.options.onClick = (event, _elements, chart) => open_custom_graph_value_log(spec, result, event, chart);
     const chart = customGraphCharts.get(chartId);
     if (forceCreate || !chart) {
         create_custom_graph_chart(body.querySelector("canvas"), config, result.xKind === "run" && !["donut", "heatmap"].includes(spec.viz.type));

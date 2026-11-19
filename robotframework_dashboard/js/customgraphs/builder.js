@@ -232,7 +232,8 @@ function render_custom_graph_preview() {
         .map(error => `<div>${escape_html(error)}</div>`).join("");
     const body = document.getElementById("customGraphPreviewBody");
     if (!body.offsetParent) return;
-    draw_custom_graph_into(body, customGraphDraft, CUSTOM_GRAPH_PREVIEW_ID, { forceCreate: true });
+    // a click on a value would open the run picker on top of the builder dialog
+    draw_custom_graph_into(body, customGraphDraft, CUSTOM_GRAPH_PREVIEW_ID, { forceCreate: true, logLinks: false });
 }
 
 const schedule_custom_graph_preview = debounce(render_custom_graph_preview, 250);

@@ -277,13 +277,53 @@ function build_custom_graph_chart_config(spec, result, view = null) {
         const valueAxis = spec.viz.type === "hbar" ? config.options.scales.x : config.options.scales.y;
         valueAxis.max = 100;
     }
-    // clicking opens the log of a run, which only means something when the x axis is a run
-    if (result.xKind !== "run" || spec.viz.type === "donut") delete config.options.onClick;
+    // the built-in click handler finds the run by the clicked label; custom graphs open the runs
+    // behind the clicked value instead (get_custom_graph_clicked_value, wired in widgets.js)
+    delete config.options.onClick;
     if (result.meta.hiddenSeries > 0) {
         config.options.plugins.subtitle = { display: true, text: `${result.meta.hiddenSeries} more series not shown` };
     }
     if (view && config.options.scales) apply_custom_graph_view(config, spec, result, view);
     return config;
+}
+
+// merges run lists of several cells; a run with different suite/test ids in them loses its id
+function merge_custom_graph_runs(lists) {
+    const merged = new Map();
+    for (const runs of lists) {
+        for (const { runStart, id } of runs) {
+            merged.set(runStart, merged.has(runStart) && merged.get(runStart) !== id ? "" : id);
+        }
+    }
+    return [...merged].map(([runStart, id]) => ({ runStart, id }));
+}
+
+// the clicked value of a chart element ({ datasetIndex, index, element }): its name, like the
+// tooltip title, and the runs behind it ([{ runStart, id }]); null when nothing was hit
+function get_custom_graph_clicked_value(spec, result, clicked) {
+    if (!clicked) return null;
+    const name_of = (item, columnIndex) => {
+        const column = String(result.xLabels[columnIndex] ?? "");
+        return spec.series ? `${item.label} · ${column}` : column;
+    };
+    if (spec.viz.type === "heatmap") {
+        // one dataset with a cell per row and column, placed on the keys
+        const raw = clicked.element?.$context?.raw;
+        const columnIndex = raw ? result.x.findIndex(key => String(key) === raw.x) : -1;
+        const item = raw ? result.series.find(series => String(series.key) === raw.y) : null;
+        if (!item || columnIndex === -1) return null;
+        return { name: name_of(item, columnIndex), runs: item.runs[columnIndex] ?? [] };
+    }
+    if (spec.viz.type === "donut") {
+        // a slice is one column, summed over the series
+        if (clicked.index >= result.x.length) return null;
+        const runs = merge_custom_graph_runs(result.series.map(item => item.runs[clicked.index] ?? []));
+        return { name: String(result.xLabels[clicked.index] ?? ""), runs };
+    }
+    // the other charts draw one dataset per series with one value per column
+    const item = result.series[clicked.datasetIndex];
+    if (!item || clicked.index >= result.x.length) return null;
+    return { name: name_of(item, clicked.index), runs: item.runs[clicked.index] ?? [] };
 }
 
 function build_custom_graph_table_html(spec, result) {
@@ -309,4 +349,5 @@ export {
     get_custom_graph_x_range,
     build_custom_graph_table_html,
     format_custom_graph_value,
+    get_custom_graph_clicked_value,
 };
