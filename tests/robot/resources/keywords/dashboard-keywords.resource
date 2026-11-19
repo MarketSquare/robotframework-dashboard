@@ -791,6 +791,35 @@ Get Custom Graph X Range
     ...    () => { const scale = Chart.getChart(document.getElementById("customGraph-${id}-graph")).scales.x; return [scale.min, scale.max]; }
     RETURN    ${range}
 
+Record Opened Logs
+    [Documentation]    Replaces window.open, so the urls of opened logs can be read with Get Opened Logs.
+    Evaluate JavaScript    ${None}
+    ...    () => { window.openedLogs = []; window.open = (url) => { window.openedLogs.push(url); return null; }; }
+
+Get Opened Logs
+    ${urls}    Evaluate JavaScript    ${None}    () => window.openedLogs
+    RETURN    ${urls}
+
+Click Custom Graph Value
+    [Documentation]    Clicks the value ${index} of dataset ${dataset} (a bar, point or heatmap cell) of the custom graph with id ${id}.
+    [Arguments]    ${id}    ${dataset}    ${index}
+    Scroll To Element    selector=id=customGraph-${id}-graph
+    Wait For Dashboard Idle
+    ${point}    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        const canvas = document.getElementById('customGraph-${id}-graph');
+    ...        const rect = canvas.getBoundingClientRect();
+    ...        const center = Chart.getChart(canvas).getDatasetMeta(${dataset}).data[${index}].getCenterPoint();
+    ...        return { x: rect.left + center.x, y: rect.top + center.y };
+    ...    }
+    Mouse Button    click    ${point}[x]    ${point}[y]
+
+Get Runs In Custom Graph Runs Modal
+    [Documentation]    The run labels the run picker of a custom graph lists, newest first.
+    ${runs}    Evaluate JavaScript    ${None}
+    ...    () => [...document.querySelectorAll('#customGraphRunsList .custom-graph-run-log')].map(link => link.textContent)
+    RETURN    ${runs}
+
 Get Stat Widgets In Grid
     [Documentation]    [title, value] of every custom stat widget tile in the grid.
     [Arguments]    ${grid}

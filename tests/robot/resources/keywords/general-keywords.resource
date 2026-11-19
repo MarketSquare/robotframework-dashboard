@@ -49,6 +49,16 @@ Generate Shared Dashboard
     Release Lock    name=shared_dashboard
     VAR    ${DASHBOARD_INDEX}    shared    scope=test
 
+Generate Dashboard With Logs
+    [Documentation]    Own dashboard of the 18 fixtures with --uselogs, so clicks on graphs open the log-*.html
+    ...    next to the outputs.
+    ${index}    Get Dashboard Index
+    Release Lock    name=dashboard_index
+    VAR    ${DASHBOARD_INDEX}    ${index}    scope=test
+    ${files}    Output Arguments
+    ${output}    Run    command=robotdashboard -d robotresults_${DASHBOARD_INDEX}.db ${files} -n robotdashboard_${DASHBOARD_INDEX}.html -u true -j ${CURDIR}/../test_config.json
+    Log    ${output}
+
 Output Arguments
     [Documentation]    The -o arguments (file:tags) for all 18 fixtures.
     ${files}    Catenate  SEPARATOR=${SPACE}  

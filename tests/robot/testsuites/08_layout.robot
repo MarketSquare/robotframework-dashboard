@@ -200,6 +200,34 @@ Custom Graph With Columns Per View Scrolls Through The Runs
     ${range}    Get Custom Graph X Range    scroll
     Should Be Equal As Integers    ${{ ${range}[1] - ${range}[0] }}    4
 
+Custom Graph Opens The Log Of A Clicked Value Or Lets You Pick A Run
+    [Documentation]    A bar over project versions holds several runs: a click lists them newest first and opens
+    ...    the log of the picked one. A heatmap cell of one test in one run opens its log at that test.
+    [Setup]    Run Keywords    Generate Dashboard With Logs    Open Dashboard
+    Apply Settings JSON
+    ...    s.customGraphs = [{ id: "versions", section: "run", title: "Runs per version", source: "runs", x: { field: "project_version" }, metric: { agg: "count" }, viz: { type: "bar" } }, { id: "token", section: "run", title: "Token test", source: "tests", where: [{ field: "full_name", op: "is", value: "WebshopAPI.Auth Tokens.Obtain Token With Valid Credentials" }], x: { field: "run" }, series: { field: "name" }, metric: { agg: "count" }, viz: { type: "heatmap" } }]
+    Wait For Function    () => !!Chart.getChart(document.getElementById("customGraph-token-graph"))    timeout=10s
+    Record Opened Logs
+    ${labels}    Evaluate JavaScript    ${None}    () => Chart.getChart(document.getElementById("customGraph-versions-graph")).data.labels
+    Should Be Equal    ${labels}[0]    1.0
+    Click Custom Graph Value    versions    0    0
+    Wait For Modal Opened    customGraphRunsModal
+    ${runs}    Get Runs In Custom Graph Runs Modal
+    Length Should Be    ${runs}    7
+    Should Start With    ${runs}[0]    2026-08-22 10:15:27
+    Click    selector=css=#customGraphRunsList .custom-graph-run-log >> nth=0
+    Wait For Elements State    selector=id=customGraphRunsModal    state=hidden    timeout=10s
+    ${urls}    Get Opened Logs
+    Length Should Be    ${urls}    1
+    Should End With    ${urls}[0]    log-20260822-101527.html
+    # the last column is the most recent run with the test
+    ${columns}    Evaluate JavaScript    ${None}    () => Chart.getChart(document.getElementById("customGraph-token-graph")).data.datasets[0].data.length
+    Click Custom Graph Value    token    0    ${{ $columns - 1 }}
+    Wait For Function    () => window.openedLogs.length === 2    timeout=5s
+    ${urls}    Get Opened Logs
+    Should End With    ${urls}[1]    log-20260910-060011.html#s1-s1-t1
+    [Teardown]    Run Keywords    Close Dashboard    Remove Database And Dashboard With Index
+
 Custom Graph Follows The Section Filters When Enabled
     Enter Layout Edit Mode
     Open Custom Graph Builder    test

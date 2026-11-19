@@ -5,7 +5,7 @@ vi.mock('@js/variables/settings.js', () => ({ settings: { show: { axisTitles: tr
 vi.mock('@js/variables/chartconfig.js', () => import('../mocks/chartconfig.js'));
 vi.mock('@js/graph_data/graph_config.js', () => ({ get_graph_config: (type, data) => ({ data, options: { plugins: {}, scales: { x: {}, y: {} } } }) }));
 
-import { build_custom_graph_chart_config, get_custom_graph_view_size, get_custom_graph_x_range } from '@js/customgraphs/viz.js';
+import { build_custom_graph_chart_config, get_custom_graph_view_size, get_custom_graph_x_range, get_custom_graph_clicked_value } from '@js/customgraphs/viz.js';
 import { run_custom_graph_query } from '@js/customgraphs/engine.js';
 import { validate_custom_graph_spec } from '@js/customgraphs/spec.js';
 import { make_dataset } from './dataset.js';
@@ -63,5 +63,40 @@ describe('column scrolling', () => {
         expect(config.options.scales.x.max).toBe(1);
         const width = config.data.datasets[0].width({ chart: { chartArea: { width: 200 } } });
         expect(width).toBe(98);
+    });
+});
+
+describe('clicked values', () => {
+    const query = (raw) => {
+        const { spec } = validate_custom_graph_spec({ source: 'tests', metric: { agg: 'count' }, ...raw });
+        return { spec, result: run_custom_graph_query(spec, make_dataset(), { runLabel: run => run.name }) };
+    };
+    const [first, second] = make_dataset().runs.map(run => run.run_start);
+
+    it('finds the runs of a bar by its dataset and column', () => {
+        const { spec, result } = query({ x: { field: 'run' }, series: { field: 'status' }, viz: { type: 'stacked_bar' } });
+        expect(get_custom_graph_clicked_value(spec, result, { datasetIndex: 1, index: 1 }))
+            .toEqual({ name: 'Failed · Nightly', runs: [{ runStart: second, id: 's1-s1-t1' }] });
+    });
+
+    it('finds the runs of a heatmap cell by its keys', () => {
+        const { spec, result } = query({ x: { field: 'project_version' }, series: { field: 'name' }, viz: { type: 'heatmap' } });
+        const clicked = { datasetIndex: 0, index: 0, element: { $context: { raw: { x: '1.0', y: 'Valid Login' } } } };
+        expect(get_custom_graph_clicked_value(spec, result, clicked)).toEqual({
+            name: 'Valid Login · 1.0',
+            runs: [{ runStart: first, id: 's1-s1-t1' }, { runStart: second, id: 's1-s1-t1' }],
+        });
+    });
+
+    it('merges the series of a donut slice', () => {
+        const { spec, result } = query({ x: { field: 'project_version' }, viz: { type: 'donut' } });
+        expect(get_custom_graph_clicked_value(spec, result, { datasetIndex: 0, index: 0 }))
+            .toEqual({ name: '1.0', runs: [{ runStart: first, id: '' }, { runStart: second, id: '' }] });
+    });
+
+    it('returns null when nothing was hit', () => {
+        const { spec, result } = query({ x: { field: 'run' }, viz: { type: 'bar' } });
+        expect(get_custom_graph_clicked_value(spec, result, undefined)).toBeNull();
+        expect(get_custom_graph_clicked_value(spec, result, { datasetIndex: 0, index: 9 })).toBeNull();
     });
 });

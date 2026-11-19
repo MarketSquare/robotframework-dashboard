@@ -83,7 +83,9 @@ describe('grouping and aggregation', () => {
     it('gives the same per-run numbers from run counts as from test rows (status expansion)', () => {
         const fromRuns = query({ source: 'runs', x: { field: 'run' }, series: { field: 'status' }, metric: { agg: 'count' } });
         const fromTests = query({ source: 'tests', x: { field: 'run' }, series: { field: 'status' }, metric: { agg: 'count' } });
-        expect(fromRuns.series).toEqual(fromTests.series);
+        // the same runs too, only tests have the id of the one test a run has in a value
+        const without_ids = (series) => series.map(item => ({ ...item, runs: item.runs.map(runs => runs.map(run => run.runStart)) }));
+        expect(without_ids(fromRuns.series)).toEqual(without_ids(fromTests.series));
     });
 
     it('uses the run label callback for run axes', () => {
@@ -285,6 +287,42 @@ describe('heatmap', () => {
     it('keeps zero rows for metrics that are not counts', () => {
         const result = query({ source: 'tests', x: { field: 'run' }, series: { field: 'name' }, metric: { agg: 'pass_rate' }, viz: { type: 'heatmap' } });
         expect(result.series.map(item => item.key).sort()).toEqual(['Add To Cart', 'Invalid Login', 'Valid Login']);
+    });
+});
+
+describe('runs behind each value', () => {
+    const [first, second, third] = make_dataset().runs.map(run => run.run_start);
+
+    it('lists the runs of a column in data order', () => {
+        const result = query({ source: 'tests', x: { field: 'project_version' }, metric: { agg: 'count' } });
+        expect(result.x).toEqual(['1.0', '1.1']);
+        // three tests per run: no single test to open the log at
+        expect(result.series[0].runs).toEqual([
+            [{ runStart: first, id: '' }, { runStart: second, id: '' }],
+            [{ runStart: third, id: '' }],
+        ]);
+    });
+
+    it('keeps the id of the one test a run has in a value', () => {
+        const result = query({ source: 'tests', x: { field: 'project_version' }, series: { field: 'status' }, metric: { agg: 'count' } });
+        const failed = result.series.find(item => item.key === 'failed');
+        expect(failed.runs[0]).toEqual([{ runStart: second, id: 's1-s1-t1' }]);
+        expect(failed.runs[1]).toEqual([{ runStart: third, id: 's1-s1-t2' }]);
+    });
+
+    it('keeps the id of the one suite a run has in a value', () => {
+        const result = query({ source: 'suites', x: { field: 'run' }, series: { field: 'name' }, metric: { agg: 'count' } });
+        expect(result.series.find(item => item.key === 'Cart').runs[2]).toEqual([{ runStart: third, id: 's1-s2' }]);
+    });
+
+    it('has no runs for a value without data', () => {
+        const result = query({ source: 'tests', x: { field: 'run' }, series: { field: 'status' }, metric: { agg: 'count' } });
+        expect(result.series.find(item => item.key === 'failed').runs[0]).toEqual([]);
+    });
+
+    it('has runs without an id for sources without suites or tests', () => {
+        const result = query({ source: 'runs', x: { field: 'project_version' }, metric: { agg: 'count' } });
+        expect(result.series[0].runs[0]).toEqual([{ runStart: first, id: '' }, { runStart: second, id: '' }]);
     });
 });
 
