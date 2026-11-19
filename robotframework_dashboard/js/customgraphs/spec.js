@@ -27,6 +27,10 @@ const CUSTOM_GRAPH_ORDERS = [
     { key: "label", label: "Alphabetical" },
 ];
 const CUSTOM_GRAPH_PERCENT_VIZ_TYPES = ["bar", "stacked_bar", "hbar"];
+// chart types with columns along a horizontal axis, which can show a few of them at a time
+const CUSTOM_GRAPH_SCROLL_VIZ_TYPES = ["line", "bar", "stacked_bar", "heatmap"];
+const CUSTOM_GRAPH_MIN_COLUMNS = 2;
+const CUSTOM_GRAPH_MAX_COLUMNS = 100;
 const CUSTOM_GRAPH_MAX_TITLE = 60;
 const CUSTOM_GRAPH_MAX_LIMIT = 500;
 const CUSTOM_GRAPH_MAX_REGEX = 100;
@@ -76,6 +80,18 @@ function is_custom_graph_status_grouped(spec) {
 // into and values that add up
 function custom_graph_supports_percent(spec) {
     return CUSTOM_GRAPH_PERCENT_VIZ_TYPES.includes(spec.viz?.type) && !!spec.series && !!get_custom_graph_agg(spec.metric?.agg)?.sums;
+}
+
+// column scrolling pages through the X axis values, so it needs an X axis to page through
+function custom_graph_supports_columns(spec) {
+    return CUSTOM_GRAPH_SCROLL_VIZ_TYPES.includes(spec.viz?.type) && !!spec.x;
+}
+
+// the number of columns per view, or 0 to show all of them; out of range values are clamped
+function get_custom_graph_columns_value(raw) {
+    const columns = parseInt(raw, 10);
+    if (Number.isNaN(columns) || columns <= 0) return 0;
+    return Math.min(CUSTOM_GRAPH_MAX_COLUMNS, Math.max(CUSTOM_GRAPH_MIN_COLUMNS, columns));
 }
 
 function create_default_custom_graph_spec(section = "run") {
@@ -202,6 +218,9 @@ function validate_custom_graph_spec(raw) {
     if (!vizType) errors.push(`Chart: "${raw.viz?.type}" is not a known chart type`);
     spec.viz = { type: vizType ? vizType.key : "bar", percent: false };
     spec.viz.percent = raw.viz?.percent === true && custom_graph_supports_percent(spec);
+    // only present when set, so graphs without column scrolling keep their exact definition
+    const columns = get_custom_graph_columns_value(raw.viz?.columns);
+    if (columns > 0 && custom_graph_supports_columns(spec)) spec.viz.columns = columns;
     if (spec.viz.type === "donut" && spec.series) {
         errors.push("Chart: a donut shows a single series, remove the split by");
     }
@@ -247,6 +266,11 @@ function sanitize_custom_graph_spec(draft) {
     }
     if (agg.key !== "pass_rate") delete spec.metric.ignoreSkips;
     if (spec.viz && !custom_graph_supports_percent(spec)) spec.viz.percent = false;
+    if (spec.viz) {
+        const columns = get_custom_graph_columns_value(spec.viz.columns);
+        if (columns > 0 && custom_graph_supports_columns(spec)) spec.viz.columns = columns;
+        else delete spec.viz.columns;
+    }
     return spec;
 }
 
@@ -258,10 +282,13 @@ export {
     CUSTOM_GRAPH_PERCENT_VIZ_TYPES,
     CUSTOM_GRAPH_MAX_TITLE,
     CUSTOM_GRAPH_MAX_LIMIT,
+    CUSTOM_GRAPH_MIN_COLUMNS,
+    CUSTOM_GRAPH_MAX_COLUMNS,
     create_default_custom_graph_spec,
     validate_custom_graph_spec,
     sanitize_custom_graph_spec,
     get_custom_graph_regex_problem,
     is_custom_graph_status_grouped,
     custom_graph_supports_percent,
+    custom_graph_supports_columns,
 };
