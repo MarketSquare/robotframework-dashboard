@@ -92,12 +92,14 @@ function build_custom_graph_rows(source, data, options = {}) {
             row.total = to_custom_graph_number(item.total);
             row.elapsed_s = to_custom_graph_number(item.elapsed_s);
         } else if (source === "suites") {
+            row.id = item.id ?? "";
             row.name = item.name ?? "";
             row.full_name = item.full_name ?? "";
             row.parent = get_custom_graph_parent(item.full_name);
             row.total = to_custom_graph_number(item.total);
             row.elapsed_s = to_custom_graph_number(item.elapsed_s);
         } else if (source === "tests") {
+            row.id = item.id ?? "";
             row.name = item.name ?? "";
             row.full_name = item.full_name ?? "";
             row.test = options.suitePaths ? row.full_name : row.name;
@@ -420,6 +422,9 @@ function run_custom_graph_query(spec, data, options = {}) {
     const sums = is_custom_graph_sum_agg(spec.metric.agg);
 
     const cells = new Map();
+    // the runs behind every cell, keyed like cells: run start -> the id of its one suite or test
+    // in the cell ("" for other sources or when the run has several), to open the log there
+    const cellRuns = new Map();
     const runLabels = new Map();
     let rowCount = 0;
     for (const row of get_custom_graph_rows(source, data, { suitePaths: options.suitePaths })) {
@@ -428,11 +433,21 @@ function run_custom_graph_query(spec, data, options = {}) {
         rowCount++;
         if (xKind === "run" && !runLabels.has(row.run)) runLabels.set(row.run, runLabel(row.runItem));
         for (const xGroup of get_custom_graph_group_values(spec.x, row, xField)) {
-            if (!cells.has(xGroup.key)) cells.set(xGroup.key, new Map());
+            if (!cells.has(xGroup.key)) {
+                cells.set(xGroup.key, new Map());
+                cellRuns.set(xGroup.key, new Map());
+            }
             const column = cells.get(xGroup.key);
+            const columnRuns = cellRuns.get(xGroup.key);
             for (const seriesGroup of get_custom_graph_group_values(spec.series, row, seriesField)) {
-                if (!column.has(seriesGroup.key)) column.set(seriesGroup.key, create_custom_graph_accumulator(spec.metric));
+                if (!column.has(seriesGroup.key)) {
+                    column.set(seriesGroup.key, create_custom_graph_accumulator(spec.metric));
+                    columnRuns.set(seriesGroup.key, new Map());
+                }
                 column.get(seriesGroup.key).add(row, xGroup.weight * seriesGroup.weight, xGroup.status ?? seriesGroup.status ?? null);
+                const runs = columnRuns.get(seriesGroup.key);
+                const id = row.id ?? "";
+                runs.set(row.run, runs.has(row.run) && runs.get(row.run) !== id ? "" : id);
             }
         }
     }
@@ -487,6 +502,8 @@ function run_custom_graph_query(spec, data, options = {}) {
             : seriesField.type === "status" ? CUSTOM_GRAPH_STATUS_LABELS[seriesKey] : get_custom_graph_key_label(seriesKey),
         status: seriesField?.type === "status" ? seriesKey : null,
         values: xKeys.map(xKey => values.get(xKey)?.get(seriesKey) ?? emptyValue),
+        // per column the runs behind the value, in data order: [{ runStart, id }]
+        runs: xKeys.map(xKey => [...(cellRuns.get(xKey)?.get(seriesKey) ?? [])].map(([runStart, id]) => ({ runStart, id }))),
     }));
 
     if (spec.viz?.percent) {
