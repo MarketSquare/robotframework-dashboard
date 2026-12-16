@@ -265,6 +265,20 @@ describe('ordering and limits', () => {
         expect(result.x).toEqual(['2026-08-02 10:00:00', '2026-08-10 10:00:00+02:00']);
     });
 
+    it('inverts the order after the limit, keeping the same values', () => {
+        const result = query({ source: 'tests', x: { field: 'name' }, metric: { agg: 'avg', field: 'elapsed_s' }, order: 'value_desc', limit: 2, invertOrder: true });
+        expect(result.x).toEqual(['Valid Login', 'Add To Cart']);
+    });
+
+    it('inverts a run axis to the most recent run first, together with its values and runs', () => {
+        const plain = query({ source: 'tests', x: { field: 'run' }, metric: { agg: 'fail_count' } });
+        const inverted = query({ source: 'tests', x: { field: 'run' }, metric: { agg: 'fail_count' }, invertOrder: true });
+        expect(inverted.x).toEqual([...plain.x].reverse());
+        expect(inverted.xLabels).toEqual([...plain.xLabels].reverse());
+        expect(series_values(inverted)).toEqual([...series_values(plain)].reverse());
+        expect(inverted.series[0].runs).toEqual([...plain.series[0].runs].reverse());
+    });
+
     it('caps the number of series at 10 and reports the rest', () => {
         const data = make_dataset();
         data.tests = Array.from({ length: 12 }, (_, i) => ({ ...data.tests[0], name: `T${i}` }));

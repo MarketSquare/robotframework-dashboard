@@ -133,6 +133,15 @@ describe('validate_custom_graph_spec', () => {
         }
     });
 
+    it('keeps invertOrder only when true and there is an X axis', () => {
+        const base = { source: 'tests', x: { field: 'run' }, metric: { agg: 'count' }, viz: { type: 'bar' } };
+        expect(validate_custom_graph_spec({ ...base, invertOrder: true }).spec.invertOrder).toBe(true);
+        expect(validate_custom_graph_spec({ ...base, x: null, invertOrder: true }).spec).not.toHaveProperty('invertOrder');
+        for (const invertOrder of [false, 'true', 1, null, undefined]) {
+            expect(validate_custom_graph_spec({ ...base, invertOrder }).spec).not.toHaveProperty('invertOrder');
+        }
+    });
+
     it('does not reinterpret a spec of a newer version', () => {
         const { errors } = validate_custom_graph_spec({ v: 2, source: 'runs', metric: { agg: 'count' }, viz: { type: 'bar' } });
         expect(errors[0]).toContain('newer version');
@@ -214,6 +223,15 @@ describe('sanitize_custom_graph_spec columns', () => {
         expect(sanitize_custom_graph_spec({ ...base, viz: { type: 'donut', percent: false, columns: 10 } }).viz).not.toHaveProperty('columns');
         expect(sanitize_custom_graph_spec({ ...base, x: null }).viz).not.toHaveProperty('columns');
         expect(sanitize_custom_graph_spec({ ...base, viz: { type: 'bar', percent: false, columns: 0 } }).viz).not.toHaveProperty('columns');
+    });
+});
+
+describe('sanitize_custom_graph_spec invertOrder', () => {
+    it('drops invertOrder when it is off or there is no X axis', () => {
+        const base = { ...create_default_custom_graph_spec(), invertOrder: true };
+        expect(sanitize_custom_graph_spec(base).invertOrder).toBe(true);
+        expect(sanitize_custom_graph_spec({ ...base, x: null })).not.toHaveProperty('invertOrder');
+        expect(sanitize_custom_graph_spec({ ...base, invertOrder: false })).not.toHaveProperty('invertOrder');
     });
 });
 

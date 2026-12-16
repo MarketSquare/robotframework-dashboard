@@ -753,6 +753,9 @@ Set Custom Graph Chart Type
     [Arguments]    ${type}
     Click    selector=css=.custom-graph-viz-btn[data-viz="${type}"]
 
+Invert Custom Graph Order
+    Check Checkbox    selector=id=customGraphInvertOrder
+
 Follow Section Filters In Custom Graph Builder
     [Documentation]    The switch is only offered in the suite, test and keyword sections.
     Check Checkbox    selector=id=customGraphSectionFilters

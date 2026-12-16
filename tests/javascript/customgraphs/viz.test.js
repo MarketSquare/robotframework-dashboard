@@ -56,6 +56,14 @@ describe('column scrolling', () => {
         expect(get_custom_graph_x_range(spec, result, 1, 2).max).toBe('2026-08-10 10:00:00');
     });
 
+    it('reverses the time axis of an inverted line graph over runs and keeps min before max', () => {
+        const { spec, result } = query({ type: 'line', columns: 2 }, { invertOrder: true });
+        expect(build_custom_graph_chart_config(spec, result).options.scales.x.reverse).toBe(true);
+        expect(get_custom_graph_x_range(spec, result, 0, 2)).toEqual({ min: '2026-08-02 10:00:00', max: '2026-08-10 10:00:00' });
+        const plain = query({ type: 'line' });
+        expect(build_custom_graph_chart_config(plain.spec, plain.result).options.scales.x).not.toHaveProperty('reverse');
+    });
+
     it('sizes heatmap cells to the columns in view', () => {
         const { spec, result } = query({ type: 'heatmap', columns: 2 }, { series: { field: 'name' } });
         const config = build_custom_graph_chart_config(spec, result, { start: 0, count: 2 });

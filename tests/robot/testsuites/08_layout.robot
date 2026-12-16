@@ -179,6 +179,24 @@ Custom Graph From A Settings JSON Without An Id Is Rendered
     Length Should Be    ${graphs}[0][1]    18
     Should Be Equal    ${graphs}[0][2]    ${{ ["Passed", "Failed", "Skipped"] }}
 
+Custom Graph With An Inverted Order Shows The Most Recent Run First
+    [Documentation]    Invert order in the builder reverses the X axis values and is saved as invertOrder.
+    Enter Layout Edit Mode
+    Open Custom Graph Builder    run
+    Pick Custom Graph Preset    ${EMPTY}
+    Save Custom Graph
+    ${graphs}    Get Custom Graphs In Grid    gridRun
+    ${labels}    Set Variable    ${graphs}[0][1]
+    Edit First Custom Graph    gridRun
+    Invert Custom Graph Order
+    Save Custom Graph
+    ${graphs}    Get Custom Graphs In Grid    gridRun
+    Should Be Equal    ${graphs}[0][1]    ${{ list(reversed($labels)) }}
+    Save Layout
+    Reload Dashboard
+    ${settings}    Get Settings From Local Storage
+    Should Be Equal    ${settings}[customGraphs][0][invertOrder]    ${True}
+
 Custom Graph With Columns Per View Scrolls Through The Runs
     [Documentation]    A graph with viz.columns shows that many runs at a time, the most recent ones first;
     ...    its scrollbar and shift + wheel over the chart page through the other runs.
