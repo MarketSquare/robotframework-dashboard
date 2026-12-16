@@ -137,7 +137,8 @@ function create_custom_graph_chart(canvas, config, logClick) {
 }
 
 // the columns a graph with column scrolling shows: the previous position when the graph is
-// redrawn, otherwise the most recent columns of a time ordered axis or the first ones of any other
+// redrawn, otherwise the most recent columns of a time ordered axis (the last ones, unless
+// inverted) or the first ones of any other
 function get_custom_graph_view(chartId, spec, result, count) {
     const previous = customGraphViews.get(chartId);
     const total = result.x.length;
@@ -147,7 +148,8 @@ function get_custom_graph_view(chartId, spec, result, count) {
         // a graph scrolled to its end stays there when new runs come in
         start = previous.start >= previous.total - previous.count ? maxStart : Math.min(previous.start, maxStart);
     } else {
-        const chronological = (result.xKind === "run" || result.xKind === "time") && spec.order === "auto";
+        // an inverted time ordered axis has its most recent columns first
+        const chronological = (result.xKind === "run" || result.xKind === "time") && spec.order === "auto" && !spec.invertOrder;
         start = chronological ? maxStart : 0;
     }
     const view = { start, count, total, spec, result };
