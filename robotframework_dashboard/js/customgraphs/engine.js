@@ -478,6 +478,8 @@ function run_custom_graph_query(spec, data, options = {}) {
         candidateKeys = candidateKeys.filter(key => xTotals.get(key) > 0);
     }
     const xKeys = order_custom_graph_keys(candidateKeys, xTotals, order, chronological, spec.limit);
+    // inverting only flips how the values are shown, the limit keeps the same values
+    if (spec.invertOrder) xKeys.reverse();
 
     const heatmap = spec.viz?.type === "heatmap";
     let seriesKeys;
