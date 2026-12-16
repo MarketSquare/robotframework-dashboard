@@ -194,6 +194,9 @@ function validate_custom_graph_spec(raw) {
         .map(condition => validate_custom_graph_condition(condition, spec.source, errors));
     spec.x = validate_custom_graph_group(raw.x, spec.source, "X axis", errors);
     spec.series = validate_custom_graph_group(raw.series, spec.source, "Split by", errors);
+    // only present when set, so graphs that are not inverted keep their exact definition;
+    // without an X axis there is no order to invert
+    if (raw.invertOrder === true && spec.x) spec.invertOrder = true;
     if (spec.x && spec.series && spec.x.field === spec.series.field && spec.x.key === spec.series.key) {
         errors.push("Split by: choose a different field than the X axis");
     }
@@ -266,6 +269,7 @@ function sanitize_custom_graph_spec(draft) {
     }
     if (agg.key !== "pass_rate") delete spec.metric.ignoreSkips;
     if (spec.viz && !custom_graph_supports_percent(spec)) spec.viz.percent = false;
+    if (spec.invertOrder !== true || !spec.x) delete spec.invertOrder;
     if (spec.viz) {
         const columns = get_custom_graph_columns_value(spec.viz.columns);
         if (columns > 0 && custom_graph_supports_columns(spec)) spec.viz.columns = columns;
