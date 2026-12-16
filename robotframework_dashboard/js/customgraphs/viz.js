@@ -345,9 +345,11 @@ function get_custom_graph_clicked_value(spec, result, clicked) {
     return value_of(item, clicked.index, name_of(item, clicked.index), item.runs[clicked.index] ?? []);
 }
 
-// the hover details tooltip of a value: { title, lines, sections: [{ label, items }] }
+// the hover details tooltip of a value: { title, lines, sections: [{ label, items }] }; a value
+// without a value key (a run of a percentage graph) leaves the value line out
 function get_custom_graph_tooltip_content(spec, result, value) {
-    const lines = [`${result.meta.metricLabel}: ${format_custom_graph_value(value.value, result.meta.valueType) || "no data"}`];
+    const lines = value.value === undefined ? []
+        : [`${result.meta.metricLabel}: ${format_custom_graph_value(value.value, result.meta.valueType) || "no data"}`];
     const details = value.details;
     if (details?.status) {
         lines.push(`Status: ${CUSTOM_GRAPH_DETAILS_STATUS_LABELS[details.status]}`);
@@ -359,6 +361,13 @@ function get_custom_graph_tooltip_content(spec, result, value) {
         .filter(detail => details?.lists[detail.key]?.length > 0)
         .map(detail => ({ label: detail.label, items: details.lists[detail.key] }));
     return { title: value.name, lines, sections };
+}
+
+// the hover details tooltip of one run of a value in the run picker, null without details of it
+function get_custom_graph_run_tooltip_content(spec, result, value, runStart, runLabel) {
+    const run = value.details?.byRun?.[runStart];
+    if (!run) return null;
+    return get_custom_graph_tooltip_content(spec, result, { ...run, name: `${value.name} · ${runLabel}` });
 }
 
 function build_custom_graph_table_html(spec, result) {
@@ -386,4 +395,5 @@ export {
     format_custom_graph_value,
     get_custom_graph_clicked_value,
     get_custom_graph_tooltip_content,
+    get_custom_graph_run_tooltip_content,
 };
