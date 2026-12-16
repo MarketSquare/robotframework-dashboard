@@ -29,6 +29,13 @@ const CUSTOM_GRAPH_ORDERS = [
 const CUSTOM_GRAPH_PERCENT_VIZ_TYPES = ["bar", "stacked_bar", "hbar"];
 // chart types with columns along a horizontal axis, which can show a few of them at a time
 const CUSTOM_GRAPH_SCROLL_VIZ_TYPES = ["line", "bar", "stacked_bar", "heatmap"];
+// what the tooltip of a value can show besides the value; every source but exceptions has a status
+const CUSTOM_GRAPH_DETAILS = [
+    { key: "status", label: "Status and counts" },
+    { key: "runs", label: "Runs" },
+    { key: "failed_suites", label: "Failed suites" },
+    { key: "failed_tests", label: "Failed tests and messages" },
+];
 const CUSTOM_GRAPH_MIN_COLUMNS = 2;
 const CUSTOM_GRAPH_MAX_COLUMNS = 100;
 const CUSTOM_GRAPH_MAX_TITLE = 60;
@@ -92,6 +99,14 @@ function get_custom_graph_columns_value(raw) {
     const columns = parseInt(raw, 10);
     if (Number.isNaN(columns) || columns <= 0) return 0;
     return Math.min(CUSTOM_GRAPH_MAX_COLUMNS, Math.max(CUSTOM_GRAPH_MIN_COLUMNS, columns));
+}
+
+// the hover details a spec can show, in their fixed order; unknown and unavailable ones are dropped
+function get_custom_graph_details_value(raw, spec) {
+    if (!Array.isArray(raw) || spec.viz?.type === "table") return [];
+    return CUSTOM_GRAPH_DETAILS
+        .map(detail => detail.key)
+        .filter(key => raw.includes(key) && (key !== "status" || spec.source !== "exceptions"));
 }
 
 function create_default_custom_graph_spec(section = "run") {
@@ -224,6 +239,9 @@ function validate_custom_graph_spec(raw) {
     // only present when set, so graphs without column scrolling keep their exact definition
     const columns = get_custom_graph_columns_value(raw.viz?.columns);
     if (columns > 0 && custom_graph_supports_columns(spec)) spec.viz.columns = columns;
+    // only present when set, so graphs with the plain tooltip keep their exact definition
+    const details = get_custom_graph_details_value(raw.viz?.details, spec);
+    if (details.length > 0) spec.viz.details = details;
     if (spec.viz.type === "donut" && spec.series) {
         errors.push("Chart: a donut shows a single series, remove the split by");
     }
@@ -274,6 +292,9 @@ function sanitize_custom_graph_spec(draft) {
         const columns = get_custom_graph_columns_value(spec.viz.columns);
         if (columns > 0 && custom_graph_supports_columns(spec)) spec.viz.columns = columns;
         else delete spec.viz.columns;
+        const details = get_custom_graph_details_value(spec.viz.details, spec);
+        if (details.length > 0) spec.viz.details = details;
+        else delete spec.viz.details;
     }
     return spec;
 }
@@ -288,6 +309,7 @@ export {
     CUSTOM_GRAPH_MAX_LIMIT,
     CUSTOM_GRAPH_MIN_COLUMNS,
     CUSTOM_GRAPH_MAX_COLUMNS,
+    CUSTOM_GRAPH_DETAILS,
     create_default_custom_graph_spec,
     validate_custom_graph_spec,
     sanitize_custom_graph_spec,
