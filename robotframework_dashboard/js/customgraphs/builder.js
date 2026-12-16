@@ -16,6 +16,7 @@ import {
 import {
     CUSTOM_GRAPH_VIZ_TYPES,
     CUSTOM_GRAPH_ORDERS,
+    CUSTOM_GRAPH_DETAILS,
     create_default_custom_graph_spec,
     validate_custom_graph_spec,
     sanitize_custom_graph_spec,
@@ -170,6 +171,15 @@ function render_custom_graph_form() {
     document.getElementById("customGraphPercent").checked = draft.viz.percent === true;
     document.getElementById("customGraphColumnsGroup").hidden = !custom_graph_supports_columns(draft);
     document.getElementById("customGraphColumns").value = draft.viz.columns || "";
+    document.getElementById("customGraphDetailsGroup").hidden = draft.viz.type === "table";
+    const details = draft.viz.details ?? [];
+    document.getElementById("customGraphDetails").innerHTML = CUSTOM_GRAPH_DETAILS
+        .filter(detail => detail.key !== "status" || draft.source !== "exceptions")
+        .map(detail => `<div class="form-check form-check-inline">
+                            <input class="form-check-input custom-graph-detail" type="checkbox" id="customGraphDetail-${detail.key}"
+                                value="${detail.key}"${details.includes(detail.key) ? " checked" : ""}>
+                            <label class="form-check-label" for="customGraphDetail-${detail.key}">${escape_html(detail.label)}</label>
+                        </div>`).join("");
     document.getElementById("customGraphGlobalFilters").checked = draft.useGlobalFilters !== false;
     const sectionData = CUSTOM_GRAPH_SECTION_FILTER_DATA[customGraphSection];
     document.getElementById("customGraphSectionFiltersGroup").hidden = !sectionData;
@@ -218,6 +228,8 @@ function read_custom_graph_form() {
     draft.viz = { type: customGraphDraft.viz.type, percent: document.getElementById("customGraphPercent").checked };
     const columns = parseInt(document.getElementById("customGraphColumns").value, 10) || 0;
     if (columns > 0) draft.viz.columns = columns;
+    const details = [...document.querySelectorAll("#customGraphDetails .custom-graph-detail:checked")].map(input => input.value);
+    if (details.length > 0) draft.viz.details = details;
     draft.useGlobalFilters = document.getElementById("customGraphGlobalFilters").checked;
     draft.useSectionFilters = !!CUSTOM_GRAPH_SECTION_FILTER_DATA[customGraphSection]
         && document.getElementById("customGraphSectionFilters").checked;
