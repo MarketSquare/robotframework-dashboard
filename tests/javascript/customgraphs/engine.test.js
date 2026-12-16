@@ -351,3 +351,78 @@ describe('performance', () => {
         expect(performance.now() - started).toBeLessThan(3000);
     });
 });
+
+describe('hover details', () => {
+    const [first, second, third] = make_dataset().runs.map(run => run.run_start);
+    const details_of = (result, key, column) => result.series.find(item => item.key === key).details[column];
+
+    it('only collects details when the spec asks for them', () => {
+        const result = query({ source: 'runs', x: { field: 'run' }, metric: { agg: 'count' } });
+        expect(result.series[0]).not.toHaveProperty('details');
+    });
+
+    it('counts only the status of a status group and lists no failures for passes', () => {
+        const result = query({
+            source: 'runs', x: { field: 'run' }, series: { field: 'status' }, metric: { agg: 'count' },
+            viz: { type: 'stacked_bar', details: ['status', 'failed_tests'] },
+        }, make_dataset(), { runLabel: run => run.run_alias });
+        expect(details_of(result, 'failed', 1)).toEqual({
+            runCount: 1, status: 'failed', passed: 0, failed: 1, skipped: 0,
+            lists: { failed_tests: ['Valid Login: AssertionError'] },
+        });
+        expect(details_of(result, 'passed', 1).lists.failed_tests).toEqual([]);
+        // the first run has no failures, so it has no failed bar
+        expect(details_of(result, 'failed', 0)).toBeNull();
+    });
+
+    it('lists the runs of a value with their status and label', () => {
+        const result = query({
+            source: 'runs', x: { field: 'project_version' }, metric: { agg: 'count' }, viz: { type: 'bar', details: ['runs'] },
+        }, make_dataset(), { runLabel: run => run.run_alias });
+        expect(details_of(result, '', 0).lists.runs).toEqual([
+            `nightly-1 (${first}): Passed`, `nightly-2 (${second}): Failed`,
+        ]);
+        expect(details_of(result, '', 1).lists.runs).toEqual([`release-1 (2026-08-10 10:00:00): Failed`]);
+    });
+
+    it('lists the own failed rows of tests, narrowed down by the filters', () => {
+        const where = [{ field: 'name', op: 'is', value: 'Add To Cart' }];
+        const base = { source: 'tests', x: { field: 'project_version' }, metric: { agg: 'count' }, viz: { type: 'bar', details: ['failed_suites', 'failed_tests'] } };
+        const all = query(base);
+        expect(details_of(all, '', 1).lists).toEqual({ failed_suites: ['Web.Login'], failed_tests: ['Invalid Login: AssertionError'] });
+        const narrowed = query({ ...base, where });
+        expect(details_of(narrowed, '', 1).lists).toEqual({ failed_suites: [], failed_tests: [] });
+    });
+
+    it('takes the failures of the runs for other sources, deepest suites only', () => {
+        const data = make_dataset();
+        data.suites = data.suites.map(suite => suite.run_start === third ? { ...suite, failed: 1 } : suite);
+        data.suites.push({ run_start: third, id: 's1', name: 'Web', full_name: 'Web', total: 3, passed: 2, failed: 1, skipped: 0, elapsed_s: '15' });
+        const result = query({
+            source: 'keywords', x: { field: 'project_version' }, metric: { agg: 'count' }, viz: { type: 'bar', details: ['failed_suites'] },
+        }, data);
+        expect(details_of(result, '', 1).lists.failed_suites).toEqual(['Web.Login', 'Web.Cart']);
+    });
+
+    it('caps every list at 10 entries and shortens long messages', () => {
+        const data = make_dataset();
+        const failing = data.tests.find(test => test.failed === 1);
+        data.tests = Array.from({ length: 12 }, (_, i) => ({ ...failing, name: `T${i}`, message: 'x'.repeat(200) }));
+        const result = query({
+            source: 'tests', x: { field: 'project_version' }, metric: { agg: 'count' }, viz: { type: 'bar', details: ['failed_tests'] },
+        }, data);
+        const tests = result.series[0].details[0].lists.failed_tests;
+        expect(tests).toHaveLength(11);
+        expect(tests[0]).toBe(`T0: ${'x'.repeat(120)}…`);
+        expect(tests[10]).toBe('… 2 more');
+    });
+
+    it('lists the runs of exceptions without a status', () => {
+        const result = query({
+            source: 'exceptions', x: { field: 'message' }, metric: { agg: 'count' }, viz: { type: 'bar', details: ['status', 'runs'] },
+        });
+        expect(result.series[0].details[0]).toEqual({
+            runCount: 2, lists: { runs: [second, '2026-08-10 10:00:00'] },
+        });
+    });
+});

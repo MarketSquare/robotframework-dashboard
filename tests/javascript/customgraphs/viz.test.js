@@ -5,7 +5,7 @@ vi.mock('@js/variables/settings.js', () => ({ settings: { show: { axisTitles: tr
 vi.mock('@js/variables/chartconfig.js', () => import('../mocks/chartconfig.js'));
 vi.mock('@js/graph_data/graph_config.js', () => ({ get_graph_config: (type, data) => ({ data, options: { plugins: {}, scales: { x: {}, y: {} } } }) }));
 
-import { build_custom_graph_chart_config, get_custom_graph_view_size, get_custom_graph_x_range, get_custom_graph_clicked_value } from '@js/customgraphs/viz.js';
+import { build_custom_graph_chart_config, get_custom_graph_view_size, get_custom_graph_x_range, get_custom_graph_clicked_value, get_custom_graph_tooltip_content } from '@js/customgraphs/viz.js';
 import { run_custom_graph_query } from '@js/customgraphs/engine.js';
 import { validate_custom_graph_spec } from '@js/customgraphs/spec.js';
 import { make_dataset } from './dataset.js';
@@ -84,7 +84,7 @@ describe('clicked values', () => {
     it('finds the runs of a bar by its dataset and column', () => {
         const { spec, result } = query({ x: { field: 'run' }, series: { field: 'status' }, viz: { type: 'stacked_bar' } });
         expect(get_custom_graph_clicked_value(spec, result, { datasetIndex: 1, index: 1 }))
-            .toEqual({ name: 'Failed · Nightly', runs: [{ runStart: second, id: 's1-s1-t1' }] });
+            .toEqual({ name: 'Failed · Nightly', runs: [{ runStart: second, id: 's1-s1-t1' }], value: 1, details: null });
     });
 
     it('finds the runs of a heatmap cell by its keys', () => {
@@ -93,18 +93,54 @@ describe('clicked values', () => {
         expect(get_custom_graph_clicked_value(spec, result, clicked)).toEqual({
             name: 'Valid Login · 1.0',
             runs: [{ runStart: first, id: 's1-s1-t1' }, { runStart: second, id: 's1-s1-t1' }],
+            value: 2,
+            details: null,
         });
     });
 
     it('merges the series of a donut slice', () => {
         const { spec, result } = query({ x: { field: 'project_version' }, viz: { type: 'donut' } });
         expect(get_custom_graph_clicked_value(spec, result, { datasetIndex: 0, index: 0 }))
-            .toEqual({ name: '1.0', runs: [{ runStart: first, id: '' }, { runStart: second, id: '' }] });
+            .toEqual({ name: '1.0', runs: [{ runStart: first, id: '' }, { runStart: second, id: '' }], value: 6, details: null });
     });
 
     it('returns null when nothing was hit', () => {
         const { spec, result } = query({ x: { field: 'run' }, viz: { type: 'bar' } });
         expect(get_custom_graph_clicked_value(spec, result, undefined)).toBeNull();
         expect(get_custom_graph_clicked_value(spec, result, { datasetIndex: 0, index: 9 })).toBeNull();
+    });
+});
+
+describe('hover details tooltip', () => {
+    const query = (raw) => {
+        const { spec } = validate_custom_graph_spec({ metric: { agg: 'count' }, ...raw });
+        return { spec, result: run_custom_graph_query(spec, make_dataset(), { runLabel: run => run.name }) };
+    };
+
+    it('shows the value, the status and counts, and the lists of a hovered bar', () => {
+        const { spec, result } = query({
+            source: 'runs', x: { field: 'project_version' }, viz: { type: 'bar', details: ['status', 'runs', 'failed_tests'] },
+        });
+        const value = get_custom_graph_clicked_value(spec, result, { datasetIndex: 0, index: 0 });
+        expect(get_custom_graph_tooltip_content(spec, result, value)).toEqual({
+            title: '1.0',
+            lines: ['Count: 2', 'Status: Failed', 'Tests: 4 passed, 1 failed, 1 skipped', 'Runs: 2'],
+            sections: [
+                { label: 'Runs', items: ['Nightly (2026-08-01 10:00:00): Passed', 'Nightly (2026-08-02 10:00:00): Failed'] },
+                { label: 'Failed tests and messages', items: ['Valid Login: AssertionError'] },
+            ],
+        });
+    });
+
+    it('shows only the value without hover details', () => {
+        const { spec, result } = query({ source: 'runs', x: { field: 'project_version' }, viz: { type: 'bar' } });
+        const value = get_custom_graph_clicked_value(spec, result, { datasetIndex: 0, index: 0 });
+        expect(get_custom_graph_tooltip_content(spec, result, value)).toEqual({ title: '1.0', lines: ['Count: 2'], sections: [] });
+    });
+
+    it('names keyword counts as keyword runs', () => {
+        const { spec, result } = query({ source: 'keywords', x: { field: 'name' }, viz: { type: 'bar', details: ['status'] } });
+        const value = get_custom_graph_clicked_value(spec, result, { datasetIndex: 0, index: 0 });
+        expect(get_custom_graph_tooltip_content(spec, result, value).lines).toContain('Keyword runs: 30 passed, 0 failed, 0 skipped');
     });
 });

@@ -142,6 +142,15 @@ describe('validate_custom_graph_spec', () => {
         }
     });
 
+    it('keeps hover details in their fixed order and leaves the key out when empty', () => {
+        const validate = (viz, source = 'tests') => validate_custom_graph_spec({ source, x: { field: 'run' }, metric: { agg: 'count' }, viz }).spec.viz;
+        expect(validate({ type: 'bar', details: ['failed_tests', 'nope', 'status'] }).details).toEqual(['status', 'failed_tests']);
+        expect(validate({ type: 'bar', details: [] })).not.toHaveProperty('details');
+        expect(validate({ type: 'bar', details: 'status' })).not.toHaveProperty('details');
+        expect(validate({ type: 'table', details: ['runs'] })).not.toHaveProperty('details');
+        expect(validate({ type: 'bar', details: ['status', 'runs'] }, 'exceptions').details).toEqual(['runs']);
+    });
+
     it('does not reinterpret a spec of a newer version', () => {
         const { errors } = validate_custom_graph_spec({ v: 2, source: 'runs', metric: { agg: 'count' }, viz: { type: 'bar' } });
         expect(errors[0]).toContain('newer version');
@@ -232,6 +241,15 @@ describe('sanitize_custom_graph_spec invertOrder', () => {
         expect(sanitize_custom_graph_spec(base).invertOrder).toBe(true);
         expect(sanitize_custom_graph_spec({ ...base, x: null })).not.toHaveProperty('invertOrder');
         expect(sanitize_custom_graph_spec({ ...base, invertOrder: false })).not.toHaveProperty('invertOrder');
+    });
+});
+
+describe('sanitize_custom_graph_spec details', () => {
+    it('drops hover details for a table and the status for exceptions', () => {
+        const draft = { ...create_default_custom_graph_spec(), viz: { type: 'table', percent: false, details: ['status'] } };
+        expect(sanitize_custom_graph_spec(draft).viz).not.toHaveProperty('details');
+        const exceptions = { ...draft, source: 'exceptions', x: { field: 'message' }, series: null, viz: { type: 'bar', details: ['status', 'runs'] } };
+        expect(sanitize_custom_graph_spec(exceptions).viz.details).toEqual(['runs']);
     });
 });
 
