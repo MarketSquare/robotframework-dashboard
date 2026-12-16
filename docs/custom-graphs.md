@@ -44,7 +44,7 @@ Presets that need input (a test name, a tag) put the cursor in that field when y
 | **X axis** | What to group the rows on. *None* puts everything in one bar. |
 | **Split by** | An optional second grouping: one line or bar color per value (at most 10, the rest is reported above the graph). |
 | **Metric** | What to calculate per group. |
-| **Order and limit** | How the X axis is sorted and how many values are kept. |
+| **Order and limit** | How the X axis is sorted and how many values are kept. **Invert order** shows the values in reverse. |
 | **Chart** | Line, bar, stacked bar, horizontal bar, donut, heatmap or table. Bar charts with a split by can show percentages per column, for metrics that add up (count, sum, distinct count, passed, failed, skipped, flips). |
 | **Columns per view** | Line, bar, stacked bar and heatmap only. Empty (default) shows every X axis value; a number (2 to 100) shows that many at a time with a scrollbar. See [Column scrolling](#column-scrolling). |
 | **Apply the global filters** | On (default): the graph follows the [filter modal](filtering.md) like every other graph. Off: the graph always uses all runs. |
@@ -115,11 +115,13 @@ A heatmap shows the X axis as columns, the split by as rows and the metric as th
 
 With a split by, values that add up are ranked on their total, and the other metrics (average, percentiles, pass rate, …) on the average of the series.
 
+**Invert order** (only with an X axis) shows the same values in reverse order: the limit is applied first, so a top 10 stays the same 10 values, from the 10th to the 1st. On a run or date axis in *Automatic* order the most recent value comes first; a line graph over runs flips its time axis.
+
 ### Column scrolling
 
 With **Columns per view** set, a graph with more X axis values than that shows only that many columns at a time and gets a scrollbar below the chart. The value axis and the heatmap row labels stay in place while the columns scroll. Hold Shift and turn the mouse wheel over the chart to scroll it too (a horizontal touchpad swipe works without Shift).
 
-A run or date axis in *Automatic* order opens on the most recent columns, any other axis on the first ones. The scroll position is kept when the graph is redrawn (filters, fullscreen, new runs); a graph scrolled to its end stays at the end. The columns per view also apply in fullscreen, where every column gets more room.
+A run or date axis in *Automatic* order opens on the most recent columns (the first ones with **Invert order**), any other axis on the first ones. The scroll position is kept when the graph is redrawn (filters, fullscreen, new runs); a graph scrolled to its end stays at the end. The columns per view also apply in fullscreen, where every column gets more room.
 
 ## Working with custom graphs
 
@@ -153,7 +155,7 @@ The **JSON** tab of the builder shows the graph definition. Paste a definition s
 }
 ```
 
-`viz.columns` is optional: leave it out to show every column.
+`viz.columns` is optional: leave it out to show every column. `"invertOrder": true` reverses the order of the X axis values; leave it out for the normal order.
 
 Custom graphs are stored in localStorage under `customGraphs` and are part of the settings JSON, so they can be shipped to a whole team with [`--jsonconfig` / `--forcejsonconfig`](settings.md). A graph in a JSON config may leave out `id` and `section`: it is then placed in the Run section and given an id when the dashboard loads.
 

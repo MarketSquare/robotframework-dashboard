@@ -135,6 +135,7 @@ Rules the engine relies on:
 - A run/suite/keyword row grouped by status lands in every status it has counts for; only aggregations flagged `statusSplit` (count, passed, failed, skipped) stay correct there, so `get_custom_graph_aggs(source, statusGrouped)` offers only those.
 - `percent` needs a split by and a `sums` aggregation (`custom_graph_supports_percent`).
 - The heatmap places cells on the keys and maps them to labels in the tick and tooltip callbacks; run labels are not unique.
+- `invertOrder` (top-level, only with an X axis, key left out when off): `engine.js` reverses the X keys after ordering and limiting; the line time axis over runs gets `scales.x.reverse` instead, and `get_custom_graph_x_range` keeps `min` before `max`.
 - Column scrolling (`viz.columns`, only on `CUSTOM_GRAPH_SCROLL_VIZ_TYPES` with an X axis, key left out when unset): `viz.js` turns a `{ start, count }` view into the x scale `min`/`max` (category indexes, run starts on the line time axis); `widgets.js` keeps the view per chart id in `customGraphViews` and drives it from the `.custom-graph-scrollbar` and shift + wheel.
 - Log linking: every result series carries `runs[column]` = `[{ runStart, id }]` (`id` = the one suite/test of that run in the cell, else `""`). `viz.js` drops the built-in `onClick`; `get_custom_graph_clicked_value` maps a clicked element to `{ name, runs }` and `widgets.js` opens it with `open_test_log` (one run) or `eventlisteners/custom_graph_runs_modal.js` (several). Off in the builder preview (`logLinks: false`).
 
