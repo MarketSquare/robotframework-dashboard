@@ -13,6 +13,11 @@ import {
     skippedBackgroundBorderColor,
 } from "../variables/chartconfig.js";
 import { get_custom_graph_field } from "./fields.js";
+import { CUSTOM_GRAPH_DETAILS } from "./spec.js";
+import { CUSTOM_GRAPH_DETAILS_STATUS_LABELS } from "./engine.js";
+
+// what the counts of a source count, for the hover details
+const CUSTOM_GRAPH_COUNT_NOUNS = { runs: "Tests", suites: "Tests", tests: "Tests", keywords: "Keyword runs" };
 
 const CUSTOM_GRAPH_PALETTE = [
     "54, 162, 235", "255, 99, 132", "75, 192, 192", "255, 159, 64", "153, 102, 255",
@@ -305,32 +310,55 @@ function merge_custom_graph_runs(lists) {
     return [...merged].map(([runStart, id]) => ({ runStart, id }));
 }
 
-// the clicked value of a chart element ({ datasetIndex, index, element }): its name, like the
-// tooltip title, and the runs behind it ([{ runStart, id }]); null when nothing was hit
+// the value of a chart element ({ datasetIndex, index, element }), clicked or hovered: its name,
+// the runs behind it ([{ runStart, id }]), its value and its hover details (null without them);
+// null when nothing was hit
 function get_custom_graph_clicked_value(spec, result, clicked) {
     if (!clicked) return null;
     const name_of = (item, columnIndex) => {
         const column = String(result.xLabels[columnIndex] ?? "");
         return spec.series ? `${item.label} · ${column}` : column;
     };
+    const value_of = (item, columnIndex, name, runs) => ({
+        name,
+        runs,
+        value: item.values[columnIndex] ?? null,
+        details: item.details?.[columnIndex] ?? null,
+    });
     if (spec.viz.type === "heatmap") {
         // one dataset with a cell per row and column, placed on the keys
         const raw = clicked.element?.$context?.raw;
         const columnIndex = raw ? result.x.findIndex(key => String(key) === raw.x) : -1;
         const item = raw ? result.series.find(series => String(series.key) === raw.y) : null;
         if (!item || columnIndex === -1) return null;
-        return { name: name_of(item, columnIndex), runs: item.runs[columnIndex] ?? [] };
+        return value_of(item, columnIndex, name_of(item, columnIndex), item.runs[columnIndex] ?? []);
     }
     if (spec.viz.type === "donut") {
-        // a slice is one column, summed over the series
+        // a slice is one column; a donut has no split by, so a single series
         if (clicked.index >= result.x.length) return null;
         const runs = merge_custom_graph_runs(result.series.map(item => item.runs[clicked.index] ?? []));
-        return { name: String(result.xLabels[clicked.index] ?? ""), runs };
+        return value_of(result.series[0], clicked.index, String(result.xLabels[clicked.index] ?? ""), runs);
     }
     // the other charts draw one dataset per series with one value per column
     const item = result.series[clicked.datasetIndex];
     if (!item || clicked.index >= result.x.length) return null;
-    return { name: name_of(item, clicked.index), runs: item.runs[clicked.index] ?? [] };
+    return value_of(item, clicked.index, name_of(item, clicked.index), item.runs[clicked.index] ?? []);
+}
+
+// the hover details tooltip of a value: { title, lines, sections: [{ label, items }] }
+function get_custom_graph_tooltip_content(spec, result, value) {
+    const lines = [`${result.meta.metricLabel}: ${format_custom_graph_value(value.value, result.meta.valueType) || "no data"}`];
+    const details = value.details;
+    if (details?.status) {
+        lines.push(`Status: ${CUSTOM_GRAPH_DETAILS_STATUS_LABELS[details.status]}`);
+        const noun = CUSTOM_GRAPH_COUNT_NOUNS[spec.source] ?? "Count";
+        lines.push(`${noun}: ${details.passed} passed, ${details.failed} failed, ${details.skipped} skipped`);
+        if (details.runCount > 1) lines.push(`Runs: ${details.runCount}`);
+    }
+    const sections = CUSTOM_GRAPH_DETAILS
+        .filter(detail => details?.lists[detail.key]?.length > 0)
+        .map(detail => ({ label: detail.label, items: details.lists[detail.key] }));
+    return { title: value.name, lines, sections };
 }
 
 function build_custom_graph_table_html(spec, result) {
@@ -357,4 +385,5 @@ export {
     build_custom_graph_table_html,
     format_custom_graph_value,
     get_custom_graph_clicked_value,
+    get_custom_graph_tooltip_content,
 };
