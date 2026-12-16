@@ -160,6 +160,8 @@ function render_custom_graph_form() {
     document.getElementById("customGraphOrder").innerHTML = CUSTOM_GRAPH_ORDERS
         .map(order => custom_graph_option(order.key, order.label, order.key === draft.order)).join("");
     document.getElementById("customGraphLimit").value = draft.limit || "";
+    document.getElementById("customGraphInvertOrderGroup").hidden = !draft.x;
+    document.getElementById("customGraphInvertOrder").checked = draft.invertOrder === true;
 
     document.getElementById("customGraphViz").innerHTML = CUSTOM_GRAPH_VIZ_TYPES
         .map(viz => `<button type="button" class="btn ${get_custom_graph_button_class()} btn-sm custom-graph-viz-btn${viz.key === draft.viz.type ? " active" : ""}"
@@ -211,6 +213,8 @@ function read_custom_graph_form() {
     if (draft.metric.agg === "pass_rate") draft.metric.ignoreSkips = document.getElementById("customGraphIgnoreSkips").checked;
     draft.order = document.getElementById("customGraphOrder").value;
     draft.limit = parseInt(document.getElementById("customGraphLimit").value, 10) || 0;
+    if (document.getElementById("customGraphInvertOrder").checked) draft.invertOrder = true;
+    else delete draft.invertOrder;
     draft.viz = { type: customGraphDraft.viz.type, percent: document.getElementById("customGraphPercent").checked };
     const columns = parseInt(document.getElementById("customGraphColumns").value, 10) || 0;
     if (columns > 0) draft.viz.columns = columns;
