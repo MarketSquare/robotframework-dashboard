@@ -5,7 +5,7 @@ vi.mock('@js/variables/settings.js', () => ({ settings: { show: { axisTitles: tr
 vi.mock('@js/variables/chartconfig.js', () => import('../mocks/chartconfig.js'));
 vi.mock('@js/graph_data/graph_config.js', () => ({ get_graph_config: (type, data) => ({ data, options: { plugins: {}, scales: { x: {}, y: {} } } }) }));
 
-import { build_custom_graph_chart_config, get_custom_graph_view_size, get_custom_graph_x_range, get_custom_graph_clicked_value, get_custom_graph_tooltip_content } from '@js/customgraphs/viz.js';
+import { build_custom_graph_chart_config, get_custom_graph_view_size, get_custom_graph_x_range, get_custom_graph_clicked_value, get_custom_graph_tooltip_content, get_custom_graph_run_tooltip_content } from '@js/customgraphs/viz.js';
 import { run_custom_graph_query } from '@js/customgraphs/engine.js';
 import { validate_custom_graph_spec } from '@js/customgraphs/spec.js';
 import { make_dataset } from './dataset.js';
@@ -136,6 +136,20 @@ describe('hover details tooltip', () => {
         const { spec, result } = query({ source: 'runs', x: { field: 'project_version' }, viz: { type: 'bar' } });
         const value = get_custom_graph_clicked_value(spec, result, { datasetIndex: 0, index: 0 });
         expect(get_custom_graph_tooltip_content(spec, result, value)).toEqual({ title: '1.0', lines: ['Count: 2'], sections: [] });
+    });
+
+    it('shows the tooltip of one run of a value for the run picker', () => {
+        const { spec, result } = query({
+            source: 'runs', x: { field: 'project_version' }, viz: { type: 'bar', details: ['status', 'runs', 'failed_tests'] },
+        });
+        const value = get_custom_graph_clicked_value(spec, result, { datasetIndex: 0, index: 0 });
+        const second = make_dataset().runs[1].run_start;
+        expect(get_custom_graph_run_tooltip_content(spec, result, value, second, 'Nightly')).toEqual({
+            title: '1.0 · Nightly',
+            lines: ['Count: 1', 'Status: Failed', 'Tests: 1 passed, 1 failed, 1 skipped'],
+            sections: [{ label: 'Failed tests and messages', items: ['Valid Login: AssertionError'] }],
+        });
+        expect(get_custom_graph_run_tooltip_content(spec, result, value, 'unknown', 'x')).toBeNull();
     });
 
     it('names keyword counts as keyword runs', () => {

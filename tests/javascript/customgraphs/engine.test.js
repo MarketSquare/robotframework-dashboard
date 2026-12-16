@@ -421,8 +421,37 @@ describe('hover details', () => {
         const result = query({
             source: 'exceptions', x: { field: 'message' }, metric: { agg: 'count' }, viz: { type: 'bar', details: ['status', 'runs'] },
         });
-        expect(result.series[0].details[0]).toEqual({
-            runCount: 2, lists: { runs: [second, '2026-08-10 10:00:00'] },
+        const { byRun, ...details } = result.series[0].details[0];
+        expect(details).toEqual({ runCount: 2, lists: { runs: [second, '2026-08-10 10:00:00'] } });
+    });
+
+    it('keeps the value and the details of every run of a value with several runs', () => {
+        const result = query({
+            source: 'tests', x: { field: 'project_version' }, metric: { agg: 'fail_count' },
+            viz: { type: 'bar', details: ['status', 'runs', 'failed_tests'] },
         });
+        const { byRun } = details_of(result, '', 0);
+        expect(Object.keys(byRun)).toEqual([first, second]);
+        // a single run needs no list of its runs
+        expect(byRun[first]).toEqual({
+            value: 0,
+            details: { runCount: 1, status: 'passed', passed: 3, failed: 0, skipped: 0, lists: { failed_tests: [] } },
+        });
+        expect(byRun[second]).toEqual({
+            value: 1,
+            details: { runCount: 1, status: 'failed', passed: 1, failed: 1, skipped: 1, lists: { failed_tests: ['Valid Login: AssertionError'] } },
+        });
+        // the release version has a single run, which never opens the run picker
+        expect(details_of(result, '', 1)).not.toHaveProperty('byRun');
+    });
+
+    it('leaves the value of a run out on percentages', () => {
+        const result = query({
+            source: 'tests', x: { field: 'project_version' }, series: { field: 'status' }, metric: { agg: 'count' },
+            viz: { type: 'stacked_bar', percent: true, details: ['status'] },
+        });
+        const run = details_of(result, 'passed', 0).byRun[first];
+        expect(run).not.toHaveProperty('value');
+        expect(run.details.passed).toBe(3);
     });
 });
