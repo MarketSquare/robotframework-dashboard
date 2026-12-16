@@ -182,16 +182,27 @@ function create_custom_graph_details_cell() {
     return { passed: 0, failed: 0, skipped: 0, runs: new Map(), tests: [], suites: [], status: null };
 }
 
-// status is the status of a status group: the "failed" bar of a run only counts its failures
-function add_to_custom_graph_details_cell(cell, row, status, source) {
-    if (!cell.runs.has(row.run)) cell.runs.set(row.run, { item: row.runItem, passed: 0, failed: 0, skipped: 0 });
+// status is the status of a status group: the "failed" bar of a run only counts its failures.
+// metric is given on the cell of a value: every run in it gets a cell of its own, with the
+// metric of only that run, for the hover details per run in the run picker
+function add_to_custom_graph_details_cell(cell, row, weight, status, source, metric = null) {
+    if (!cell.runs.has(row.run)) {
+        cell.runs.set(row.run, {
+            item: row.runItem,
+            cell: metric ? create_custom_graph_details_cell() : null,
+            accumulator: metric ? create_custom_graph_accumulator(metric) : null,
+        });
+    }
+    const runEntry = cell.runs.get(row.run);
+    if (runEntry.cell) {
+        add_to_custom_graph_details_cell(runEntry.cell, row, weight, status, source);
+        runEntry.accumulator.add(row, weight, status);
+    }
     cell.status = status;
     if (source === "exceptions") return;
-    const runCounts = cell.runs.get(row.run);
     for (const column of CUSTOM_GRAPH_STATUS_ORDER) {
         if (status && status !== column) continue;
         cell[column] += row[column];
-        runCounts[column] += row[column];
     }
     // with tests or suites as the source a value lists its own failed rows, so the graph's
     // filters narrow the lists down too
@@ -208,9 +219,11 @@ function get_custom_graph_details_status(counts) {
     return "empty";
 }
 
-// the hover details of one value: { status, passed, failed, skipped, runCount, lists }, with
-// lists holding the lines of every list detail asked for; null when no rows fall in the value
-function finish_custom_graph_details_cell(cell, details, source, runLabel, runFailures) {
+// the hover details of one value: { status, passed, failed, skipped, runCount, lists, byRun }, with
+// lists holding the lines of every list detail asked for; null when no rows fall in the value.
+// A value of several runs has byRun: per run start { value, details } of only that run, value
+// left out on percentages (a share of the column means nothing for one run)
+function finish_custom_graph_details_cell(cell, details, source, runLabel, runFailures, percent = false) {
     if (!cell) return null;
     const hasStatus = source !== "exceptions";
     const runs = [...cell.runs.keys()].sort();
@@ -225,11 +238,11 @@ function finish_custom_graph_details_cell(cell, details, source, runLabel, runFa
     }
     if (details.includes("runs")) {
         result.lists.runs = cap_custom_graph_list(runs.map(run => {
-            const { item, ...counts } = cell.runs.get(run);
+            const { item, cell: runCell } = cell.runs.get(run);
             const label = String(runLabel(item) ?? run);
             const date = strip_tz_suffix(String(run));
             const name = label === String(run) || label === date ? date : `${label} (${date})`;
-            return hasStatus ? `${name}: ${CUSTOM_GRAPH_DETAILS_STATUS_LABELS[get_custom_graph_details_status(counts)]}` : name;
+            return hasStatus ? `${name}: ${CUSTOM_GRAPH_DETAILS_STATUS_LABELS[get_custom_graph_details_status(runCell)]}` : name;
         }));
     }
     // the passed or skipped part of a status split has no failures to list
@@ -245,6 +258,17 @@ function finish_custom_graph_details_cell(cell, details, source, runLabel, runFa
         let tests = [];
         if (listFailures) tests = source === "tests" ? cell.tests : runs.flatMap(run => runFailures.get(run)?.tests ?? []);
         result.lists.failed_tests = cap_custom_graph_list(new Set(tests.map(format_custom_graph_failed_test)));
+    }
+    // a run cell has no cells per run itself; a value of one run never opens the run picker
+    if (runs.length > 1 && cell.runs.get(runs[0]).cell) {
+        const runDetails = details.filter(detail => detail !== "runs");
+        result.byRun = Object.fromEntries(runs.map(run => {
+            const { cell: runCell, accumulator } = cell.runs.get(run);
+            return [run, {
+                ...(!percent && { value: round_custom_graph_value(accumulator.value()) }),
+                details: finish_custom_graph_details_cell(runCell, runDetails, source, runLabel, runFailures),
+            }];
+        }));
     }
     return result;
 }
@@ -566,8 +590,9 @@ function run_custom_graph_query(spec, data, options = {}) {
                     columnDetails?.set(seriesGroup.key, create_custom_graph_details_cell());
                 }
                 const status = xGroup.status ?? seriesGroup.status ?? null;
-                column.get(seriesGroup.key).add(row, xGroup.weight * seriesGroup.weight, status);
-                if (columnDetails) add_to_custom_graph_details_cell(columnDetails.get(seriesGroup.key), row, status, source);
+                const weight = xGroup.weight * seriesGroup.weight;
+                column.get(seriesGroup.key).add(row, weight, status);
+                if (columnDetails) add_to_custom_graph_details_cell(columnDetails.get(seriesGroup.key), row, weight, status, source, spec.metric);
                 const runs = columnRuns.get(seriesGroup.key);
                 const id = row.id ?? "";
                 runs.set(row.run, runs.has(row.run) && runs.get(row.run) !== id ? "" : id);
@@ -633,7 +658,7 @@ function run_custom_graph_query(spec, data, options = {}) {
         runs: xKeys.map(xKey => [...(cellRuns.get(xKey)?.get(seriesKey) ?? [])].map(([runStart, id]) => ({ runStart, id }))),
         // per column the hover details of the value, only when the spec asks for them
         ...(cellDetails && {
-            details: xKeys.map(xKey => finish_custom_graph_details_cell(cellDetails.get(xKey)?.get(seriesKey), details, source, runLabel, runFailures)),
+            details: xKeys.map(xKey => finish_custom_graph_details_cell(cellDetails.get(xKey)?.get(seriesKey), details, source, runLabel, runFailures, spec.viz?.percent === true)),
         }),
     }));
 
