@@ -6,9 +6,13 @@ const CUSTOM_GRAPH_MAX_SERIES = 10;
 // a heatmap draws its series as rows, so it can show many more of them than lines or bars
 const CUSTOM_GRAPH_MAX_HEATMAP_ROWS = 50;
 const CUSTOM_GRAPH_STATUS_ORDER = ["passed", "failed", "skipped"];
+// the entries a hover details list shows, and the length a failure message is cut to
+const CUSTOM_GRAPH_MAX_DETAIL_ITEMS = 10;
+const CUSTOM_GRAPH_MAX_DETAIL_MESSAGE = 120;
 // group keys for rows without a value; they start with a character no real value has, so a test
 // tagged "(no tags)" never lands in the group of untagged tests
 const CUSTOM_GRAPH_EMPTY_KEYS = { empty: "\u0000empty", none: "\u0000none", noTags: "\u0000notags" };
+const CUSTOM_GRAPH_DETAILS_STATUS_LABELS = { ...CUSTOM_GRAPH_STATUS_LABELS, empty: "No tests" };
 const CUSTOM_GRAPH_EMPTY_LABELS = {
     [CUSTOM_GRAPH_EMPTY_KEYS.empty]: "(empty)",
     [CUSTOM_GRAPH_EMPTY_KEYS.none]: "(none)",
@@ -132,6 +136,117 @@ function get_custom_graph_rows(source, data, options = {}) {
     const rows = build_custom_graph_rows(source, data, { suitePaths });
     customGraphRowCache.set(items, { runs: data.runs, suitePaths, rows });
     return rows;
+}
+
+function cap_custom_graph_list(values) {
+    const list = [...values];
+    if (list.length <= CUSTOM_GRAPH_MAX_DETAIL_ITEMS) return list;
+    return [...list.slice(0, CUSTOM_GRAPH_MAX_DETAIL_ITEMS), `… ${list.length - CUSTOM_GRAPH_MAX_DETAIL_ITEMS} more`];
+}
+
+function shorten_custom_graph_text(text) {
+    const value = String(text ?? "").replace(/\s+/g, " ").trim();
+    return value.length > CUSTOM_GRAPH_MAX_DETAIL_MESSAGE ? `${value.slice(0, CUSTOM_GRAPH_MAX_DETAIL_MESSAGE)}…` : value;
+}
+
+function format_custom_graph_failed_test(row) {
+    const message = shorten_custom_graph_text(row.message);
+    return message ? `${row.test}: ${message}` : row.test;
+}
+
+// a failed suite fails its parents too, so only the deepest failed suites are listed
+function get_custom_graph_deepest_suites(names) {
+    const unique = [...new Set(names)];
+    return unique.filter(name => !unique.some(other => other.startsWith(`${name}.`)));
+}
+
+// the failed suites and tests of every run, for the hover details of values whose own rows are
+// not suites or tests
+function get_custom_graph_run_failures(data, options) {
+    const failures = new Map();
+    const get = (run) => {
+        if (!failures.has(run)) failures.set(run, { suites: [], tests: [] });
+        return failures.get(run);
+    };
+    for (const row of get_custom_graph_rows("suites", data, options)) {
+        if (row.failed > 0) get(row.run).suites.push(row.full_name);
+    }
+    for (const entry of failures.values()) entry.suites = get_custom_graph_deepest_suites(entry.suites);
+    for (const row of get_custom_graph_rows("tests", data, options)) {
+        if (row.failed > 0) get(row.run).tests.push(row);
+    }
+    return failures;
+}
+
+function create_custom_graph_details_cell() {
+    return { passed: 0, failed: 0, skipped: 0, runs: new Map(), tests: [], suites: [], status: null };
+}
+
+// status is the status of a status group: the "failed" bar of a run only counts its failures
+function add_to_custom_graph_details_cell(cell, row, status, source) {
+    if (!cell.runs.has(row.run)) cell.runs.set(row.run, { item: row.runItem, passed: 0, failed: 0, skipped: 0 });
+    cell.status = status;
+    if (source === "exceptions") return;
+    const runCounts = cell.runs.get(row.run);
+    for (const column of CUSTOM_GRAPH_STATUS_ORDER) {
+        if (status && status !== column) continue;
+        cell[column] += row[column];
+        runCounts[column] += row[column];
+    }
+    // with tests or suites as the source a value lists its own failed rows, so the graph's
+    // filters narrow the lists down too
+    if (row.failed > 0 && (!status || status === "failed")) {
+        if (source === "tests") cell.tests.push(row);
+        if (source === "suites") cell.suites.push(row.full_name);
+    }
+}
+
+function get_custom_graph_details_status(counts) {
+    if (counts.failed > 0) return "failed";
+    if (counts.passed > 0) return "passed";
+    if (counts.skipped > 0) return "skipped";
+    return "empty";
+}
+
+// the hover details of one value: { status, passed, failed, skipped, runCount, lists }, with
+// lists holding the lines of every list detail asked for; null when no rows fall in the value
+function finish_custom_graph_details_cell(cell, details, source, runLabel, runFailures) {
+    if (!cell) return null;
+    const hasStatus = source !== "exceptions";
+    const runs = [...cell.runs.keys()].sort();
+    const result = { runCount: runs.length, lists: {} };
+    if (hasStatus && details.includes("status")) {
+        Object.assign(result, {
+            status: get_custom_graph_details_status(cell),
+            passed: cell.passed,
+            failed: cell.failed,
+            skipped: cell.skipped,
+        });
+    }
+    if (details.includes("runs")) {
+        result.lists.runs = cap_custom_graph_list(runs.map(run => {
+            const { item, ...counts } = cell.runs.get(run);
+            const label = String(runLabel(item) ?? run);
+            const date = strip_tz_suffix(String(run));
+            const name = label === String(run) || label === date ? date : `${label} (${date})`;
+            return hasStatus ? `${name}: ${CUSTOM_GRAPH_DETAILS_STATUS_LABELS[get_custom_graph_details_status(counts)]}` : name;
+        }));
+    }
+    // the passed or skipped part of a status split has no failures to list
+    const listFailures = !cell.status || cell.status === "failed";
+    if (details.includes("failed_suites")) {
+        let suites = [];
+        if (listFailures && source === "suites") suites = get_custom_graph_deepest_suites(cell.suites);
+        else if (listFailures && source === "tests") suites = get_custom_graph_deepest_suites(cell.tests.map(row => row.suite));
+        else if (listFailures) suites = get_custom_graph_deepest_suites(runs.flatMap(run => runFailures.get(run)?.suites ?? []));
+        result.lists.failed_suites = cap_custom_graph_list(suites);
+    }
+    if (details.includes("failed_tests")) {
+        let tests = [];
+        if (listFailures) tests = source === "tests" ? cell.tests : runs.flatMap(run => runFailures.get(run)?.tests ?? []);
+        result.lists.failed_tests = cap_custom_graph_list(new Set(tests.map(format_custom_graph_failed_test)));
+    }
+    return result;
 }
 
 function format_custom_graph_datetime(date) {
@@ -426,6 +541,9 @@ function run_custom_graph_query(spec, data, options = {}) {
     // in the cell ("" for other sources or when the run has several), to open the log there
     const cellRuns = new Map();
     const runLabels = new Map();
+    const details = spec.viz?.details ?? [];
+    // the hover details behind every cell, keyed like cells; only collected when asked for
+    const cellDetails = details.length > 0 ? new Map() : null;
     let rowCount = 0;
     for (const row of get_custom_graph_rows(source, data, { suitePaths: options.suitePaths })) {
         if (!predicates.every(predicate => predicate(row))) continue;
@@ -436,15 +554,20 @@ function run_custom_graph_query(spec, data, options = {}) {
             if (!cells.has(xGroup.key)) {
                 cells.set(xGroup.key, new Map());
                 cellRuns.set(xGroup.key, new Map());
+                cellDetails?.set(xGroup.key, new Map());
             }
             const column = cells.get(xGroup.key);
             const columnRuns = cellRuns.get(xGroup.key);
+            const columnDetails = cellDetails?.get(xGroup.key);
             for (const seriesGroup of get_custom_graph_group_values(spec.series, row, seriesField)) {
                 if (!column.has(seriesGroup.key)) {
                     column.set(seriesGroup.key, create_custom_graph_accumulator(spec.metric));
                     columnRuns.set(seriesGroup.key, new Map());
+                    columnDetails?.set(seriesGroup.key, create_custom_graph_details_cell());
                 }
-                column.get(seriesGroup.key).add(row, xGroup.weight * seriesGroup.weight, xGroup.status ?? seriesGroup.status ?? null);
+                const status = xGroup.status ?? seriesGroup.status ?? null;
+                column.get(seriesGroup.key).add(row, xGroup.weight * seriesGroup.weight, status);
+                if (columnDetails) add_to_custom_graph_details_cell(columnDetails.get(seriesGroup.key), row, status, source);
                 const runs = columnRuns.get(seriesGroup.key);
                 const id = row.id ?? "";
                 runs.set(row.run, runs.has(row.run) && runs.get(row.run) !== id ? "" : id);
@@ -497,6 +620,8 @@ function run_custom_graph_query(spec, data, options = {}) {
     seriesKeys = seriesKeys.slice(0, maxSeries);
 
     const emptyValue = sums ? 0 : null;
+    const runFailures = details.includes("failed_suites") || details.includes("failed_tests")
+        ? get_custom_graph_run_failures(data, { suitePaths: options.suitePaths }) : null;
     const series = seriesKeys.map(seriesKey => ({
         key: seriesKey,
         label: !seriesField
@@ -506,6 +631,10 @@ function run_custom_graph_query(spec, data, options = {}) {
         values: xKeys.map(xKey => values.get(xKey)?.get(seriesKey) ?? emptyValue),
         // per column the runs behind the value, in data order: [{ runStart, id }]
         runs: xKeys.map(xKey => [...(cellRuns.get(xKey)?.get(seriesKey) ?? [])].map(([runStart, id]) => ({ runStart, id }))),
+        // per column the hover details of the value, only when the spec asks for them
+        ...(cellDetails && {
+            details: xKeys.map(xKey => finish_custom_graph_details_cell(cellDetails.get(xKey)?.get(seriesKey), details, source, runLabel, runFailures)),
+        }),
     }));
 
     if (spec.viz?.percent) {
@@ -537,6 +666,7 @@ function run_custom_graph_query(spec, data, options = {}) {
 }
 
 export {
+    CUSTOM_GRAPH_DETAILS_STATUS_LABELS,
     run_custom_graph_query,
     get_custom_graph_rows,
     get_custom_graph_metric_label,
