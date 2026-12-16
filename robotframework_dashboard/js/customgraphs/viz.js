@@ -61,7 +61,11 @@ function build_custom_graph_line_config(spec, result, xTitle, valueTitle) {
             ...lineConfig,
             spanGaps: true,
         }));
-        return get_graph_config("line", { datasets }, "", "Date", valueTitle, false);
+        const config = get_graph_config("line", { datasets }, "", "Date", valueTitle, false);
+        // a time axis places the points on their run start, so the order of the values does
+        // not change it; an inverted order flips the axis instead, newest run on the left
+        if (spec.invertOrder) config.options.scales.x.reverse = true;
+        return config;
     }
     const graphData = {
         labels: result.xLabels,
@@ -240,7 +244,10 @@ function get_custom_graph_view_size(spec, result) {
 function get_custom_graph_x_range(spec, result, start, count) {
     const end = Math.min(result.x.length, start + count) - 1;
     if (spec.viz.type === "line" && result.xKind === "run") {
-        return { min: strip_tz_suffix(String(result.x[start])), max: strip_tz_suffix(String(result.x[end])) };
+        const first = strip_tz_suffix(String(result.x[start]));
+        const last = strip_tz_suffix(String(result.x[end]));
+        // with an inverted order the first column is the newest run, but min stays the earliest
+        return spec.invertOrder ? { min: last, max: first } : { min: first, max: last };
     }
     return { min: start, max: end };
 }
