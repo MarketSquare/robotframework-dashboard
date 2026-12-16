@@ -24,7 +24,9 @@ import {
     get_custom_graph_view_size,
     get_custom_graph_x_range,
     get_custom_graph_clicked_value,
+    get_custom_graph_tooltip_content,
 } from "./viz.js";
+import { show_custom_graph_tooltip, hide_custom_graph_tooltip } from "./tooltip.js";
 
 // graphs switched to their data table with the "show data" button, for this page load only
 const customGraphDataView = new Set();
@@ -116,7 +118,30 @@ function get_custom_graph_section_filter(spec) {
     return null;
 }
 
+// the Chart.js external tooltip of a graph with hover details
+function render_custom_graph_tooltip(context, spec, result) {
+    const { chart, tooltip } = context;
+    const point = tooltip.dataPoints?.[0];
+    const value = tooltip.opacity === 0 || !point ? null
+        : get_custom_graph_clicked_value(spec, result, { datasetIndex: point.datasetIndex, index: point.dataIndex, element: point.element });
+    if (!value) {
+        hide_custom_graph_tooltip();
+        return;
+    }
+    const canvas = chart.canvas.getBoundingClientRect();
+    show_custom_graph_tooltip(get_custom_graph_tooltip_content(spec, result, value), canvas.left + tooltip.caretX, canvas.top + tooltip.caretY);
+}
+
+// replaces the tooltip on the canvas with the hover details element
+function apply_custom_graph_details_tooltip(config, spec, result) {
+    config.options.plugins.tooltip = { enabled: false, external: (context) => render_custom_graph_tooltip(context, spec, result) };
+    // the details belong to one value, so the tooltip follows the value under the mouse instead of
+    // listing every series of the column; a line is hard to hit exactly, so its nearest point counts
+    config.options.interaction = { mode: "nearest", intersect: spec.viz.type !== "line" };
+}
+
 function destroy_custom_graph_chart(chartId) {
+    if (customGraphCharts.has(chartId)) hide_custom_graph_tooltip();
     customGraphCharts.get(chartId)?.destroy();
     customGraphCharts.delete(chartId);
 }
@@ -277,6 +302,7 @@ function draw_custom_graph_into(body, rawSpec, chartId, { forceCreate = false, s
         forceCreate = true;
     }
     const config = build_custom_graph_chart_config(spec, result, view);
+    if (spec.viz.details) apply_custom_graph_details_tooltip(config, spec, result);
     if (use_logs && logLinks) config.options.onClick = (event, _elements, chart) => open_custom_graph_value_log(spec, result, event, chart);
     const chart = customGraphCharts.get(chartId);
     if (forceCreate || !chart) {

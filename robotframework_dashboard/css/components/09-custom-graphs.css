@@ -150,3 +150,36 @@
 .custom-graph-json {
   font-size: 0.8rem;
 }
+
+/* hover details: shaped after the Chart.js tooltip, but an element on the page, so the lists of a
+   value can be taller than the tile and are not cut off at the edges of the canvas */
+.custom-graph-tooltip {
+  position: fixed;
+  z-index: 2000;
+  max-width: 420px;
+  max-height: 70vh;
+  overflow: hidden;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background-color: rgba(0, 0, 0, 0.85);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+
+.custom-graph-tooltip-title {
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.custom-graph-tooltip-section {
+  margin-top: 0.35rem;
+  font-weight: 600;
+}
+
+.custom-graph-tooltip-item {
+  padding-left: 0.6rem;
+  opacity: 0.9;
+}
