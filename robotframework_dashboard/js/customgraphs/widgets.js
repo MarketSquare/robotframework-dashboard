@@ -25,6 +25,7 @@ import {
     get_custom_graph_x_range,
     get_custom_graph_clicked_value,
     get_custom_graph_tooltip_content,
+    get_custom_graph_run_tooltip_content,
 } from "./viz.js";
 import { show_custom_graph_tooltip, hide_custom_graph_tooltip } from "./tooltip.js";
 
@@ -252,7 +253,7 @@ function open_custom_graph_value_log(spec, result, event, chart) {
     const value = get_custom_graph_clicked_value(spec, result, clicked);
     if (!value || value.runs.length === 0) return;
     if (value.runs.length === 1) open_test_log(value.runs[0].runStart, value.runs[0].id);
-    else open_custom_graph_runs_modal(value.name, value.runs);
+    else open_custom_graph_runs_modal(value.name, value.runs, (runStart, runLabel) => get_custom_graph_run_tooltip_content(spec, result, value, runStart, runLabel));
 }
 
 function show_custom_graph_message(body, chartId, message) {

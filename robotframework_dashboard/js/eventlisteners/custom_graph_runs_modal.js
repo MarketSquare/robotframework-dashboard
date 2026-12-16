@@ -4,6 +4,7 @@ import { filteredRuns } from "../variables/globals.js";
 import { get_run_label } from "../variables/settings.js";
 import { open_test_log } from "../log.js";
 import { get_run_status } from "../common.js";
+import { show_custom_graph_tooltip, hide_custom_graph_tooltip } from "../customgraphs/tooltip.js";
 
 const STATUS_BADGES = {
     failed: ["bg-danger", "Failed"],
@@ -13,10 +14,15 @@ const STATUS_BADGES = {
 
 // the runs the modal lists, a click on one opens its log (at its suite or test when it has an id)
 let shownCustomGraphRuns = [];
+// (runStart, runLabel) => the hover details tooltip content of that run, or null
+let runTooltip = null;
 
-// opens the modal with the runs behind one value of a custom graph ([{ runStart, id }]), newest first
-function open_custom_graph_runs_modal(name, cellRuns) {
+// opens the modal with the runs behind one value of a custom graph ([{ runStart, id }]), newest
+// first; tooltip gives the hover details of a run, when the graph has them
+function open_custom_graph_runs_modal(name, cellRuns, tooltip = null) {
+    hide_custom_graph_tooltip();
     shownCustomGraphRuns = [...cellRuns].reverse();
+    runTooltip = tooltip;
     document.getElementById("customGraphRunsName").textContent = name;
     document.getElementById("customGraphRunsSummary").textContent =
         `${shownCustomGraphRuns.length} runs, pick one to open its log`;
@@ -26,14 +32,28 @@ function open_custom_graph_runs_modal(name, cellRuns) {
         const start = label !== entry.runStart ? `<span class="text-secondary ms-2">${escape_html(entry.runStart)}</span>` : "";
         const [badgeClass, badgeText] = run ? STATUS_BADGES[get_run_status(run)] : ["", ""];
         const badge = run ? `<span class="badge ${badgeClass} ms-3">${badgeText}</span>` : "";
-        return `<li class="list-group-item d-flex justify-content-between align-items-center">
+        return `<li class="list-group-item d-flex justify-content-between align-items-center" data-index="${index}" data-label="${escape_html(label)}">
                 <span><a class="custom-graph-run-log" href="#" data-index="${index}">${escape_html(label)}</a>${start}</span>${badge}</li>`;
     }).join("");
     bootstrap.Modal.getOrCreateInstance(document.getElementById("customGraphRunsModal")).show();
 }
 
 function setup_custom_graph_runs_modal() {
-    document.getElementById("customGraphRunsList").addEventListener("click", (event) => {
+    const list = document.getElementById("customGraphRunsList");
+    list.addEventListener("mouseover", (event) => {
+        const item = event.target.closest("li[data-index]");
+        const entry = item ? shownCustomGraphRuns[Number(item.dataset.index)] : null;
+        const content = entry && runTooltip ? runTooltip(entry.runStart, item.dataset.label) : null;
+        if (!content) {
+            hide_custom_graph_tooltip();
+            return;
+        }
+        const rect = item.getBoundingClientRect();
+        show_custom_graph_tooltip(content, rect.right, rect.top);
+    });
+    list.addEventListener("mouseleave", hide_custom_graph_tooltip);
+    document.getElementById("customGraphRunsModal").addEventListener("hide.bs.modal", hide_custom_graph_tooltip);
+    list.addEventListener("click", (event) => {
         const link = event.target.closest(".custom-graph-run-log");
         if (!link) return;
         event.preventDefault();
