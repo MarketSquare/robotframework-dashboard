@@ -195,13 +195,11 @@ describe('filter option availability', () => {
         });
 
         it('applies the selected suite path to every filter', () => {
-            const suites = [
-                { full_name: 'Webshop.Login', run_start: runs[0].run_start },
-            ];
+            const suiteIndex = { runs: [runs[0].run_start], suite_names: ['Webshop.Login'], suite_paths: [[0]] };
             const availability = compute_filter_option_availability(
                 [make_run({ name: 'alpha', run_start: '2026-01-01 10:00:00' }), make_run({ name: 'beta', run_start: '2026-03-03 10:00:00' })],
                 selections({ suitePath: 'Webshop' }),
-                suites
+                suiteIndex
             );
             expect(Object.fromEntries(availability.runs)).toEqual({ All: 1, alpha: 1, beta: 0 });
         });

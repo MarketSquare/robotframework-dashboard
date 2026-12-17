@@ -5,14 +5,39 @@ import base64
 import pytest
 from robotframework_dashboard.dashboard import DashboardGenerator
 
-EMBEDDED_PAYLOAD_ORDER = ["runs", "suites", "tests", "keywords", "exceptions"]
+EMBEDDED_PAYLOAD_ORDER = ["runs", "run_details_index"]
+
+
+def _decode(payload):
+    return json.loads(zlib.decompress(base64.b64decode(payload)))
+
+
+def _expand_rows(encoded, columns):
+    """The Python side of expand_rows() in js/run_details.js"""
+    if "o" in encoded:
+        return encoded["o"]
+    varying = [column for column in columns if column not in encoded["c"]]
+    return [{column: encoded["c"][column] if column in encoded["c"] else values[varying.index(column)]
+             for column in columns} for values in encoded["r"]]
 
 
 def _embedded_payload(content, name):
-    """Decode one embedded data payload, load_data() in data.js decodes them in this order."""
+    """Decode one embedded dataset: runs and the index from the main script (in the order
+    load_data() in data.js decodes them), the detail rows from the per-run chunk tags."""
     payloads = re.findall(r'decode_and_decompress\("([^"]+)"\)', content)
     assert len(payloads) == len(EMBEDDED_PAYLOAD_ORDER), "data payloads not found in dashboard"
-    return json.loads(zlib.decompress(base64.b64decode(payloads[EMBEDDED_PAYLOAD_ORDER.index(name)])))
+    if name in EMBEDDED_PAYLOAD_ORDER:
+        return _decode(payloads[EMBEDDED_PAYLOAD_ORDER.index(name)])
+    index = _decode(payloads[EMBEDDED_PAYLOAD_ORDER.index("run_details_index")])
+    chunks = [payload for script in re.findall(r'<script>runDetailPayloads\.push\(([^)]*)\);</script>', content)
+              for payload in json.loads(f"[{script}]")]
+    assert len(chunks) == len(index["runs"])
+    rows = []
+    for payload in chunks:
+        encoded = _decode(payload).get(name)
+        if encoded:
+            rows.extend(_expand_rows(encoded, index["columns"][name]))
+    return rows
 
 
 def test_compress_and_encode_returns_string():
@@ -361,7 +386,7 @@ def test_generate_dashboard_embeds_exceptions(tmp_path):
     import json, zlib, base64, re
     dashboard = tmp_path / "dashboard.html"
     data = {
-        "runs": [], "suites": [], "tests": [], "keywords": [],
+        "runs": [{"run_start": "2025-01-01", "name": "run"}], "suites": [], "tests": [], "keywords": [],
         "exceptions": [{"run_start": "2025-01-01", "message": "Timeout error", "amount": 2}],
     }
     DashboardGenerator().generate_dashboard(
@@ -441,3 +466,21 @@ def test_generate_dashboard_configs_cannot_end_the_script_tag(tmp_path):
     assert json.loads(script.replace("<\\/", "</")) == json.loads(json_config)
     message_line = content.split("var message_config = ", 1)[1].split("\n", 1)[0]
     assert "</" not in message_line
+
+
+def test_run_detail_scripts_spread_the_runs_over_small_scripts():
+    scripts = DashboardGenerator()._run_detail_scripts(["{}"] * 5, script_size=30)
+    pushed = re.findall(r'<script>runDetailPayloads\.push\(([^)]*)\);</script>', scripts)
+    assert scripts.startswith("<script>var runDetailPayloads = [];</script>")
+    assert len(pushed) > 1
+    assert sum(len(json.loads(f"[{script}]")) for script in pushed) == 5
+
+
+def test_run_detail_scripts_put_a_run_bigger_than_the_script_size_in_its_own_script():
+    scripts = DashboardGenerator()._run_detail_scripts(["{}", "x" * 500, "{}"], script_size=30)
+    pushed = re.findall(r'<script>runDetailPayloads\.push\(([^)]*)\);</script>', scripts)
+    assert [len(json.loads(f"[{script}]")) for script in pushed] == [1, 1, 1]
+
+
+def test_run_detail_scripts_without_runs_define_an_empty_list():
+    assert DashboardGenerator()._run_detail_scripts([]) == "<script>var runDetailPayloads = [];</script>"
