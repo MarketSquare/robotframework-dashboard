@@ -185,6 +185,14 @@ function setup_graph_view_buttons() {
             update_test_recent_most_flaky_graph();
         });
     });
+    const includeSkips = document.getElementById("testMessagesIncludeSkips");
+    includeSkips.checked = settings.switch.testMessagesIncludeSkips === true;
+    includeSkips.addEventListener("change", (event) => {
+        set_local_storage_item("switch.testMessagesIncludeSkips", event.target.checked);
+        update_graphs_with_loading(["testMessagesGraph"], () => {
+            update_test_messages_graph();
+        });
+    });
     document.getElementById("onlyFailedFolders").addEventListener("change", (event) => {
         onlyFailedFolders = event.target.checked;
         set_local_storage_item("switch.onlyFailedFolders", onlyFailedFolders);

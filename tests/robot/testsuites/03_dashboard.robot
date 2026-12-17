@@ -121,6 +121,29 @@ Clicking A Message Lists The Tests That Produced It
     ${tests}    Get Tests In Message Tests Modal
     Should Be Equal    ${tests}    ${{ ["Download Invoice (3)"] }}
 
+Test Messages Graph Includes Skipped Tests Only When Switched On
+    [Documentation]    The messages of skipped tests are left out of the test messages graph until
+    ...    Include Skips is switched on. The switch is kept after a reload (issue #391).
+    ...    The wishlist feature flag skips the tests of the Cart Wishlist suite.
+    ${skip_message}    Set Variable    Feature 'wishlist' is disabled in this environment
+    Select Suite In Test Statistics    Cart Wishlist
+    ${labels}    Get Graph Labels    testMessagesGraph
+    Should Not Contain    ${labels}    ${skip_message}
+    Check Checkbox    selector=id=testMessagesIncludeSkips
+    Wait For Dashboard Idle
+    ${labels}    Get Graph Labels    testMessagesGraph
+    Should Contain    ${labels}    ${skip_message}
+    Click    selector=id=testMessagesGraphBar
+    ${labels}    Get Graph Labels    testMessagesGraph
+    Should Contain    ${labels}    ${skip_message}
+    ${datasets}    Get Graph Dataset Labels    testMessagesGraph
+    Should Be Equal    ${datasets}    ${{ ["Failed", "Skipped"] }}
+    Reload Dashboard
+    Get Checkbox State    id=testMessagesIncludeSkips    ==    checked
+    Select Suite In Test Statistics    Cart Wishlist
+    ${labels}    Get Graph Labels    testMessagesGraph
+    Should Contain    ${labels}    ${skip_message}
+
 Clicking A Test Name Shows Its Full Messages
     [Documentation]    The test graph tooltips shorten messages; a click on a test name shows the stored message
     ...    in full. The 1529 character message is stored clipped to the default --messagelength of 1000.

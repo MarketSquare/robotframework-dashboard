@@ -28,6 +28,7 @@ var settings = {
         onlyFailedFolders: false,
         ignoreSkips: false,
         ignoreSkipsRecent: false,
+        testMessagesIncludeSkips: false,
         onlyLastRunSuite: false,
         onlyLastRunTest: false,
         onlyLastRunKeyword: false,

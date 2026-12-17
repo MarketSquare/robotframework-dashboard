@@ -1,6 +1,6 @@
 import { settings } from "../variables/settings.js";
 import { inFullscreen, inFullscreenGraph } from "../variables/globals.js";
-import { failedConfig, rerunBorderColor, rerunBorderWidth } from "../variables/chartconfig.js";
+import { failedConfig, skippedConfig, rerunBorderColor, rerunBorderWidth } from "../variables/chartconfig.js";
 import { message_config } from "../variables/data.js";
 import { convert_timeline_data, group_timeline_values, parse_test_attempts } from "./helpers.js";
 import { strip_tz_suffix } from "../common.js";
@@ -26,25 +26,25 @@ function get_message_tests(rows) {
         .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
-// function to prepare the data in the correct format for messages graphs
-function get_messages_data(dataType, graphType, filteredData) {
+// function to prepare the data in the correct format for messages graphs: the messages of failed
+// tests, and of skipped tests too with includeSkipped (issue #391)
+function get_messages_data(dataType, graphType, filteredData, includeSkipped = false) {
     const data = new Map();
     const aliases = new Map();
     const run_names = new Map();
     const tests = new Map();
-    for (const value of filteredData) {
-        if (value.message && (value.failed === 1 || value.skipped === 1)) {
-            if (!data.has(value.message)) {
-                data.set(value.message, []);
-                aliases.set(value.message, []);
-                run_names.set(value.message, []);
-                tests.set(value.message, []);
-            }
-            data.get(value.message).push(value.run_start);
-            aliases.get(value.message).push(value.run_alias);
-            run_names.get(value.message).push(value.run_name);
-            tests.get(value.message).push(value);
+    const rows = filteredData.filter(value => value.message && (value.failed === 1 || (includeSkipped && value.skipped === 1)));
+    for (const value of rows) {
+        if (!data.has(value.message)) {
+            data.set(value.message, []);
+            aliases.set(value.message, []);
+            run_names.set(value.message, []);
+            tests.set(value.message, []);
         }
+        data.get(value.message).push(value.run_start);
+        aliases.get(value.message).push(value.run_alias);
+        run_names.get(value.message).push(value.run_name);
+        tests.get(value.message).push(value);
     }
     const useMessageConfig = !message_config.includes("placeholder_message_config");
     const messageConfigRegexes = new Map();
@@ -90,24 +90,29 @@ function get_messages_data(dataType, graphType, filteredData) {
     const limit = inFullscreen && inFullscreenGraph.includes("Messages") ? 50 : 10;
     const sortedData = [...data.entries()].sort((a, b) => b[1].length - a[1].length); // Sort messages by failure count
     if (graphType === "bar") {
-        const [datasets, labels] = [[], []];
+        const [failedCounts, skippedCounts, labels] = [[], [], []];
         let count = 0;
         const runStartsForCb = new Map();
+        // the bar of a message is split by status; counted like the bar total: every test, or every
+        // run once when a message config groups the messages
+        const count_rows = (messageRows) => useMessageConfig ? new Set(messageRows.map(row => row.run_start)).size : messageRows.length;
 
         for (const [message, runStarts] of sortedData) {
             if (count == limit) break;
             labels.push(message);
-            datasets.push(runStarts.length);
+            const messageRows = tests.get(message);
+            failedCounts.push(count_rows(messageRows.filter(row => row.failed === 1)));
+            skippedCounts.push(count_rows(messageRows.filter(row => row.skipped === 1)));
             runStartsForCb.set(message, runStarts);
             count++;
         }
         const messageTests = Object.fromEntries(labels.map(label => [label, get_message_tests(tests.get(label))]));
         const graphData = {
             labels,
-            datasets: [{
-                data: datasets,
-                ...failedConfig,
-            }],
+            datasets: [
+                { label: "Failed", data: failedCounts, ...failedConfig },
+                { label: "Skipped", data: skippedCounts, ...skippedConfig },
+            ],
         };
         const callbackData = (settings.show.aliases === "alias" || settings.show.aliases === "run_name")
             ? Object.fromEntries(sortedData.map(([message]) => [
@@ -131,18 +136,20 @@ function get_messages_data(dataType, graphType, filteredData) {
         let runAxis = 0;
         const pointMeta = {};
         // with a message config one message can match more than one label
-        const groups = group_timeline_values(filteredData, labels, value => useMessageConfig
+        const groups = group_timeline_values(rows, labels, value => useMessageConfig
             ? labels.filter(label => matches_message_config(value.message, label))
             : [value.message]);
         for (const runStart of runStarts) {
             for (const label of labels) {
                 const foundValues = groups.get(label).get(runStart) ?? [];
                 if (foundValues.length > 0) {
-                    const value = foundValues[0];
+                    // one point per run: a failure outweighs a skip with the same message
+                    const value = foundValues.find(found => found.failed === 1) ?? foundValues[0];
                     // tests re-executed with robot --rerunfailed (rebot --merge history) get the rerun border
                     const attempts = (settings.switch.testRerunView || "reruns") !== "final" ? parse_test_attempts(value) : [];
+                    const status = value.passed == 1 ? "PASS" : value.failed == 1 ? "FAIL" : "SKIP";
                     pointMeta[`${label}::${runAxis}`] = {
-                        status: value.passed == 1 ? "PASS" : value.failed == 1 ? "FAIL" : "SKIP",
+                        status,
                         elapsed_s: value.elapsed_s || 0,
                         message: value.message || '',
                         attempts,
@@ -150,7 +157,7 @@ function get_messages_data(dataType, graphType, filteredData) {
                     datasets.push({
                         label: label,
                         data: [{ x: [runAxis, runAxis + 1], y: label }],
-                        ...failedConfig,
+                        ...(status === "SKIP" ? skippedConfig : failedConfig),
                         ...(attempts.length > 0 ? { borderColor: rerunBorderColor, borderWidth: rerunBorderWidth } : {}),
                     });
                 }
