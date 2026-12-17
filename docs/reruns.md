@@ -28,8 +28,10 @@ A second rerun is merged the same way (`rebot --merge --output output.xml origin
 
 Pipelines that retry on separate machines often merge in two steps: each machine merges its own retries onto the failed tests it was given, and those merged results are then merged back into the full run (`rebot --merge --output output.xml original.xml retried.xml`). rebot then nests the retry history inside the message of the final merge. robotdashboard reads that nesting too: the test keeps the error of its last attempt, and the attempt history lists every attempt once. The first run, which each retry history starts from, is not counted twice.
 
+A test that only a later output has (for example a suite the original run did not include) is appended by rebot with its message wrapped in `Test added from merged output.`. robotdashboard stores the test's own message without that wrapper, before it is clipped to [`--messagelength`](/basic-command-line-interface-cli#message-length), so the same error groups the same way whether or not the test went through a merge.
+
 ::: info Added in v2.6.0
-Earlier versions stored part of the merge text as the message of such a test, and lost the error of its last attempt. Re-add affected outputs to fix their stored messages: remove the run (`-r`) and add the `output.xml` again.
+Earlier versions stored part of the merge text as the message of such a test, and lost the error of its last attempt. They also kept the `Test added from merged output.` wrapper of an appended test. Re-add affected outputs to fix their stored messages: remove the run (`-r`) and add the `output.xml` again.
 :::
 
 Then add the merged `output.xml` like any other run:

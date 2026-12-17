@@ -27,6 +27,10 @@ from re import compile, DOTALL
 # and as the *new* message when an already merged result is merged into another output (a
 # rerun pipeline that merges every retry and then merges the retries back into the full run).
 # rebot ends such an embedded history with the <br> of the message that contains it.
+#
+# A test that only a later output has is appended with its own message wrapped (issue #390):
+#   *HTML* Test added from merged output.<hr><its message>
+# Escaping links the URLs in a plain message: <a href="URL">URL</a>.
 MERGE_HEADER_RE = compile(
     r"^\*HTML\*\s*<span class=\"merge\">(?:Test|Task) has been re-executed and results merged\.</span>"
 )
@@ -46,6 +50,19 @@ MERGE_ENTRY_RE = compile(
 )
 MERGE_ENTRY_MESSAGE_RE = compile(r"<span class=\"(?:new|old)-message\">(?:New|Old) message:</span>\s*")
 MERGE_SKIPPED_ORIGINAL = "<hr>Original message:\n"
+MERGE_ADDED_RE = compile(r"(?:Test|Task) added from merged output\.(?:<hr>)?")
+MERGE_LINK_RE = compile(r"<a href=\"([^\"<>]*)\">\1</a>")
+
+
+def _unescape(text: str):
+    """A message rebot escaped, back as the plain text the test reported"""
+    return unescape(MERGE_LINK_RE.sub(r"\1", text))
+
+
+def _strip_added(text: str):
+    """A message without the wrapper rebot puts around a test it appended"""
+    added = MERGE_ADDED_RE.match(text)
+    return text[added.end() :] if added else text
 
 
 # the default --messagelength: long enough for nearly every assertion and library error, short
@@ -79,6 +96,9 @@ class _MergeMessageParser:
     def read_message(self, start: int, status: str, to_end: bool):
         """A message: an embedded merge history, a skipped-rerun message, or plain text that
         runs up to the <br> rebot closes it with (or to the end of the whole message)"""
+        added = MERGE_ADDED_RE.match(self.text, start)
+        if added:
+            return self.read_message(added.end(), status, to_end)
         banner = MERGE_BANNER_RE.match(self.text, start)
         if banner:
             return self.read_merged(banner.end())
@@ -88,7 +108,7 @@ class _MergeMessageParser:
         end = len(self.text) if to_end else self.text.find("<br>", start)
         if end == -1:
             raise ValueError("message without its closing <br>")
-        return unescape(self.text[start:end].strip()), None, end
+        return _unescape(self.text[start:end].strip()), None, end
 
     def read_merged(self, start: int):
         """The status and message blocks after a merge banner, newest first"""
@@ -130,7 +150,7 @@ class _MergeMessageParser:
         else:
             raise ValueError("skip message without its closing <br>")
         attempts = attempts if attempts is not None else [{"status": status, "message": message}]
-        return message, attempts + [{"status": "SKIP", "message": unescape(skip_message.strip())}], position
+        return message, attempts + [{"status": "SKIP", "message": _unescape(skip_message.strip())}], position
 
 
 def _parse_merge_blocks(message: str):
@@ -139,7 +159,7 @@ def _parse_merge_blocks(message: str):
     if not MERGE_HEADER_RE.match(message):
         return message, []
     attempts = [
-        {"status": found_status, "message": unescape((found_message or "").strip())}
+        {"status": found_status, "message": _unescape(_strip_added((found_message or "").strip()))}
         for found_status, found_message in MERGE_ATTEMPT_RE.findall(message)
     ]
     if not attempts:
@@ -158,6 +178,16 @@ def parse_merged_message(message: str, status: str):
     html = MERGE_HTML_RE.match(message)
     if not html:
         return message, []
+    added = MERGE_ADDED_RE.match(message, html.end())
+    if added:
+        # the wrapped message is escaped, or embedded as-is without its *HTML* marker when it was
+        # HTML itself (escaping leaves no "<" other than the links it adds)
+        inner = message[added.end() :]
+        final_message, attempts = parse_merged_message(f"*HTML* {inner}", status)
+        if attempts:
+            return final_message, attempts
+        plain = MERGE_LINK_RE.sub(r"\1", inner)
+        return (f"*HTML* {inner}" if "<" in plain else unescape(plain)), []
     try:
         final_message, attempts, end = _MergeMessageParser(message).read_message(html.end(), status, to_end=True)
     except ValueError:
