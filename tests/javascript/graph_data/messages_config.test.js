@@ -11,6 +11,7 @@ vi.mock('@js/variables/globals.js', () => ({
 }));
 vi.mock('@js/variables/chartconfig.js', () => ({
     failedConfig: { backgroundColor: 'rgba(206, 62, 1, 0.7)', borderColor: '#ce3e01' },
+    skippedConfig: { backgroundColor: 'rgba(254, 216, 79, 0.7)', borderColor: '#fed84f' },
     rerunBorderColor: '#36a2eb',
     rerunBorderWidth: 3,
 }));

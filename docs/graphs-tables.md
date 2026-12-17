@@ -45,6 +45,7 @@ The persisted graph switches include:
 |--------|----------|--------|
 | **Ignore Skips** | Test Most Flaky | Off |
 | **Ignore Skips** | Test Recent Most Flaky | Off |
+| **Include Skips** | Test Messages | Off |
 | **Only Failed Tests** | Suite Folder Donut | Off |
 | **Only Last Run** | Suite Most Time-Consuming | Off |
 | **Only Last Run** | Test Most Time-Consuming | Off |
@@ -91,7 +92,7 @@ These switches are stored alongside the other dashboard settings and can also be
 | Test Statistics          | Timeline<br>Line | Timeline: Displays statistics of tests in timeline format.<br>Line: Displays test results as a scatter plot with a timestamp-based x-axis and one row per test, colored by status (pass/fail/skip). Useful for spotting patterns across many runs.  | Status: Displays only tests that don't have any status changes and have the selected status (persisted).<br>Only Changes: Displays only tests that changed status at some point (persisted).<br>Reruns (section filter): Mark Reruns (default) / Final Result / First Attempt for tests with a rerun history from merged `--rerunfailed` outputs, see [Reruns](reruns.md) (persisted).<br>Tip: Don't use Status and Only Changes at the same time as it will result in an empty graph.                                        |
 | Test Duration            | Bar<br>Line              | Bar: Displays test durations represented as vertical bars.<br>Line: Displays test durations over a time axis.                      | -                                                                             |
 | Test Duration Deviation  | Boxplot                  | Shows deviations of test durations from average, highlighting flaky tests.                                                         | -                                                                             |
-| Test Messages            | Bar<br>Timeline          | Bar: Displays messages ranked by frequency.<br>Timeline: Displays when messages occurred to reveal spikes.                         | Top 10 default, Top 50 fullscreen, timeline marks re-executed tests and lists their attempts ([Reruns](reruns.md)), click a message to list the tests behind it ([below](#test-messages-tests-behind-a-message)) |
+| Test Messages            | Bar<br>Timeline          | Bar: Displays messages ranked by frequency.<br>Timeline: Displays when messages occurred to reveal spikes.                         | Top 10 default, Top 50 fullscreen, messages of failed tests only unless Include Skips is on (persisted), timeline marks re-executed tests and lists their attempts ([Reruns](reruns.md)), click a message to list the tests behind it ([below](#test-messages-tests-behind-a-message)) |
 | Test Most Flaky          | Bar<br>Timeline          | Bar: Tests ranked by frequency of status changes.<br>Timeline: Shows when status changes occurred over runs.                       | Top 10 default, Top 50 fullscreen, Ignore Skips option (persisted), a recovery on rerun counts as a flip ([Reruns](reruns.md)) |
 | Test Recent Most Flaky   | Bar<br>Timeline          | Bar: Recent tests ranked by frequency of status changes.<br>Timeline: Shows when recent status changes occurred.                   | Top 10 default, Top 50 fullscreen, Ignore Skips option (persisted), a recovery on rerun counts as a flip ([Reruns](reruns.md)) |
 | Test Most Failed         | Bar<br>Timeline          | Bar: Tests ranked by total number of failures.<br>Timeline: Displays when failures occurred across runs.                           | Top 10 default, Top 50 fullscreen                                             |
@@ -150,6 +151,12 @@ A dialog lists every run of the test in the graph that has a message or a rerun 
 ## Test Messages: tests behind a message
 
 Click a message in the **Test Messages** graph to see which tests produced it: a bar in the Bar view, or the message label on the axis in either view (a point of the Timeline view still opens the log of its run). A dialog shows the full message and one row per test with the number of runs it got the message in, most runs first. Messages grouped with a [message config](advanced-cli-examples.md#message-config-details) list the tests of every message in the group.
+
+By default the graph counts the messages of failed tests only. Skips are often intentional or caused by the environment, and their messages would crowd out the failures. Switch on **Include Skips** to count the messages of skipped tests as well. They show in the skipped colour: a bar is split into its failed and skipped tests, and a timeline point is yellow for a skipped test (a run where a failed and a skipped test share the message shows the failure). The dialog then lists the skipped tests behind a message too.
+
+::: info Changed in v2.6.0
+Earlier versions always counted the messages of skipped tests.
+:::
 
 - The dialog stays open, so the test names can be selected and copied; **Copy All** copies every test name, one per line.
 - With `--uselogs` enabled, clicking a test name opens the `log.html` of the latest run in which that test got the message, at that test.

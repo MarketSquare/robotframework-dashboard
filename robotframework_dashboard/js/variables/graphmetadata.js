@@ -11,7 +11,18 @@ const viewOptionClassMap = {
     "Radar": "radar-graph",
 };
 
-function _graphHtml(key, title, viewOptions, { hasVertical = false, titleId = true, viewClassOverrides = {} } = {}) {
+// a labelled switch in a graph header, in front of the view buttons
+function _switchHtml(id, label) {
+    return `<div class="btn-group">
+                            <label class="form-check-label" for="${id}">${label}</label>
+                        </div>
+                        <div class="btn-group form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" id="${id}">
+                        </div>
+                        `;
+}
+
+function _graphHtml(key, title, viewOptions, { hasVertical = false, titleId = true, viewClassOverrides = {}, switchHtml = "" } = {}) {
     const controls = viewOptions.map(opt => {
         const cls = viewClassOverrides[opt] || viewOptionClassMap[opt];
         return `<a class="${cls} information" id="${key}Graph${opt}"></a>`;
@@ -23,7 +34,7 @@ function _graphHtml(key, title, viewOptions, { hasVertical = false, titleId = tr
     return `<div class="graph-header">
                     ${titleTag}
                     <div class="graph-controls">
-                        ${controls}
+                        ${switchHtml}${controls}
                         <a class="fullscreen-graph information" id="${key}Fullscreen"></a>
                         <a class="close-graph information" id="${key}Close" hidden></a>
                         <a class="move-to-first-graph information" id="${key}MoveToFirst" moveToFirstHidden></a>
@@ -349,7 +360,10 @@ const graphMetadata = [
         defaultType: "timeline",
         viewOptions: ["Bar", "Timeline"],
         hasFullscreenButton: true,
-        html: _graphHtml("testMessages", "Messages", ["Bar", "Timeline"], { hasVertical: true }),
+        html: _graphHtml("testMessages", "Messages", ["Bar", "Timeline"], {
+            hasVertical: true,
+            switchHtml: _switchHtml("testMessagesIncludeSkips", "Include Skips"),
+        }),
     },
     {
         key: "testMostFlaky",

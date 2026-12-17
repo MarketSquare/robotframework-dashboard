@@ -26,6 +26,10 @@ vi.mock('@js/variables/chartconfig.js', () => ({
         backgroundColor: 'rgba(206, 62, 1, 0.7)',
         borderColor: '#ce3e01',
     },
+    skippedConfig: {
+        backgroundColor: 'rgba(254, 216, 79, 0.7)',
+        borderColor: '#fed84f',
+    },
     rerunBorderColor: '#36a2eb',
     rerunBorderWidth: 3,
 }));
@@ -143,14 +147,53 @@ describe('get_messages_data', () => {
             ]);
             const [graphData] = get_messages_data('test', 'bar', data);
             expect(graphData.labels).toEqual(['Error']);
+            const [withSkips] = get_messages_data('test', 'bar', data, true);
+            expect(withSkips.labels).toEqual(['Error']);
         });
 
-        it('includes skipped items with messages', () => {
+        it('leaves out skipped items by default', () => {
+            const data = makeTestData([
+                { run_start: '2025-01-15 10:00:00', skipped: 1, message: 'Precondition not met' },
+                { run_start: '2025-01-15 10:00:00', failed: 1, message: 'Error' },
+            ]);
+            const [graphData] = get_messages_data('test', 'bar', data);
+            expect(graphData.labels).toEqual(['Error']);
+        });
+
+        it('includes skipped items with messages when asked to', () => {
             const data = makeTestData([
                 { run_start: '2025-01-15 10:00:00', skipped: 1, message: 'Precondition not met' },
             ]);
-            const [graphData] = get_messages_data('test', 'bar', data);
+            const [graphData] = get_messages_data('test', 'bar', data, true);
             expect(graphData.labels).toEqual(['Precondition not met']);
+        });
+
+        it('counts a message shared by failed and skipped tests only for the failed ones by default', () => {
+            const data = makeTestData([
+                { name: 'A', run_start: '2025-01-15 10:00:00', failed: 1, message: 'Service down' },
+                { name: 'B', run_start: '2025-01-16 10:00:00', skipped: 1, message: 'Service down' },
+            ]);
+            const [graphData, , , messageTests] = get_messages_data('test', 'bar', data);
+            expect(graphData.datasets[0].data).toEqual([1]);
+            expect(messageTests['Service down'].map(test => test.name)).toEqual(['A']);
+            const [withSkips, , , withSkipsTests] = get_messages_data('test', 'bar', data, true);
+            expect(withSkips.datasets.map(dataset => [dataset.label, dataset.data])).toEqual([['Failed', [1]], ['Skipped', [1]]]);
+            expect(withSkips.datasets[1].backgroundColor).toBe('rgba(254, 216, 79, 0.7)');
+            expect(withSkipsTests['Service down'].map(test => test.name)).toEqual(['A', 'B']);
+        });
+
+        it('splits each bar into failed and skipped tests, ranked by their total', () => {
+            const data = makeTestData([
+                { name: 'A', run_start: '2025-01-15 10:00:00', failed: 1, message: 'Mixed' },
+                { name: 'B', run_start: '2025-01-15 10:00:00', skipped: 1, message: 'Mixed' },
+                { name: 'C', run_start: '2025-01-16 10:00:00', skipped: 1, message: 'Mixed' },
+                { name: 'D', run_start: '2025-01-15 10:00:00', failed: 1, message: 'Failure' },
+                { name: 'D', run_start: '2025-01-16 10:00:00', failed: 1, message: 'Failure' },
+            ]);
+            const [graphData] = get_messages_data('test', 'bar', data, true);
+            expect(graphData.labels).toEqual(['Mixed', 'Failure']);
+            expect(graphData.datasets[0].data).toEqual([1, 2]);
+            expect(graphData.datasets[1].data).toEqual([2, 0]);
         });
 
         it('sorts messages by frequency descending', () => {
@@ -210,6 +253,33 @@ describe('get_messages_data', () => {
             expect(pointMeta[key]).toBeDefined();
             expect(pointMeta[key].status).toBe('FAIL');
             expect(pointMeta[key].elapsed_s).toBe(2.5);
+        });
+
+        it('leaves skipped tests out of the timeline by default', () => {
+            const data = makeTestData([
+                { name: 'A', run_start: '2025-01-15 10:00:00', failed: 1, message: 'Service down' },
+                { name: 'B', run_start: '2025-01-16 10:00:00', skipped: 1, message: 'Service down' },
+            ]);
+            const [, runStarts, pointMeta, messageTests] = get_messages_data('test', 'timeline', data);
+            expect(runStarts).toEqual(['2025-01-15 10:00:00']);
+            expect(Object.values(pointMeta).map(meta => meta.status)).toEqual(['FAIL']);
+            expect(messageTests['Service down'].map(test => test.name)).toEqual(['A']);
+            const [withSkips, withSkipsRuns, withSkipsMeta] = get_messages_data('test', 'timeline', data, true);
+            expect(withSkipsRuns).toHaveLength(2);
+            expect(Object.values(withSkipsMeta).map(meta => meta.status)).toEqual(['FAIL', 'SKIP']);
+            // a skipped point gets the skipped colour, not the failed one
+            expect(withSkips.datasets.map(dataset => dataset.backgroundColor).sort())
+                .toEqual(['rgba(206, 62, 1, 0.7)', 'rgba(254, 216, 79, 0.7)']);
+        });
+
+        it('shows the failure when a run has a failed and a skipped test with the same message', () => {
+            const data = makeTestData([
+                { name: 'B', run_start: '2025-01-15 10:00:00', skipped: 1, message: 'Service down' },
+                { name: 'A', run_start: '2025-01-15 10:00:00', failed: 1, message: 'Service down' },
+            ]);
+            const [graphData, , pointMeta] = get_messages_data('test', 'timeline', data, true);
+            expect(pointMeta['Service down::0'].status).toBe('FAIL');
+            expect(graphData.datasets.map(dataset => dataset.backgroundColor)).toEqual(['rgba(206, 62, 1, 0.7)']);
         });
 
         it('sorts run starts chronologically', () => {

@@ -185,7 +185,7 @@ function message_tooltip_title(tooltipItems) {
 }
 
 function _build_test_messages_config() {
-    const data = get_messages_data("test", settings.graphTypes.testMessagesGraphType, _get_test_most_filtered_data());
+    const data = get_messages_data("test", settings.graphTypes.testMessagesGraphType, _get_test_most_filtered_data(), settings.switch.testMessagesIncludeSkips);
     const graphData = data[0];
     const callbackData = data[1];
     const pointMeta = data[2] || null;
@@ -198,8 +198,12 @@ function _build_test_messages_config() {
         config.options.plugins.tooltip = {
             callbacks: {
                 title: message_tooltip_title,
+                // one line per status of the stacked bar, then the runs of the message once
                 label: function (tooltipItem) {
-                    return callbackData[tooltipItem.label];
+                    return `${tooltipItem.dataset.label}: ${tooltipItem.raw}`;
+                },
+                afterBody: function (tooltipItems) {
+                    return callbackData[tooltipItems[0]?.label] ?? [];
                 },
                 footer: function (tooltipItems) {
                     const tests = messageTests[tooltipItems[0]?.label] ?? [];
@@ -208,6 +212,8 @@ function _build_test_messages_config() {
             },
         };
         config.options.scales.x = {
+            // the failed and skipped parts of a message share one bar
+            stacked: true,
             ticks: {
                 minRotation: 45,
                 maxRotation: 45,
