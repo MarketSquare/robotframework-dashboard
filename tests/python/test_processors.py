@@ -810,6 +810,101 @@ def test_parse_merged_message_plain_html_message_is_not_a_merge():
     assert parse_merged_message(message, "FAIL") == (message, [])
 
 
+ADDED_HEADER = "*HTML* Test added from merged output."
+
+
+def test_parse_merged_message_strips_the_added_wrapper():
+    # the message from issue #390
+    error = "Admin consent info shadow mode returns V1 data on mismatch; V2 third-party scope filtering is not applicable"
+    assert parse_merged_message(f"{ADDED_HEADER}<hr>{error}", "FAIL") == (error, [])
+
+
+def test_parse_merged_message_added_wrapper_variants():
+    assert parse_merged_message(ADDED_HEADER, "PASS") == ("", [])
+    assert parse_merged_message(f"{ADDED_HEADER}<hr>Expected &lt;1&gt; &amp; 2", "FAIL") == ("Expected <1> & 2", [])
+    assert parse_merged_message("*HTML* Task added from merged output.<hr>done", "PASS") == ("done", [])
+    # escaping links URLs, the stored message is the one the test reported
+    linked = 'see <a href="https://x.y/a?b=1&amp;c=2">https://x.y/a?b=1&amp;c=2</a>'
+    assert parse_merged_message(f"{ADDED_HEADER}<hr>{linked}", "FAIL") == ("see https://x.y/a?b=1&c=2", [])
+    # an HTML message is embedded without its marker: it stays HTML
+    assert parse_merged_message(f"{ADDED_HEADER}<hr><b>Expected</b> 1", "FAIL") == ("*HTML* <b>Expected</b> 1", [])
+
+
+def test_parse_merged_message_strips_the_added_wrapper_in_a_rerun_history():
+    message = MERGE_HEADER + "<hr>" + _merge_block("New", "PASS") + "<hr>" + _merge_block("Old", "FAIL", "Test added from merged output.<hr>first")
+    final_message, attempts = parse_merged_message(message, "PASS")
+    assert final_message == ""
+    assert _history(attempts) == ["FAIL: first", "PASS: "]
+
+
+ADDED_SUITE = """*** Test Cases ***
+Existing
+    No Operation
+
+Added
+    Should Be Equal    ${STATUS}    PASS    attempt ${ATTEMPT}: <${STATUS}> see https://x.y/a?b=1&c=2    values=False
+"""
+
+
+def _added_test_message(tmp_path, later=()):
+    """Merge an output that has a test the first output does not (issue #390), then merge any
+    later reruns of that test on top. The added test fails; `later` are the reruns' statuses."""
+    from io import StringIO
+    from robot import run
+    from robot.api import ExecutionResult
+    from robot.rebot import rebot_cli
+
+    first, full = tmp_path / "first.robot", tmp_path / "rerun.robot"
+    first.write_text("*** Test Cases ***\nExisting\n    No Operation\n")
+    full.write_text(ADDED_SUITE)
+    files = iter(range(1, 100))
+
+    def execute(suite, status, attempt, *test):
+        output = tmp_path / f"output{next(files)}.xml"
+        run(str(suite), output=str(output), log=None, report=None, stdout=StringIO(), name="Rerun",
+            test=list(test), variable=[f"STATUS:{status}", f"ATTEMPT:{attempt}"])
+        return output
+
+    def merge(old, new):
+        target = tmp_path / f"merged{next(files)}.xml"
+        rebot_cli(["--merge", "--output", str(target), "--log", "NONE", "--report", "NONE",
+                   "--console", "none", str(old), str(new)], exit=False)
+        return target
+
+    merged = merge(execute(first, "PASS", 0), execute(full, "FAIL", 1))
+    for attempt, status in enumerate(later, start=2):
+        merged = merge(merged, execute(full, status, attempt, "Added"))
+    test = ExecutionResult(str(merged)).suite.tests[1]
+    return test.message, test.status
+
+
+def test_parse_merged_message_real_added_test(tmp_path):
+    message, status = _added_test_message(tmp_path)
+    assert message.startswith(ADDED_HEADER)
+    assert parse_merged_message(message, status) == ("attempt 1: <FAIL> see https://x.y/a?b=1&c=2", [])
+
+
+def test_parse_merged_message_real_rerun_of_an_added_test(tmp_path):
+    message, status = _added_test_message(tmp_path, later=["FAIL"])
+    final_message, attempts = parse_merged_message(message, status)
+    assert final_message == "attempt 2: <FAIL> see https://x.y/a?b=1&c=2"
+    assert _history(attempts) == [
+        "FAIL: attempt 1: <FAIL> see https://x.y/a?b=1&c=2",
+        "FAIL: attempt 2: <FAIL> see https://x.y/a?b=1&c=2",
+    ]
+
+
+def test_test_processor_clips_an_added_test_message_after_the_wrapper():
+    # the same error is clipped at the same place, whether or not the test went through a merge
+    error = "y" * 60
+    plain, added = _NewStyleTest(), _NewStyleTest()
+    plain.message, added.message = error, f"{ADDED_HEADER}<hr>{error}"
+    rows = []
+    for test in (plain, added):
+        RF_TestProcessor(datetime(2025, 1, 1), rows, message_length=50).visit_test(test)
+    assert rows[0][8] == rows[1][8] == "y" * 49 + "…"
+
+
 class _MergedTest(_NewStyleTest):
     def __init__(self):
         super().__init__()
