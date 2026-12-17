@@ -13,8 +13,8 @@ The process has three distinct stages — each with its own time and size cost:
 | Stage | What happens |
 |---|---|
 | **XML processing** | `OutputProcessor` uses `robot.api.ExecutionResult` to parse each `output.xml` and insert its data into the SQLite database. |
-| **Dashboard generation** | `DashboardGenerator` reads all data from the database, compresses it (JSON → zlib → base64), inlines all JS/CSS, and writes a single self-contained `.html` file. |
-| **Browser rendering** | The browser decompresses the embedded data with its native `DecompressionStream` (Chrome 80+, Firefox 113+, Safari 16.4+) and renders charts using Chart.js. Render time scales with the number of displayed runs and active data views. |
+| **Dashboard generation** | `DashboardGenerator` reads all data from the database, compresses it (JSON → zlib → base64) with the suites, tests, keywords and exceptions split into one block per run, inlines all JS/CSS, and writes a single self-contained `.html` file. |
+| **Browser rendering** | The browser decompresses the embedded data with its native `DecompressionStream` (Chrome 80+, Firefox 113+, Safari 16.4+) and renders charts using Chart.js. All runs are decompressed at startup, the suites, tests, keywords and exceptions only for the runs the filters select. Load and render time scale with the number of displayed runs and active data views, not with the size of the history. |
 
 ## Baseline Results
 
@@ -81,7 +81,25 @@ HTML size grows with **number of runs** and **number of unique tests/keywords**,
 - 50 runs → ~650 KB
 - 100 runs → typically 700–900 KB
 
-Very large dashboards (500+ runs with many unique tests) may reach 5–10 MB. This is still trivially small to serve or share, but the browser will use proportionally more memory to decompress and render it.
+Very large dashboards (500+ runs with many unique tests) may reach 5–10 MB, and histories with hundreds of thousands of test results more than 100 MB. The whole file is still downloaded and held by the browser, but only the runs you look at are decompressed.
+
+### Large Histories
+
+The run summaries are small and always decompressed in full, so the filters, the date histogram and the run-level graphs know every run. The suites, tests, keywords and exceptions are stored per run and decompressed only when the filters select that run: opening the dashboard with the default quantity decompresses about 20 runs per project, however long the history is. Selecting more runs in the filters decompresses them once, after that they stay available.
+
+Selecting the whole history decompresses every run. Names that repeat in every run (suite, test and keyword names, tags, libraries) are kept in memory once, so the memory a full selection needs grows much slower than the history itself. Custom graphs that do not follow the global filters draw every run, so they decompress the whole history as well.
+
+A browser tab has a limited amount of memory, so the dashboard keeps the decompressed details of at most about 512 MB of data. When a selection needs more, it shows the newest selected runs that fit and a message saying how many of the selected runs are shown; narrow the filters (dates, projects or amount) to look at older runs. Runs decompressed for an earlier selection are kept until they no longer fit next to the current one.
+
+As a reference, measured in headless Chromium on generated histories of 21 projects (the default quantity shows 420 runs):
+
+| History | Dashboard size | Open (default quantity) | Select all runs |
+|---|---|---|---|
+| 291 runs, 184k tests, 375k keyword results | 37 MB | 7.9 s | 3.2 s |
+| 582 runs, 371k tests, 755k keyword results | 74 MB | 11.0 s | 8.8 s |
+| 1,164 runs, 741k tests, 1.5M keyword results | 147 MB | 12.9 s | 17.3 s |
+
+Opening grows little with the history, selecting all runs grows with the number of runs that are decompressed and drawn.
 
 ### Chart.js Rendering (Dashboard Load Time)
 

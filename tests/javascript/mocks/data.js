@@ -6,6 +6,10 @@ const suites = [];
 const tests = [];
 const keywords = [];
 const exceptions = [];
+const runDetailsIndex = { columns: {}, runs: [], sizes: [], suite_names: [], suite_paths: [], owners: [], totals: {} };
+const runDetailsVersion = 0;
+const ensure_run_details = async () => false;
+const get_run_details_size = () => 0;
 const message_config = "placeholder_message_config";
 const force_json_config = false;
 const json_config = "placeholder_json_config";
@@ -17,6 +21,10 @@ const unified_dashboard_title = "Robot Framework Dashboard";
 const no_auto_update = false;
 
 export {
+    ensure_run_details,
+    get_run_details_size,
+    runDetailsIndex,
+    runDetailsVersion,
     runs,
     suites,
     tests,

@@ -59,10 +59,12 @@ function setup_filter_modal() {
         if (filterModalStateOnOpen !== null && capture_filter_modal_state() === filterModalStateOnOpen) return;
         show_loading_overlay();
         requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                setup_filtered_data_and_filters();
-                update_url_from_filters();
-                update_dashboard_graphs();
+            requestAnimationFrame(async () => {
+                // false when a later filter apply took over, that one draws the graphs
+                if (await setup_filtered_data_and_filters()) {
+                    update_url_from_filters();
+                    update_dashboard_graphs();
+                }
                 hide_loading_overlay();
             });
         });

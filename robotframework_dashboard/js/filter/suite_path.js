@@ -1,5 +1,6 @@
 import { escape_html } from "../escape.js";
-import { runs, suites } from '../variables/data.js';
+import { runDetailsIndex } from '../variables/data.js';
+import { find_suite_path_run_starts, suite_path_matches } from '../run_details.js';
 import { filteredSuites, filteredTests } from '../variables/globals.js';
 import { schedule_filter_option_availability_refresh } from './availability.js';
 
@@ -7,11 +8,12 @@ function get_suite_path_children(parentPath) {
     const isRoot = !parentPath || parentPath === "All";
     const depth = isRoot ? 0 : parentPath.split(".").length;
     const childPaths = new Set();
-    for (const suite of suites) {
-        const parts = suite.full_name.split(".");
+    // the index lists the suites of every run, also of the runs whose details are not decoded
+    for (const fullName of runDetailsIndex.suite_names) {
+        const parts = fullName.split(".");
         if (isRoot) {
             childPaths.add(parts[0]);
-        } else if (suite.full_name === parentPath || suite.full_name.startsWith(parentPath + ".")) {
+        } else if (suite_path_matches(fullName, parentPath)) {
             if (parts.length > depth) {
                 childPaths.add(parts.slice(0, depth + 1).join("."));
             }
@@ -62,34 +64,28 @@ function setup_suite_path_navigator(path) {
         });
     }
 
-    document.getElementById("suitePathFilter").hidden = suites.length === 0;
+    document.getElementById("suitePathFilter").hidden = runDetailsIndex.suite_names.length === 0;
     // the path lives in a hidden input, so no change event reaches the filter modal listener
     schedule_filter_option_availability_refresh();
 }
 
-// the availability counts filter with the same path and suites once per filter category
-let suitePathRunsCache = { path: null, suites: null, runStarts: null };
+// the availability counts filter with the same path once per filter category
+let suitePathRunsCache = { path: null, index: null, runStarts: null };
 
-function apply_suite_path_run_filter(runs, selectedPath, suiteList) {
+// the runs are matched on their stored run_start: the shown one changes with the timezone settings
+function apply_suite_path_run_filter(runs, selectedPath, index = runDetailsIndex) {
     if (!selectedPath || selectedPath === "All") return runs;
 
-    if (suitePathRunsCache.path !== selectedPath || suitePathRunsCache.suites !== suiteList) {
-        const matches = (full_name) => full_name === selectedPath || full_name.startsWith(selectedPath + ".");
-        suitePathRunsCache = {
-            path: selectedPath,
-            suites: suiteList,
-            runStarts: new Set(suiteList.filter(s => matches(s.full_name)).map(s => s.run_start)),
-        };
+    if (suitePathRunsCache.path !== selectedPath || suitePathRunsCache.index !== index) {
+        suitePathRunsCache = { path: selectedPath, index, runStarts: find_suite_path_run_starts(index, selectedPath) };
     }
-    return runs.filter(r => suitePathRunsCache.runStarts.has(r.run_start));
+    return runs.filter(r => suitePathRunsCache.runStarts.has(r.raw_run_start ?? r.run_start));
 }
 
 // Run-level part of the suite path filter: removes runs that have no suite matching the path.
-// Uses filteredSuites (all suites, already timezone/millisecond-transformed) so run_start
-// values line up with the transformed filteredRuns entries.
 function filter_runs_by_suite_path(runs) {
     const selectedPath = document.getElementById("suitePathValue").value;
-    return apply_suite_path_run_filter(runs, selectedPath, filteredSuites);
+    return apply_suite_path_run_filter(runs, selectedPath);
 }
 
 // Data-level part of the suite path filter: narrows filteredSuites/filteredTests to the
@@ -98,9 +94,8 @@ function filter_suite_path_data() {
     const selectedPath = document.getElementById("suitePathValue").value;
     if (!selectedPath || selectedPath === "All") return;
 
-    const matches = (full_name) => full_name === selectedPath || full_name.startsWith(selectedPath + ".");
-    filteredSuites = filteredSuites.filter(s => matches(s.full_name));
-    filteredTests = filteredTests.filter(t => matches(t.full_name));
+    filteredSuites = filteredSuites.filter(s => suite_path_matches(s.full_name, selectedPath));
+    filteredTests = filteredTests.filter(t => suite_path_matches(t.full_name, selectedPath));
 }
 
 function clear_suite_path_filter() {
