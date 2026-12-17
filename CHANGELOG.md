@@ -7,6 +7,47 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [2.6.0](https://github.com/MarketSquare/robotframework-dashboard/releases/tag/v2.6.0) - 2026-12-18
+
+### Added
+- Share filters through the URL — the active page and every global filter that differs from the default (runs, run tags, versions, dates, metadata, amount, suite path and custom filters) are kept in the query string, e.g. `?page=dashboard&run=WebshopUI&tag=dev&amount=3`. Copy the address to share or bookmark a filtered view; a reload keeps the filters. Values that don't exist in the opened dashboard are ignored, so a link never hides every run
+- Tests behind a message — click a message in the Test Messages graph (a bar, or the message label in either view) to list the tests that produced it, with the number of runs per test. **Copy All** copies the test names, and with `--uselogs` a test name opens the log of the latest run with that message, at that test
+- Full test messages — click a test name in the Test Statistics, Compare Tests, Most Failed and Most Flaky graphs (or a bar in their bar views) to see the full message, status and rerun attempts of that test in every shown run, newest first, with a link to each log. Tooltips keep messages short and point to the click
+- `--messagelength` sets how many characters of a test, attempt or exception message are stored (default `1000`, `0` keeps them whole); a clipped message ends in `…`
+- **Include Skips** switch on the Test Messages graph — counts the messages of skipped tests as well, shown in the skipped colour: each bar is split into its failed and skipped tests, and a skipped point in the timeline is yellow
+- The server credentials can be set with `ROBOTDASHBOARD_SERVER_USER` and `ROBOTDASHBOARD_SERVER_PASSWORD`, to keep them out of the process list
+
+### Fixed
+- Names, tags, metadata and messages from `output.xml` are escaped everywhere the dashboard shows them (Overview, Tables, filter modal, settings, alerts and widgets), so they can no longer run script in the dashboard or on the admin page. A test message starting with `*HTML*` is still rendered as HTML, like in the Robot log. Link widgets only accept `http:`, `https:` and relative URLs
+- Rerun pipelines that merge each retry onto the failed tests and then merge that result back into the full run (nested `rebot --merge`) store the error of the last attempt instead of part of the merge banner, and list every attempt once
+- Tests that `rebot --merge` appended from a later output no longer keep the `Test added from merged output.` wrapper in their message, and URLs in merged messages are stored as plain text instead of HTML links, so the same error groups the same way whether or not the test went through a merge
+- Messages were cut to 150 characters, so long assertion failures lost the part that explains them and messages that only differed after character 150 were grouped together
+- With the `run_name` label setting, runs that share a run name no longer collapse into one timeline column, and Compare and log links no longer pick the first run with that name
+- An uploaded `log.html` is linked to its own run: before, it went to the oldest run with a matching path, so newer runs never got their log
+- A failed insert no longer leaves half a run behind that is then rejected as a duplicate forever; every output is stored in one transaction
+- A run at exactly `.000000` seconds is no longer skipped as a duplicate of any other run in the same second
+- `-o a.xml b.xml` (and `-f`, `-r`) no longer drops every value after the first
+- `-r age=6mo` meant 6 minutes; values like `6mo` and `10days` are now rejected
+- `-r tag=prod` no longer also removes runs tagged `preprod` or `production`, and test tags keep their inner spaces
+- A dashboard title with a quote (`-t "Tim's board"`) no longer breaks the dashboard
+- Metadata filters match whole values, so `Env: prod` no longer matches `Env: production`, and the test section matches whole suite names
+- A run with only skipped tests counts as skipped everywhere
+- Compare radar values are aligned to the right suites
+- `/add-log` only replaces an existing log once the database update succeeded, a folder named `ERRORS` no longer fails good uploads, gzip uploads are capped at 1 GiB unpacked, and passwords containing `:` and IPv6 hosts (`[::1]:port`) work with `--server`
+- Escape in a fullscreen graph closes only the dialog opened from it, not fullscreen as well
+
+### Changed
+- The Test Messages graph counts the messages of failed tests only by default; switch on **Include Skips** for the previous result
+- Stored messages are kept up to `--messagelength` (1000 characters by default) instead of 150. Runs already in the database keep their old messages: remove and re-add an output to store it again
+- Every error exits with code 1 instead of 0
+- `--timezone` must be `+HH:MM`, `--quantity` at least 1, and `--jsonconfig` valid JSON; `-r age=` values must match the documented units
+- Non-ASCII server credentials are rejected at startup; before, they gave a 500 error on every request
+- Python 3.9 is the minimum supported version
+- Faster imports — storing 504 outputs went from 11.0 s to 2.6 s, and an output that is already in the database is skipped after reading only its header
+- Closing the filter or settings modal without a change no longer rebuilds the dashboard, and graphs in hidden or collapsed sections are only drawn once they become visible
+
+---
+
 ## [2.5.0](https://github.com/MarketSquare/robotframework-dashboard/releases/tag/v2.5.0) - 2026-10-17
 
 ### Added
