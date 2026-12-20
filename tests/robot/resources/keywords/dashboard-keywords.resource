@@ -179,7 +179,7 @@ Validate Table Data
 Set Test Statistics Rerun View
     [Arguments]    ${view}
     Select Options By    id=testRerunView    value    ${view}
-    Wait For Elements State    selector=id=loading    state=hidden
+    Wait For Dashboard Idle
 
 Get Rerun Marked Bar Count
     [Documentation]    Bars in a timeline graph that carry the rerun border (blue, width 3).
@@ -190,7 +190,7 @@ Get Rerun Marked Bar Count
 Set Compare Tests Rerun View
     [Arguments]    ${view}
     Select Options By    id=compareRerunView    value    ${view}
-    Wait For Elements State    selector=id=loading    state=hidden
+    Wait For Dashboard Idle
 
 Get Test Count With Attempts
     [Documentation]    Tests in the filtered data that carry a rerun attempt history.
