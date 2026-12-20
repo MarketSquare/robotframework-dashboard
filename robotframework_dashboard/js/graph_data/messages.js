@@ -3,7 +3,40 @@ import { inFullscreen, inFullscreenGraph } from "../variables/globals.js";
 import { failedConfig, skippedConfig, rerunBorderColor, rerunBorderWidth } from "../variables/chartconfig.js";
 import { message_config } from "../variables/data.js";
 import { convert_timeline_data, group_timeline_values, parse_test_attempts } from "./helpers.js";
-import { strip_tz_suffix } from "../common.js";
+import { strip_tz_suffix, add_alert } from "../common.js";
+import { escape_html } from "../escape.js";
+
+function template_regex(template) {
+    const escapeRegex = (str) => str.replace(/([.*+?^=!:${}()|\[\]\/\\])/g, "\\$1");
+    const wildcardTemplate = template.replace(/\$\{.*?\}/g, "*");
+    return new RegExp("^" + wildcardTemplate.split("*").map(escapeRegex).join(".*") + "$");
+}
+
+let messageRules = null;
+function get_message_rules() {
+    if (messageRules) return messageRules;
+    messageRules = [];
+    const invalid = [];
+    for (const entry of message_config) {
+        if (typeof entry === "string") {
+            const regex = template_regex(entry);
+            messageRules.push({ label: entry, matches: (message) => regex.test(message) });
+            continue;
+        }
+        try {
+            const checks = [];
+            if (entry.message) checks.push(template_regex(entry.message));
+            if (entry.regex) checks.push(new RegExp(entry.regex));
+            messageRules.push({ label: entry.label, matches: (message) => checks.every(regex => regex.test(message)) });
+        } catch (error) {
+            invalid.push(`${entry.label}: ${error.message}`);
+        }
+    }
+    if (invalid.length > 0) {
+        add_alert(`Skipped message config rule(s) with an invalid regex: ${escape_html(invalid.join("; "))}`, "warning", 10000);
+    }
+    return messageRules;
+}
 
 // the tests behind one message: one entry per test with the number of runs it got the message in,
 // and the latest of those runs (its log is the one a click opens), most runs first
@@ -34,57 +67,45 @@ function get_messages_data(dataType, graphType, filteredData, includeSkipped = f
     const run_names = new Map();
     const tests = new Map();
     const rows = filteredData.filter(value => value.message && (value.failed === 1 || (includeSkipped && value.skipped === 1)));
-    for (const value of rows) {
-        if (!data.has(value.message)) {
-            data.set(value.message, []);
-            aliases.set(value.message, []);
-            run_names.set(value.message, []);
-            tests.set(value.message, []);
-        }
-        data.get(value.message).push(value.run_start);
-        aliases.get(value.message).push(value.run_alias);
-        run_names.get(value.message).push(value.run_name);
-        tests.get(value.message).push(value);
-    }
     const useMessageConfig = !message_config.includes("placeholder_message_config");
-    const messageConfigRegexes = new Map();
-    function matches_message_config(str, rule) {
-        if (!messageConfigRegexes.has(rule)) {
-            const wildcardRule = rule.replace(/\$\{.*?\}/g, "*") // match any ${something} string
-            const escapeRegex = (str) => str.replace(/([.*+?^=!:${}()|\[\]\/\\])/g, "\\$1"); // escape the test messages to prevent regex mismatches
-            messageConfigRegexes.set(rule, new RegExp("^" + wildcardRule.split("*").map(escapeRegex).join(".*") + "$"));
-        }
-        return messageConfigRegexes.get(rule).test(str);
-    }
-    // If there is a message config use that to merge the data
-    if (useMessageConfig) {
-        for (const config of message_config) {
-            for (const [message, runStarts] of data) {
-                if (message == config) { continue }
-                if (matches_message_config(message, config)) {
-                    if (!data.has(config)) {
-                        data.set(config, []);
-                        aliases.set(config, []);
-                        run_names.set(config, []);
-                        tests.set(config, []);
-                    }
-                    // the alias and run name lists move along, the tooltips read them per message
-                    data.get(config).push(...runStarts);
-                    aliases.get(config).push(...aliases.get(message));
-                    run_names.get(config).push(...run_names.get(message));
-                    tests.get(config).push(...tests.get(message));
-                    data.delete(message)
-                    aliases.delete(message);
-                    run_names.delete(message);
-                    tests.delete(message);
-                }
+    const rules = useMessageConfig ? get_message_rules() : [];
+    const labelOfMessage = new Map();
+    const ruleIndexOfLabel = new Map();
+    function get_label(message) {
+        if (!labelOfMessage.has(message)) {
+            const ruleIndex = rules.findIndex(rule => rule.matches(message));
+            const label = ruleIndex === -1 ? message : rules[ruleIndex].label;
+            if (ruleIndex !== -1) {
+                ruleIndexOfLabel.set(label, Math.min(ruleIndexOfLabel.get(label) ?? ruleIndex, ruleIndex));
             }
+            labelOfMessage.set(message, label);
         }
-
-        for (const [message, runStarts] of data) {
-            data.set(message, [...new Set(runStarts)])
-            aliases.set(message, [...new Set(aliases.get(message))]);
-            run_names.set(message, [...new Set(run_names.get(message))]);
+        return labelOfMessage.get(message);
+    }
+    for (const value of rows) {
+        const label = get_label(value.message);
+        if (!data.has(label)) {
+            data.set(label, []);
+            aliases.set(label, []);
+            run_names.set(label, []);
+            tests.set(label, []);
+        }
+        data.get(label).push(value.run_start);
+        aliases.get(label).push(value.run_alias);
+        run_names.get(label).push(value.run_name);
+        tests.get(label).push(value);
+    }
+    if (useMessageConfig) {
+        // same tie order as before #401: unmatched messages first, then rule labels in rule order
+        const firstSeen = new Map([...data.keys()].map((label, index) => [label, index]));
+        const orderOf = (label) => ruleIndexOfLabel.has(label) ? firstSeen.size + ruleIndexOfLabel.get(label) : firstSeen.get(label);
+        const ordered = [...firstSeen.keys()].sort((a, b) => orderOf(a) - orderOf(b));
+        const runStartsOfLabel = new Map(ordered.map(label => [label, [...new Set(data.get(label))]]));
+        data.clear();
+        for (const [label, runStarts] of runStartsOfLabel) {
+            data.set(label, runStarts);
+            aliases.set(label, [...new Set(aliases.get(label))]);
+            run_names.set(label, [...new Set(run_names.get(label))]);
         }
     }
     const limit = inFullscreen && inFullscreenGraph.includes("Messages") ? 50 : 10;
@@ -135,10 +156,7 @@ function get_messages_data(dataType, graphType, filteredData, includeSkipped = f
         var datasets = [];
         let runAxis = 0;
         const pointMeta = {};
-        // with a message config one message can match more than one label
-        const groups = group_timeline_values(rows, labels, value => useMessageConfig
-            ? labels.filter(label => matches_message_config(value.message, label))
-            : [value.message]);
+        const groups = group_timeline_values(rows, labels, value => [get_label(value.message)]);
         for (const runStart of runStarts) {
             for (const label of labels) {
                 const foundValues = groups.get(label).get(runStart) ?? [];

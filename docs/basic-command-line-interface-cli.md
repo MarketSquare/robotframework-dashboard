@@ -268,8 +268,11 @@ robotdashboard --jsonconfig default_settings.json --forcejsonconfig
 ```bash
 robotdashboard -m message_config.txt  
 robotdashboard --messageconfig path/to/message_config.txt  
+robotdashboard -m message_config.json  
 ```
-- Optional: `-m` or `--messageconfig` specifies a file containing custom messages with placeholders like `${x}` or `${y}`.
+- Optional: `-m` or `--messageconfig` specifies a file that groups test messages in the Test Messages graph.
+- A `.txt` file holds one message template per line, with placeholders like `${x}` or `${y}`.
+- A `.json` file holds a list of rules, each with a `label` and a `message` template and/or a `regex`.
 - See [Advanced CLI & Examples](/advanced-cli-examples#message-config-details) for more details regarding the message config!
 
 ## Server

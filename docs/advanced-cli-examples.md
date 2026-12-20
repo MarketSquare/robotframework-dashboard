@@ -141,6 +141,12 @@ It is especially useful for grouping recurring errors with changing error messag
 - Placeholder values are not visible in the dashboard graphs.
 - Messages are compared as stored, up to [`--messagelength`](/basic-command-line-interface-cli#message-length) characters (default 1000). Messages that only differ after that length are grouped; use a placeholder such as `${details}` at the end of a line to group messages that only share their start.
 
+There are two formats: a `.txt` file with one template per line, and a `.json` file with labelled rules. The file extension decides which one is read.
+
+### Templates (.txt)
+
+Every line is a message template. `${name}` placeholders and `*` match any text, the rest of the line has to match literally, and the template has to match the whole message. The template is also the name of the group in the graphs.
+
 Example `message_config.txt` contents:
 
 ```bash
@@ -149,10 +155,37 @@ The test Normal Test ${number} has failed for some strange reason
 This test failed on date: ${date}
 ```
 
+### Labelled rules with regexes (.json)
+
+A `.json` file groups messages under a label of your own. Use it to sort failures by cause, for example to separate infrastructure problems from real failures. It holds a list of rules:
+
+- `label`: the name of the group in the graphs. Several rules can use the same label, their messages end up in one group.
+- `message`: a template like a `.txt` line, matched against the whole message.
+- `regex`: a regular expression (JavaScript syntax), searched for **anywhere** in the message. Use `^` and `$` to match the whole message.
+
+Every rule needs a `label` and a `message` and/or a `regex`; with both, both have to match. A message goes to the label of the **first** rule it matches. Messages that match no rule keep their own text, as without a config. Clicking a group in the Test Messages graph still lists the tests behind it, and the timeline tooltip shows the real message.
+
+Example `message_config.json` contents:
+
+```json
+[
+    {"label": "Infrastructure down", "regex": "502 Bad Gateway|503 Service Unavailable|unreachable|ERR_CONNECTION_RESET"},
+    {"label": "Server error (500)", "message": "Expected status ${expected} but got 500 (request-id ${id})"},
+    {"label": "Element not visible", "regex": "^Element '.*' not visible after \\d+ms$"},
+    {"label": "Element not interactable", "regex": "is (not clickable|not editable|covered by another element)$"},
+    {"label": "Wait timeout", "message": "Timeout ${ms}ms exceeded waiting for '${selector}' to be visible"}
+]
+```
+
+- A backslash in a regex is written twice in JSON: `\\d+` is the regex `\d+`.
+- A file that is not valid (no list, a rule without `label`, an unknown key, ...) stops the CLI with an error that names the rule and the problem.
+- A rule with an invalid regex is skipped; the dashboard shows a warning with the label of that rule.
+
 ### Use message config
 
 ```bash
 robotdashboard -m message_config.txt
+robotdashboard -m message_config.json
 ```
 
 ## Using a Custom Dashboard Config (JSON)

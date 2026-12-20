@@ -105,6 +105,42 @@ class ArgumentParser:
             print("  ERROR: Mixing --projectversion and version_ tags not supported")
             exit(2)
 
+    MESSAGE_CONFIG_RULE_KEYS = ("label", "message", "regex")
+
+    def _load_message_config(self, path: str):
+        with open(path, encoding="utf-8") as file:
+            if not path.lower().endswith(".json"):
+                return [line.strip() for line in file]
+            content = file.read()
+        try:
+            rules = loads(content)
+        except ValueError as error:
+            self._message_config_error(path, f"is not valid JSON: {error}")
+        example = '[{"label": "Infrastructure down", "regex": "Connection refused"}]'
+        if not isinstance(rules, list):
+            self._message_config_error(path, f"must contain a list of rules, e.g. {example}")
+        for number, rule in enumerate(rules, start=1):
+            if not isinstance(rule, dict):
+                self._message_config_error(path, f"rule {number} must be an object, e.g. {example[1:-1]}")
+            unknown = [key for key in rule if key not in self.MESSAGE_CONFIG_RULE_KEYS]
+            if unknown:
+                self._message_config_error(
+                    path, f"rule {number} has unknown key(s) {', '.join(unknown)}, use label, message and/or regex"
+                )
+            for key in self.MESSAGE_CONFIG_RULE_KEYS:
+                if key in rule and (not isinstance(rule[key], str) or rule[key] == ""):
+                    self._message_config_error(path, f"rule {number}: '{key}' must be a non-empty text")
+            if "label" not in rule:
+                self._message_config_error(path, f"rule {number} has no 'label', the name its messages are grouped under")
+            if "message" not in rule and "regex" not in rule:
+                self._message_config_error(path, f"rule {number} needs a 'message' template or a 'regex' to match")
+        return rules
+
+    @staticmethod
+    def _message_config_error(path: str, problem: str):
+        print(f"  ERROR: --messageconfig '{path}' {problem}")
+        exit(1)
+
     def _process_remove_runs(self, parts):
         """Process and validate the comma-separated --removeruns parts.
 
@@ -527,10 +563,13 @@ class ArgumentParser:
             "--messageconfig",
             metavar="PATH",
             help=(
-                "Path to a file containing test message templates with ${placeholder} syntax.\n"
+                "Path to a file that groups test messages in the Test Messages graph.\n"
+                "  • .txt: one message template per line, ${placeholder} and * match any text\n"
+                "  • .json: a list of rules with a label and a message template and/or a regex\n"
                 "Examples:\n"
-                "  • 'The test failed on: ${date}' -> example line\n"
-                "  • '-m messages.txt'\n"
+                "  • 'The test failed on: ${date}' -> example .txt line\n"
+                "  • '{\"label\": \"Infrastructure down\", \"regex\": \"Connection refused\"}' -> example .json rule\n"
+                "  • '-m messages.txt' or '-m messages.json'\n"
             ),
             default=None,
         )
@@ -642,9 +681,7 @@ class ArgumentParser:
         # handles the custom test message handling
         message_config = []
         if arguments.messageconfig:
-            with open(arguments.messageconfig, encoding="utf-8") as file:
-                for line in file:
-                    message_config.append(line.strip())
+            message_config = self._load_message_config(arguments.messageconfig)
 
         # handles the json config
         json_config = []

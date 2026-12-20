@@ -258,6 +258,48 @@ def test_process_arguments_with_messageconfig(tmp_path):
     assert "Template: ${name}" in result.message_config[0]
 
 
+def test_process_arguments_with_json_messageconfig(tmp_path):
+    rules = (
+        '[{"label": "Infrastructure down", "regex": "Failed to connect to .+ within"},'
+        ' {"label": "Infrastructure down", "message": "Connection refused to ${host}"},'
+        ' {"label": "Login timeout", "message": "Timeout *", "regex": "login"}]'
+    )
+    msg_file = tmp_path / "messages.JSON"
+    msg_file.write_text(rules, encoding="utf-8")
+    args = _make_namespace(messageconfig=str(msg_file))
+    result = ArgumentParser()._process_arguments(args)
+    assert result.message_config == [
+        {"label": "Infrastructure down", "regex": "Failed to connect to .+ within"},
+        {"label": "Infrastructure down", "message": "Connection refused to ${host}"},
+        {"label": "Login timeout", "message": "Timeout *", "regex": "login"},
+    ]
+
+
+@pytest.mark.parametrize(
+    "content, problem",
+    [
+        ('[{"label": "x", "regex": "a"', "is not valid JSON"),
+        ('{"label": "x", "regex": "a"}', "must contain a list of rules"),
+        ('["Timeout ${ms}"]', "rule 1 must be an object"),
+        ('[{"label": "x", "regex": "a"}, {"regex": "b"}]', "rule 2 has no 'label'"),
+        ('[{"label": "x"}]', "rule 1 needs a 'message' template or a 'regex'"),
+        ('[{"label": "x", "pattern": "a"}]', "rule 1 has unknown key(s) pattern"),
+        ('[{"label": "", "regex": "a"}]', "rule 1: 'label' must be a non-empty text"),
+        ('[{"label": "x", "regex": 5}]', "rule 1: 'regex' must be a non-empty text"),
+    ],
+)
+def test_process_arguments_with_invalid_json_messageconfig_exits(tmp_path, capsys, content, problem):
+    msg_file = tmp_path / "messages.json"
+    msg_file.write_text(content, encoding="utf-8")
+    args = _make_namespace(messageconfig=str(msg_file))
+    with pytest.raises(SystemExit) as exit_info:
+        ArgumentParser()._process_arguments(args)
+    assert exit_info.value.code == 1
+    output = capsys.readouterr().out
+    assert f"ERROR: --messageconfig '{msg_file}'" in output
+    assert problem in output
+
+
 def test_process_arguments_with_jsonconfig(tmp_path):
     config_file = tmp_path / "config.json"
     config_file.write_text('{"color": "red"}')
