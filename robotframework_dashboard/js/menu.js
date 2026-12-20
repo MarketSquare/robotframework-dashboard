@@ -13,6 +13,7 @@ import { setup_section_order, setup_graph_order, setup_overview_section_layout_b
 import { setup_information_popups } from "./information.js";
 import { prepare_overview, update_overview_prefix_display } from "./graph_creation/overview.js";
 import { arrowDown, arrowRight } from "./variables/svg.js";
+import { t } from "./i18n/i18n.js";
 
 const PAGE_IDS = ["menuOverview", "menuDashboard", "menuCompare", "menuTables", "openDashboard"];
 const PAGES_WITH_SECTIONS = ["menuOverview", "menuDashboard", "menuTables"];
@@ -269,6 +270,15 @@ function setup_dashboard_section_menu_buttons() {
 // function to create and manage overview section buttons that highlight dynamically
 // Shows at most 3 buttons: the most visible section in the 20%-50% viewport band
 // plus one above and one below it. At edges, show first or last 3 accordingly.
+// the name of an overview section in the menu track: the fixed sections have a title, the project
+// sections are named after their project (without the project_ prefix when prefixes are hidden)
+function overview_nav_label(sectionId) {
+    if (sectionId === "overviewLatestRunsSection") return t("overview.latestRuns");
+    if (sectionId === "overviewTotalStatsSection") return t("overview.totalStatistics");
+    const name = sectionId.replace(/Section$/i, "");
+    return !settings.show.prefixes && name.startsWith("project_") ? name.replace(/^project_/, "") : name;
+}
+
 function setup_overview_section_menu_buttons() {
     // Only render when Overview menu is active; otherwise remove any existing dynamic buttons
     const isOverviewActive = !!(settings.menu && settings.menu.overview);
@@ -302,11 +312,7 @@ function setup_overview_section_menu_buttons() {
     const buttonMap = new Map();
     const makeButtonForSection = (sectionEl) => {
         const sectionId = sectionEl.id || "";
-        let baseName = sectionId.replace(/Section$/i, "");
-        // Apply prefix display setting to tagged sections
-        if (!settings.show.prefixes && baseName.startsWith('project_')) {
-            baseName = baseName.replace(/^project_/, '');
-        }
+        const baseName = overview_nav_label(sectionId);
         const btnId = `overview-${sectionId}Nav`;
         let btn = document.getElementById(btnId);
         if (!btn) {
@@ -364,10 +370,7 @@ function setup_overview_section_menu_buttons() {
         sections.forEach(section => {
             const btn = buttonMap.get(section.id);
             if (!btn) return;
-            let name = section.id.replace(/Section$/i, "");
-            if (!settings.show.prefixes && name.startsWith('project_')) {
-                name = name.replace(/^project_/, '');
-            }
+            const name = overview_nav_label(section.id);
             if (btn.textContent !== name) btn.textContent = name;
         });
         const bestIndex = compute_best_visible_index(sections);
@@ -440,13 +443,14 @@ function setup_tables_section_menu_buttons() {
         return;
     }
 
-    const label_for = (sectionEl) => {
-        const heading = sectionEl.querySelector("h6");
-        const name = heading
-            ? heading.textContent.replace(/\s*Table$/i, "").trim()
-            : sectionEl.id.replace(/TableCanvas$/, "");
-        return `${name}s`;
+    const tableLabelKeys = {
+        runTableCanvas: "menu.runs",
+        suiteTableCanvas: "menu.suites",
+        testTableCanvas: "menu.tests",
+        keywordTableCanvas: "menu.keywords",
+        exceptionTableCanvas: "menu.exceptions",
     };
+    const label_for = (sectionEl) => t(tableLabelKeys[sectionEl.id]);
 
     const buttonMap = new Map();
     sections.forEach(sectionEl => {
@@ -721,7 +725,7 @@ function setup_navbar_overflow() {
         toggle.className = 'sidenav-group-toggle';
         const set_toggle_state = (expanded) => {
             toggle.setAttribute('aria-expanded', String(expanded));
-            toggle.setAttribute('aria-label', `${expanded ? 'Collapse' : 'Expand'} ${link.textContent} sections`);
+            toggle.setAttribute('aria-label', t(expanded ? "menu.collapseSections" : "menu.expandSections", { page: link.textContent.trim() }));
             toggle.innerHTML = expanded ? arrowDown : arrowRight;
         };
         set_toggle_state(isActivePage);
@@ -748,7 +752,7 @@ function setup_navbar_overflow() {
         if (navInSidebar) {
             const label = document.createElement('div');
             label.className = 'sidenav-section-label';
-            label.textContent = 'Pages';
+            label.textContent = t("menu.pages");
             sidenavBody.appendChild(label);
 
             grouped_sidebar_items().forEach(group => {
@@ -759,7 +763,7 @@ function setup_navbar_overflow() {
         if (iconsInSidebar) {
             const label = document.createElement('div');
             label.className = 'sidenav-section-label';
-            label.textContent = 'Shortcuts';
+            label.textContent = t("menu.shortcuts");
             sidenavBody.appendChild(label);
 
             const row = document.createElement('div');

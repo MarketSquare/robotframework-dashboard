@@ -36,7 +36,21 @@ The **Appearance** tab controls the visual style of charts across the dashboard.
 | **Display Axis Titles** | Shows axis labels (e.g., *Run Time*, *Pass/Fail Count*). Disable for a cleaner look. |
 | **Display Drawing Animations** | Enables animated graph rendering. |
 | **Animation Duration (Milliseconds)** | Length of animation, e.g. `1500` ms. |
+| **Language** | The language of the dashboard, see [Language](#language). |
 | **Bar Graph Edge Rounding (Pixels)** | Controls rounding of bar edges (e.g., `0` = square, `8` = softer). |
+
+### Language
+
+The dashboard is available in English, French (Français), German (Deutsch) and Dutch (Nederlands).
+
+- **Default (…)** follows the language the dashboard was generated with (`--language`, see [Basic CLI](/basic-command-line-interface-cli#set-the-default-language)), English when none was given.
+- Picking a language saves it in the browser; the page reloads when the settings close.
+- A link can open the dashboard in a language without changing the saved choice: add `?language=fr` to the url. Region codes use their base language (`?language=nl-BE` -> Dutch).
+- The language can also be set for everyone with `"language": "de"` in a [JSON config](#json-settings-json-tab).
+- Menus, settings, tables, and the dates and numbers on graph axes follow the language. Test data (suite, test and keyword names, messages) is never translated.
+- A text that is not translated yet is shown in English.
+- A language that is not available (from the url, the JSON config or the browser storage) shows the dashboard in English with a message that links to a request for it.
+- In [server mode](/dashboard-server) the admin page uses the language picked in the dashboard as well.
 
 ### Saving Settings
 

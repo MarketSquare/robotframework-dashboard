@@ -479,7 +479,7 @@ Validate Filter Settings
     Close Filter Dialog
 
 Should Show ${runs} Of ${total_runs} Runs
-    Get Property    selector=id=runTitle >> h6    property=innerText    assertion_operator===    assertion_expected=showing ${runs} of ${total_runs} runs
+    Get Property    selector=id=runTitle >> h6    property=innerText    assertion_operator===    assertion_expected=Showing ${runs} of ${total_runs} runs
 
 Set Run Tags Mode
     [Documentation]    Tag Mode select (AND/OR/NOT) inside the collapsed run tags filter.
@@ -568,6 +568,19 @@ Select Setting
     Open Settings Tab    ${tab}
     Select Options By    id=${element_id}    value    ${value}
     Close Settings
+
+Pick Language
+    [Documentation]    Picks a language in the settings (${EMPTY} is the generated default) and waits for
+    ...    the reload that closing the settings does after a language change.
+    [Arguments]    ${language}
+    Open Settings Tab    appearance
+    Select Options By    id=languageSelect    value    ${language}
+    Click    selector=id=closeSettings
+    Wait For Dashboard Reload
+
+Dashboard Language Should Be
+    [Arguments]    ${language}
+    Get Attribute    selector=html    attribute=lang    assertion_operator===    assertion_expected=${language}
 
 Setting Should Be
     [Documentation]    Compares one dot-path of the persisted settings (e.g. show.legends) with a value.

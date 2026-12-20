@@ -1,3 +1,9 @@
+import { t } from "../i18n/i18n.js";
+
+// The html holds the English texts (this module is evaluated before the language is set), layout.js
+// translates its data-i18n attributes when it inserts the html. The label of a graph is the name it is
+// stored under in the settings and layouts, so it is never translated; graphs.<key> is the shown name.
+
 // View option to CSS class mapping
 const viewOptionClassMap = {
     "Percentages": "percentage-graph",
@@ -12,9 +18,9 @@ const viewOptionClassMap = {
 };
 
 // a labelled switch in a graph header, in front of the view buttons
-function _switchHtml(id, label) {
+function _switchHtml(id, labelKey) {
     return `<div class="btn-group">
-                            <label class="form-check-label" for="${id}">${label}</label>
+                            <label class="form-check-label" for="${id}" data-i18n="${labelKey}">${t(labelKey)}</label>
                         </div>
                         <div class="btn-group form-switch">
                             <input class="form-check-input" type="checkbox" role="switch" id="${id}">
@@ -22,12 +28,12 @@ function _switchHtml(id, label) {
                         `;
 }
 
-function _graphHtml(key, title, viewOptions, { hasVertical = false, titleId = true, viewClassOverrides = {}, switchHtml = "" } = {}) {
+function _graphHtml(key, titleKey, viewOptions, { hasVertical = false, titleId = true, viewClassOverrides = {}, switchHtml = "" } = {}) {
     const controls = viewOptions.map(opt => {
         const cls = viewClassOverrides[opt] || viewOptionClassMap[opt];
         return `<a class="${cls} information" id="${key}Graph${opt}"></a>`;
     }).join('\n                        ');
-    const titleTag = titleId ? `<h6 id="${key}Title">${title}</h6>` : `<h6>${title}</h6>`;
+    const titleTag = titleId ? `<h6 id="${key}Title" data-i18n="${titleKey}">${t(titleKey)}</h6>` : `<h6 data-i18n="${titleKey}">${t(titleKey)}</h6>`;
     const canvas = hasVertical
         ? `<div id="${key}Vertical" class="w-100 vertical"><canvas id="${key}Graph"></canvas></div>`
         : `<canvas id="${key}Graph"></canvas>`;
@@ -63,10 +69,10 @@ function _statWidgetHtml(key, title, valueClass) {
             </div>`;
 }
 
-function _tableHtml(key, displayName) {
+function _tableHtml(key, titleKey) {
     return `<div class="col table-section" id="${key}Canvas">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h6 class="mb-0">${displayName} Table</h6>
+                        <h6 class="mb-0" data-i18n="${titleKey}">${t(titleKey)}</h6>
                         <div>
                             <a class="move-up-table information" id="${key}MoveUp" moveUpHidden></a>
                             <a class="move-down-table information" id="${key}MoveDown" moveDownHidden></a>
@@ -85,7 +91,7 @@ const graphMetadata = [
         defaultType: "percentages",
         viewOptions: ["Percentages", "Line", "Amount"],
         hasFullscreenButton: true,
-        html: _graphHtml("runStatistics", "Statistics", ["Percentages", "Line", "Amount"]),
+        html: _graphHtml("runStatistics", "graphTitles.statistics", ["Percentages", "Line", "Amount"]),
     },
     {
         key: "runDonut",
@@ -94,7 +100,7 @@ const graphMetadata = [
         viewOptions: ["Donut"],
         hasFullscreenButton: true,
         html: `<div class="graph-header">
-                    <h6 id="runDonutTitle">Donut</h6>
+                    <h6 id="runDonutTitle" data-i18n="graphTitles.donut">Donut</h6>
                     <div class="graph-controls">
                         <a class="pie-graph information" id="runDonutGraphDonut"></a>
                         <a class="fullscreen-graph information" id="runDonutFullscreen"></a>
@@ -130,7 +136,7 @@ const graphMetadata = [
         defaultType: "line",
         viewOptions: ["Bar", "Line"],
         hasFullscreenButton: true,
-        html: _graphHtml("runDuration", "Duration", ["Bar", "Line"]),
+        html: _graphHtml("runDuration", "graphTitles.duration", ["Bar", "Line"]),
     },
     {
         key: "runHeatmap",
@@ -139,25 +145,25 @@ const graphMetadata = [
         viewOptions: ["Heatmap"],
         hasFullscreenButton: true,
         html: `<div class="graph-header">
-                    <h6 id="runHeatmapTitle">Heatmap</h6>
+                    <h6 id="runHeatmapTitle" data-i18n="graphTitles.heatmap">Heatmap</h6>
                     <div class="graph-controls">
                         <div class="btn-group">
-                            <label class="form-check-label" for="heatMapTestType">Status</label>
+                            <label class="form-check-label" for="heatMapTestType" data-i18n="controls.status">Status</label>
                         </div>
                         <div class="btn-group">
                             <select class="form-select form-select-sm" id="heatMapTestType">
-                                <option value="All">All</option>
-                                <option value="Passed">Passed</option>
-                                <option value="Failed">Failed</option>
-                                <option value="Skipped">Skipped</option>
+                                <option value="All" data-i18n="common.all">All</option>
+                                <option value="Passed" data-i18n="status.passed">Passed</option>
+                                <option value="Failed" data-i18n="status.failed">Failed</option>
+                                <option value="Skipped" data-i18n="status.skipped">Skipped</option>
                             </select>
                         </div>
                         <div class="btn-group">
-                            <label class="form-check-label" for="heatMapHour">Hour</label>
+                            <label class="form-check-label" for="heatMapHour" data-i18n="controls.hour">Hour</label>
                         </div>
                         <div class="btn-group">
                             <select class="form-select form-select-sm" id="heatMapHour">
-                                <option value="All">All</option>
+                                <option value="All" data-i18n="common.all">All</option>
                                 <option value="0">00:00</option>
                                 <option value="1">01:00</option>
                                 <option value="2">02:00</option>
@@ -204,15 +210,15 @@ const graphMetadata = [
         viewOptions: ["Donut"],
         hasFullscreenButton: true,
         html: `<div class="graph-header">
-                    <h6 id="suiteFolderDonutTitle">Folders</h6>
+                    <h6 id="suiteFolderDonutTitle" data-i18n="graphTitles.folders">Folders</h6>
                     <div class="graph-controls">
                         <div class="btn-group">
-                            <label class="form-check-label" for="onlyFailedFolders">Only Failed</label>
+                            <label class="form-check-label" for="onlyFailedFolders" data-i18n="controls.onlyFailed">Only Failed</label>
                         </div>
                         <div class="btn-group form-switch">
                             <input class="form-check-input" type="checkbox" role="switch" id="onlyFailedFolders">
                         </div>
-                        <button class="btn btn-outline-light btn-sm" id="suiteFolderDonutGoUp">Go Up</button>
+                        <button class="btn btn-outline-light btn-sm" id="suiteFolderDonutGoUp" data-i18n="controls.goUp">Go Up</button>
                         <a class="pie-graph information" id="suiteFolderDonutGraphDonut"></a>
                         <a class="fullscreen-graph information" id="suiteFolderDonutFullscreen"></a>
                         <a class="close-graph information" id="suiteFolderDonutClose" hidden></a>
@@ -247,7 +253,7 @@ const graphMetadata = [
         defaultType: "percentages",
         viewOptions: ["Percentages", "Line", "Amount"],
         hasFullscreenButton: true,
-        html: _graphHtml("suiteStatistics", "Statistics", ["Percentages", "Line", "Amount"]),
+        html: _graphHtml("suiteStatistics", "graphTitles.statistics", ["Percentages", "Line", "Amount"]),
     },
     {
         key: "suiteDuration",
@@ -255,7 +261,7 @@ const graphMetadata = [
         defaultType: "line",
         viewOptions: ["Bar", "Line"],
         hasFullscreenButton: true,
-        html: _graphHtml("suiteDuration", "Duration", ["Bar", "Line"]),
+        html: _graphHtml("suiteDuration", "graphTitles.duration", ["Bar", "Line"]),
     },
     {
         key: "suiteMostFailed",
@@ -263,7 +269,7 @@ const graphMetadata = [
         defaultType: "bar",
         viewOptions: ["Bar", "Timeline"],
         hasFullscreenButton: true,
-        html: _graphHtml("suiteMostFailed", "Most Failed", ["Bar", "Timeline"], { hasVertical: true }),
+        html: _graphHtml("suiteMostFailed", "graphTitles.mostFailed", ["Bar", "Timeline"], { hasVertical: true }),
     },
     {
         key: "suiteMostTimeConsuming",
@@ -272,10 +278,10 @@ const graphMetadata = [
         viewOptions: ["Bar", "Timeline"],
         hasFullscreenButton: true,
         html: `<div class="graph-header">
-                    <h6 id="suiteMostTimeConsumingTitle">Most Time Consuming</h6>
+                    <h6 id="suiteMostTimeConsumingTitle" data-i18n="graphTitles.mostTimeConsuming">Most Time Consuming</h6>
                     <div class="graph-controls">
                         <div class="btn-group">
-                            <label class="form-check-label" for="onlyLastRunSuite">Only Last Run</label>
+                            <label class="form-check-label" for="onlyLastRunSuite" data-i18n="controls.onlyLastRun">Only Last Run</label>
                         </div>
                         <div class="btn-group form-switch">
                             <input class="form-check-input" type="checkbox" role="switch" id="onlyLastRunSuite">
@@ -303,21 +309,21 @@ const graphMetadata = [
         viewOptions: ["Timeline", "Line"],
         hasFullscreenButton: true,
         html: `<div class="graph-header">
-                    <h6 id="testStatisticsTitle">Statistics</h6>
+                    <h6 id="testStatisticsTitle" data-i18n="graphTitles.statistics">Statistics</h6>
                     <div class="graph-controls">
                         <div class="btn-group">
-                            <label class="form-check-label" for="testNoChanges">Status</label>
+                            <label class="form-check-label" for="testNoChanges" data-i18n="controls.status">Status</label>
                         </div>
                         <div class="btn-group">
                             <select class="form-select form-select-sm" id="testNoChanges">
-                                <option value="All">All</option>
-                                <option value="Passed">Passed</option>
-                                <option value="Failed">Failed</option>
-                                <option value="Skipped">Skipped</option>
+                                <option value="All" data-i18n="common.all">All</option>
+                                <option value="Passed" data-i18n="status.passed">Passed</option>
+                                <option value="Failed" data-i18n="status.failed">Failed</option>
+                                <option value="Skipped" data-i18n="status.skipped">Skipped</option>
                             </select>
                         </div>
                         <div class="btn-group">
-                            <label class="form-check-label" for="testOnlyChanges">Only Changes</label>
+                            <label class="form-check-label" for="testOnlyChanges" data-i18n="controls.onlyChanges">Only Changes</label>
                         </div>
                         <div class="btn-group form-switch">
                             <input class="form-check-input" type="checkbox" role="switch" id="testOnlyChanges">
@@ -344,7 +350,7 @@ const graphMetadata = [
         defaultType: "line",
         viewOptions: ["Bar", "Line"],
         hasFullscreenButton: true,
-        html: _graphHtml("testDuration", "Duration", ["Bar", "Line"]),
+        html: _graphHtml("testDuration", "graphTitles.duration", ["Bar", "Line"]),
     },
     {
         key: "testDurationDeviation",
@@ -352,7 +358,7 @@ const graphMetadata = [
         defaultType: "bar",
         viewOptions: ["Bar"],
         hasFullscreenButton: true,
-        html: _graphHtml("testDurationDeviation", "Duration Deviation", ["Bar"], { viewClassOverrides: { "Bar": "boxplot-graph" } }),
+        html: _graphHtml("testDurationDeviation", "graphTitles.durationDeviation", ["Bar"], { viewClassOverrides: { "Bar": "boxplot-graph" } }),
     },
     {
         key: "testMessages",
@@ -360,9 +366,9 @@ const graphMetadata = [
         defaultType: "timeline",
         viewOptions: ["Bar", "Timeline"],
         hasFullscreenButton: true,
-        html: _graphHtml("testMessages", "Messages", ["Bar", "Timeline"], {
+        html: _graphHtml("testMessages", "graphTitles.messages", ["Bar", "Timeline"], {
             hasVertical: true,
-            switchHtml: _switchHtml("testMessagesIncludeSkips", "Include Skips"),
+            switchHtml: _switchHtml("testMessagesIncludeSkips", "controls.includeSkips"),
         }),
     },
     {
@@ -372,10 +378,10 @@ const graphMetadata = [
         viewOptions: ["Bar", "Timeline"],
         hasFullscreenButton: true,
         html: `<div class="graph-header">
-                    <h6 id="testMostFlakyTitle">Most Flaky</h6>
+                    <h6 id="testMostFlakyTitle" data-i18n="graphTitles.mostFlaky">Most Flaky</h6>
                     <div class="graph-controls">
                         <div class="btn-group">
-                            <label class="form-check-label" for="ignoreSkips">Ignore Skips</label>
+                            <label class="form-check-label" for="ignoreSkips" data-i18n="controls.ignoreSkips">Ignore Skips</label>
                         </div>
                         <div class="btn-group form-switch">
                             <input class="form-check-input" type="checkbox" role="switch" id="ignoreSkips">
@@ -403,10 +409,10 @@ const graphMetadata = [
         viewOptions: ["Bar", "Timeline"],
         hasFullscreenButton: true,
         html: `<div class="graph-header">
-                    <h6 id="testRecentMostFlakyTitle">Recent Most Flaky</h6>
+                    <h6 id="testRecentMostFlakyTitle" data-i18n="graphTitles.recentMostFlaky">Recent Most Flaky</h6>
                     <div class="graph-controls">
                         <div class="btn-group">
-                            <label class="form-check-label" for="ignoreSkipsRecent">Ignore Skips</label>
+                            <label class="form-check-label" for="ignoreSkipsRecent" data-i18n="controls.ignoreSkips">Ignore Skips</label>
                         </div>
                         <div class="btn-group form-switch">
                             <input class="form-check-input" type="checkbox" role="switch" id="ignoreSkipsRecent">
@@ -433,7 +439,7 @@ const graphMetadata = [
         defaultType: "timeline",
         viewOptions: ["Bar", "Timeline"],
         hasFullscreenButton: true,
-        html: _graphHtml("testMostFailed", "Most Failed", ["Bar", "Timeline"], { hasVertical: true }),
+        html: _graphHtml("testMostFailed", "graphTitles.mostFailed", ["Bar", "Timeline"], { hasVertical: true }),
     },
     {
         key: "testRecentMostFailed",
@@ -441,7 +447,7 @@ const graphMetadata = [
         defaultType: "timeline",
         viewOptions: ["Bar", "Timeline"],
         hasFullscreenButton: true,
-        html: _graphHtml("testRecentMostFailed", "Recent Most Failed", ["Bar", "Timeline"], { hasVertical: true }),
+        html: _graphHtml("testRecentMostFailed", "graphTitles.recentMostFailed", ["Bar", "Timeline"], { hasVertical: true }),
     },
     {
         key: "testMostTimeConsuming",
@@ -450,10 +456,10 @@ const graphMetadata = [
         viewOptions: ["Bar", "Timeline"],
         hasFullscreenButton: true,
         html: `<div class="graph-header">
-                    <h6 id="testMostTimeConsumingTitle">Most Time Consuming</h6>
+                    <h6 id="testMostTimeConsumingTitle" data-i18n="graphTitles.mostTimeConsuming">Most Time Consuming</h6>
                     <div class="graph-controls">
                         <div class="btn-group">
-                            <label class="form-check-label" for="onlyLastRunTest">Only Last Run</label>
+                            <label class="form-check-label" for="onlyLastRunTest" data-i18n="controls.onlyLastRun">Only Last Run</label>
                         </div>
                         <div class="btn-group form-switch">
                             <input class="form-check-input" type="checkbox" role="switch" id="onlyLastRunTest">
@@ -485,7 +491,7 @@ const graphMetadata = [
         defaultSize: { w: 12, h: 5 },
         minSize: { w: 4, h: 3 },
         html: `<div class="graph-header">
-                    <h6 id="testNotesTitle">Test Notes</h6>
+                    <h6 id="testNotesTitle" data-i18n="graphTitles.testNotes">Test Notes</h6>
                     <div class="graph-controls">
                         <a class="information information-icon" id="testNotesInformation"></a>
                         <a class="move-to-first-graph information" id="testNotesMoveToFirst" moveToFirstHidden></a>
@@ -505,7 +511,7 @@ const graphMetadata = [
         defaultType: "percentages",
         viewOptions: ["Percentages", "Line", "Amount"],
         hasFullscreenButton: true,
-        html: _graphHtml("keywordStatistics", "Statistics", ["Percentages", "Line", "Amount"]),
+        html: _graphHtml("keywordStatistics", "graphTitles.statistics", ["Percentages", "Line", "Amount"]),
     },
     {
         key: "keywordTimesRun",
@@ -513,7 +519,7 @@ const graphMetadata = [
         defaultType: "line",
         viewOptions: ["Bar", "Line"],
         hasFullscreenButton: true,
-        html: _graphHtml("keywordTimesRun", "Times Run", ["Bar", "Line"]),
+        html: _graphHtml("keywordTimesRun", "graphTitles.timesRun", ["Bar", "Line"]),
     },
     {
         key: "keywordTotalDuration",
@@ -521,7 +527,7 @@ const graphMetadata = [
         defaultType: "line",
         viewOptions: ["Bar", "Line"],
         hasFullscreenButton: true,
-        html: _graphHtml("keywordTotalDuration", "Total Duration", ["Bar", "Line"]),
+        html: _graphHtml("keywordTotalDuration", "graphTitles.totalDuration", ["Bar", "Line"]),
     },
     {
         key: "keywordAverageDuration",
@@ -529,7 +535,7 @@ const graphMetadata = [
         defaultType: "line",
         viewOptions: ["Bar", "Line"],
         hasFullscreenButton: true,
-        html: _graphHtml("keywordAverageDuration", "Average Duration", ["Bar", "Line"]),
+        html: _graphHtml("keywordAverageDuration", "graphTitles.averageDuration", ["Bar", "Line"]),
     },
     {
         key: "keywordMinDuration",
@@ -537,7 +543,7 @@ const graphMetadata = [
         defaultType: "line",
         viewOptions: ["Bar", "Line"],
         hasFullscreenButton: true,
-        html: _graphHtml("keywordMinDuration", "Min Duration", ["Bar", "Line"]),
+        html: _graphHtml("keywordMinDuration", "graphTitles.minDuration", ["Bar", "Line"]),
     },
     {
         key: "keywordMaxDuration",
@@ -545,7 +551,7 @@ const graphMetadata = [
         defaultType: "line",
         viewOptions: ["Bar", "Line"],
         hasFullscreenButton: true,
-        html: _graphHtml("keywordMaxDuration", "Max Duration", ["Bar", "Line"]),
+        html: _graphHtml("keywordMaxDuration", "graphTitles.maxDuration", ["Bar", "Line"]),
     },
     {
         key: "keywordMostFailed",
@@ -553,7 +559,7 @@ const graphMetadata = [
         defaultType: "timeline",
         viewOptions: ["Bar", "Timeline"],
         hasFullscreenButton: true,
-        html: _graphHtml("keywordMostFailed", "Most Failed", ["Bar", "Timeline"], { hasVertical: true }),
+        html: _graphHtml("keywordMostFailed", "graphTitles.mostFailed", ["Bar", "Timeline"], { hasVertical: true }),
     },
     {
         key: "keywordMostTimeConsuming",
@@ -562,10 +568,10 @@ const graphMetadata = [
         viewOptions: ["Bar", "Timeline"],
         hasFullscreenButton: true,
         html: `<div class="graph-header">
-                    <h6 id="keywordMostTimeConsumingTitle">Most Time Consuming</h6>
+                    <h6 id="keywordMostTimeConsumingTitle" data-i18n="graphTitles.mostTimeConsuming">Most Time Consuming</h6>
                     <div class="graph-controls">
                         <div class="btn-group">
-                            <label class="form-check-label" for="onlyLastRunKeyword">Only Last Run</label>
+                            <label class="form-check-label" for="onlyLastRunKeyword" data-i18n="controls.onlyLastRun">Only Last Run</label>
                         </div>
                         <div class="btn-group form-switch">
                             <input class="form-check-input" type="checkbox" role="switch" id="onlyLastRunKeyword">
@@ -593,10 +599,10 @@ const graphMetadata = [
         viewOptions: ["Bar", "Timeline"],
         hasFullscreenButton: true,
         html: `<div class="graph-header">
-                    <h6 id="keywordMostUsedTitle">Most Used</h6>
+                    <h6 id="keywordMostUsedTitle" data-i18n="graphTitles.mostUsed">Most Used</h6>
                     <div class="graph-controls">
                         <div class="btn-group">
-                            <label class="form-check-label" for="onlyLastRunKeywordMostUsed">Only Last Run</label>
+                            <label class="form-check-label" for="onlyLastRunKeywordMostUsed" data-i18n="controls.onlyLastRun">Only Last Run</label>
                         </div>
                         <div class="btn-group form-switch">
                             <input class="form-check-input" type="checkbox" role="switch" id="onlyLastRunKeywordMostUsed">
@@ -623,7 +629,7 @@ const graphMetadata = [
         defaultType: "bar",
         viewOptions: ["Bar", "Timeline"],
         hasFullscreenButton: true,
-        html: _graphHtml("keywordExceptions", "Exceptions", ["Bar", "Timeline"], { hasVertical: true }),
+        html: _graphHtml("keywordExceptions", "graphTitles.exceptions", ["Bar", "Timeline"], { hasVertical: true }),
     },
     {
         key: "compareStatistics",
@@ -631,7 +637,7 @@ const graphMetadata = [
         defaultType: "bar",
         viewOptions: ["Bar"],
         hasFullscreenButton: true,
-        html: _graphHtml("compareStatistics", "Statistics", ["Bar"], { titleId: false }),
+        html: _graphHtml("compareStatistics", "graphTitles.statistics", ["Bar"], { titleId: false }),
     },
     {
         key: "compareSuiteDuration",
@@ -639,7 +645,7 @@ const graphMetadata = [
         defaultType: "radar",
         viewOptions: ["Radar"],
         hasFullscreenButton: true,
-        html: _graphHtml("compareSuiteDuration", "Suite Duration", ["Radar"], { titleId: false }),
+        html: _graphHtml("compareSuiteDuration", "graphTitles.suiteDuration", ["Radar"], { titleId: false }),
     },
     {
         key: "compareTests",
@@ -648,21 +654,21 @@ const graphMetadata = [
         viewOptions: ["Timeline"],
         hasFullscreenButton: true,
         html: `<div class="graph-header">
-                    <h6>Tests</h6>
+                    <h6 data-i18n="graphTitles.tests">Tests</h6>
                     <div class="graph-controls">
                         <div class="btn-group">
-                            <label class="form-check-label" for="compareNoChanges">Status</label>
+                            <label class="form-check-label" for="compareNoChanges" data-i18n="controls.status">Status</label>
                         </div>
                         <div class="btn-group">
                             <select class="form-select form-select-sm" id="compareNoChanges">
-                                <option value="All">All</option>
-                                <option value="Passed">Passed</option>
-                                <option value="Failed">Failed</option>
-                                <option value="Skipped">Skipped</option>
+                                <option value="All" data-i18n="common.all">All</option>
+                                <option value="Passed" data-i18n="status.passed">Passed</option>
+                                <option value="Failed" data-i18n="status.failed">Failed</option>
+                                <option value="Skipped" data-i18n="status.skipped">Skipped</option>
                             </select>
                         </div>
                         <div class="btn-group">
-                            <label class="form-check-label" for="compareOnlyChanges">Only Changes</label>
+                            <label class="form-check-label" for="compareOnlyChanges" data-i18n="controls.onlyChanges">Only Changes</label>
                         </div>
                         <div class="btn-group form-switch">
                             <input class="form-check-input" type="checkbox" role="switch" id="compareOnlyChanges">
@@ -689,7 +695,7 @@ const graphMetadata = [
         viewOptions: ["Table"],
         hasFullscreenButton: false,
         information: null,
-        html: _tableHtml("runTable", "Run"),
+        html: _tableHtml("runTable", "graphTitles.runTable"),
     },
     {
         key: "suiteTable",
@@ -698,7 +704,7 @@ const graphMetadata = [
         viewOptions: ["Table"],
         hasFullscreenButton: false,
         information: null,
-        html: _tableHtml("suiteTable", "Suite"),
+        html: _tableHtml("suiteTable", "graphTitles.suiteTable"),
     },
     {
         key: "testTable",
@@ -707,7 +713,7 @@ const graphMetadata = [
         viewOptions: ["Table"],
         hasFullscreenButton: false,
         information: null,
-        html: _tableHtml("testTable", "Test"),
+        html: _tableHtml("testTable", "graphTitles.testTable"),
     },
     {
         key: "keywordTable",
@@ -716,7 +722,7 @@ const graphMetadata = [
         viewOptions: ["Table"],
         hasFullscreenButton: false,
         information: null,
-        html: _tableHtml("keywordTable", "Keyword"),
+        html: _tableHtml("keywordTable", "graphTitles.keywordTable"),
     },
     {
         key: "exceptionTable",
@@ -725,7 +731,7 @@ const graphMetadata = [
         viewOptions: ["Table"],
         hasFullscreenButton: false,
         information: null,
-        html: _tableHtml("exceptionTable", "Exception"),
+        html: _tableHtml("exceptionTable", "graphTitles.exceptionTable"),
     },
 ];
 

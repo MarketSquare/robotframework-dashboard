@@ -1,39 +1,26 @@
 import { getActiveDecorationName } from "./admin_theme.js";
+import { t } from "../i18n/i18n.js";
 
-const informationMap = {
-    "rflogo": "Robot Framework",
-    "settings": "Settings",
-    "themeLight": "Theme",
-    "themeDark": "Theme",
-    "versionInformation": '"placeholder_version"',
-    "bug": "Report a bug or request a feature",
-    "github": "Github",
-    "docs": "Docs",
-}
-
-const holidayGreetings = {
-    christmas: "Robot Framework - Happy Christmas",
-    aprilFools: "Robot Framework - Happy April Fools",
-    stPatricksDay: "Robot Framework - Happy St. Patrick's Day",
-    valentinesDay: "Robot Framework - Happy Valentine's Day",
-    halloween: "Robot Framework - Happy Halloween",
-    piDay: "Robot Framework - Happy Pi Day",
-    earthDay: "Robot Framework - Happy Earth Day",
-    oktoberfest: "Robot Framework - Happy Oktoberfest",
-    easter: "Robot Framework - Happy Easter",
+// element id -> translation key of its tooltip
+const informationKeys = {
+    settings: "settings.title",
+    themeLight: "settings.tab.theme",
+    themeDark: "settings.tab.theme",
+    bug: "information.bug",
+    docs: "information.docs",
 };
 
 // function to fill the information icons with the correct data
 function setup_information_popups() {
     const activeDecoration = getActiveDecorationName();
-    const customInfoMap = { ...informationMap };
+    const informationTexts = {
+        rflogo: activeDecoration ? t(`holidays.${activeDecoration}`) : "Robot Framework",
+        github: "Github",
+        versionInformation: '"placeholder_version"',
+    };
+    for (const [id, key] of Object.entries(informationKeys)) informationTexts[id] = t(key);
 
-    if (activeDecoration && holidayGreetings[activeDecoration]) {
-        customInfoMap["rflogo"] = holidayGreetings[activeDecoration];
-    }
-
-    for (const id in customInfoMap) {
-        const title = customInfoMap[id];
+    for (const [id, title] of Object.entries(informationTexts)) {
         const element = document.getElementById(id);
         if (!element) continue;
         element.setAttribute("data-title", title);

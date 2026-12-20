@@ -1,4 +1,5 @@
 import { escape_html } from "../escape.js";
+import { datatables_language, t, t_count, translate_columns } from "../i18n/i18n.js";
 import { filteredTests } from "../variables/globals.js";
 import { settings, get_run_label } from "../variables/settings.js";
 import { get_test_section_predicate } from "../graph_data/helpers.js";
@@ -78,15 +79,15 @@ function update_test_notes_summary() {
         else counts.set(note.category, (counts.get(note.category) ?? 0) + 1);
     }
     const parts = [
-        `<span>${failures} failures</span>`,
-        `<span>${failuresWithoutNote} without note</span>`,
+        `<span>${t_count("notes.failures", failures)}</span>`,
+        `<span>${t_count("notes.withoutNote", failuresWithoutNote)}</span>`,
     ];
     for (const [id, count] of counts) {
         const category = get_note_category(notesStore, id);
         if (!category) continue;
         parts.push(`<span class="note-summary-item"><span class="note-color-dot" style="--note-color: ${category.color}"></span>${escape_html(category.name)} ${count}</span>`);
     }
-    if (withoutCategory > 0) parts.push(`<span>No category ${withoutCategory}</span>`);
+    if (withoutCategory > 0) parts.push(`<span>${t("notes.noCategory")} ${withoutCategory}</span>`);
     summary.innerHTML = parts.join(`<span class="note-summary-separator">&middot;</span>`);
 }
 
@@ -98,13 +99,13 @@ function create_test_notes_graph() {
     if (!document.getElementById("testNotesTable")) return;
     testNotesDataTable = new DataTable("#testNotesTable", {
         layout: { topStart: "info", topEnd: "search", bottomStart: null },
-        columns: testNotesColumns,
+        columns: translate_columns(testNotesColumns),
         data: get_test_notes_table_data(),
         order: [],
         pageLength: 10,
         lengthChange: false,
         autoWidth: false,
-        language: { emptyTable: "No failed or noted tests in the filtered runs" },
+        language: { ...datatables_language(), emptyTable: t("notes.noNotedTests") },
     });
     update_test_notes_summary();
 }

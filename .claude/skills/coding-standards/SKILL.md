@@ -108,6 +108,9 @@ customgraphs/            user-built graphs (issue #255): fields.js catalog, engi
                          tested) + widgets.js grid tiles and builder.js modal (DOM)
 customsections.js        user-defined dashboard sections
 log.js                   log.html link generation / open_log_file
+language.js              picks the language on load (url > settings.language > --language), settings dropdown, Chart.js locale
+i18n/                    shared with the admin bundle: i18n.js (LANGUAGES registry, t(), translate_element for
+                         data-i18n attributes, datatables_language) + one dictionary per language (en.js is the source)
 theme.js                 dark/light switching
 database.js              DB statistics display
 information.js           element setup helpers
@@ -148,6 +151,7 @@ admin_page/              separate bundle for the server /admin page only
 - Stat widgets: `create_<section>_stat_widgets()` / `update_<section>_stat_widgets()`; raw seconds go through `format_duration()` before display.
 - Guard DOM reads: `const el = document.getElementById(id); if (el) el.innerText = val;`
 - `document.getElementById` for known ids; `querySelector(All)` for selector-based lookups. Build HTML with template literals and escape user-provided content.
+- User-visible text: `t("key")` / `t_count("key", n)` in JS, called at render time (module constants are evaluated before the language is set, keep a `labelKey` there), `data-i18n="key"` (or `data-i18n-title`/`-placeholder`/`-aria-label`) in templates, with the English text in `js/i18n/en.js`. A global `t` exists, so do not name a top-level binding `t`.
 
 ## localStorage
 

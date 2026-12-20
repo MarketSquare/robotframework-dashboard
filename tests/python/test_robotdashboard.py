@@ -185,6 +185,13 @@ def test_create_dashboard_enabled_creates_file(tmp_path):
     assert Path(rd.dashboard_name).exists()
 
 
+def test_create_dashboard_passes_the_language(tmp_path):
+    rd = _make_rd(tmp_path, generate_dashboard=True, language="de")
+    rd.initialize_database()
+    rd.create_dashboard()
+    assert 'const default_language = "de"' in Path(rd.dashboard_name).read_text(encoding="utf-8")
+
+
 def test_get_runs_returns_expected_counts(tmp_path):
     rd = _make_rd(tmp_path)
     rd.initialize_database()

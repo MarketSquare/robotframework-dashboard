@@ -53,6 +53,7 @@ import {
     update_compare_suite_duration_graph,
     update_compare_tests_graph,
 } from "../graph_creation/compare.js";
+import { get_suite_folder, set_suite_folder } from "../graph_data/helpers.js";
 
 // [graph id, update function] per section: "filtered" graphs always follow the section filters,
 // "most" graphs only when the section's "apply section filters" switch is on
@@ -226,8 +227,7 @@ function setup_sections_filters() {
 // helper functions to save and restore section filter values across fullscreen transitions
 function save_section_filter_values() {
     const saved = {};
-    const suiteFolder = document.getElementById("suiteFolder");
-    if (suiteFolder) saved.suiteFolder = suiteFolder.innerText;
+    if (document.getElementById("suiteFolder")) saved.suiteFolder = get_suite_folder();
     ["suiteSelectSuites", "suiteSelectTests", "testSelect", "testTagsSelect", "keywordSelect",
         "compareRun1", "compareRun2", "compareRun3", "compareRun4"].forEach(id => {
             const el = document.getElementById(id);
@@ -237,8 +237,7 @@ function save_section_filter_values() {
 }
 
 function restore_section_filter_values(saved) {
-    const suiteFolder = document.getElementById("suiteFolder");
-    if (suiteFolder && saved.suiteFolder !== undefined) suiteFolder.innerText = saved.suiteFolder;
+    if (document.getElementById("suiteFolder") && saved.suiteFolder !== undefined) set_suite_folder(saved.suiteFolder);
     ["suiteSelectSuites", "suiteSelectTests", "testSelect", "testTagsSelect", "keywordSelect",
         "compareRun1", "compareRun2", "compareRun3", "compareRun4"].forEach(id => {
             const el = document.getElementById(id);

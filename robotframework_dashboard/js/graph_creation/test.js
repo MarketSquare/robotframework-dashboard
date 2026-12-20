@@ -12,13 +12,13 @@ import { settings, get_run_label } from "../variables/settings.js";
 import { create_chart, update_chart } from "./chart_factory.js";
 import { apply_message_tests_click, apply_test_messages_click } from "./label_click.js";
 import {
-    TEST_MESSAGES_HINT,
     apply_timeline_defaults,
     build_most_failed_config,
     build_most_flaky_config,
     build_most_time_consuming_config,
 } from "./config_helpers.js";
 import { set_chart_note_target, test_note_target, timeline_test_note_target, test_note_lines } from "../notes/chart_notes.js";
+import { t, t_count } from "../i18n/i18n.js";
 
 function _build_test_statistics_config() {
     const graphType = settings.graphTypes.testStatisticsGraphType || "timeline";
@@ -34,7 +34,7 @@ function _build_test_statistics_timeline_config() {
     const graphData = data[0]
     const runStarts = data[1]
     const testMetaMap = data[2]
-    var config = get_graph_config("timeline", graphData, "", "Run", "Test");
+    var config = get_graph_config("timeline", graphData, "", t("common.run"), t("common.test"));
     apply_timeline_defaults(config, runStarts, testMetaMap, "test");
     apply_test_messages_click(config, get_test_statistics_rows(filteredTests), get_test_label);
     set_chart_note_target("testStatisticsGraph", timeline_test_note_target(testMetaMap, runStarts.map(get_run_label_by_run_start)));
@@ -78,13 +78,13 @@ function _build_test_statistics_line_config() {
                     },
                     title: {
                         display: settings.show.axisTitles,
-                        text: "Date",
+                        text: t("chart.date"),
                     },
                 },
                 y: {
                     title: {
                         display: settings.show.axisTitles,
-                        text: "Test",
+                        text: t("common.test"),
                     },
                     min: -0.5,
                     max: testLabels.length - 0.5,
@@ -119,14 +119,14 @@ function _build_test_statistics_line_config() {
                             const point = pointMeta[idx];
                             const runLabel = get_run_label({ run_start: point.runStart, run_alias: point.runAlias, run_name: point.runName });
                             const lines = [
-                                `Status: ${point.status}`,
-                                `Run: ${runLabel}`,
-                                `Duration: ${format_duration(parseFloat(point.elapsed))}`,
+                                `${t("common.status")}: ${t(`status.${point.status.toLowerCase()}`)}`,
+                                `${t("common.run")}: ${runLabel}`,
+                                `${t("chart.duration")}: ${format_duration(parseFloat(point.elapsed))}`,
                             ];
-                            if (point.message) lines.push(`Message: ${truncate_message(point.message)}`);
+                            if (point.message) lines.push(`${t("chart.message")}: ${truncate_message(point.message)}`);
                             lines.push(...format_attempt_lines(point.attempts));
                             lines.push(...test_note_lines(point));
-                            if (has_shortened_message(point)) lines.push(TEST_MESSAGES_HINT);
+                            if (has_shortened_message(point)) lines.push(t("chart.fullMessageHint"));
                             return lines;
                         },
                     },
@@ -159,15 +159,15 @@ function _build_test_duration_config() {
     var config;
     if (settings.graphTypes.testDurationGraphType == "bar") {
         const limit = inFullscreen && inFullscreenGraph.includes("testDuration") ? 100 : 30;
-        config = get_graph_config("bar", graphData, `Max ${limit} Bars`, "Run", "Duration");
+        config = get_graph_config("bar", graphData, t("chart.maxBars", { limit }), t("common.run"), t("chart.duration"));
     } else if (settings.graphTypes.testDurationGraphType == "line") {
-        config = get_graph_config("line", graphData, "", "Date", "Duration");
+        config = get_graph_config("line", graphData, "", t("chart.date"), t("chart.duration"));
     }
     config.options.plugins.tooltip.callbacks.footer = function(tooltipItems) {
         const meta = lookup_tooltip_meta(tooltipMeta, tooltipItems);
         if (!meta) return '';
-        const lines = [`Status: ${format_status(meta)}`];
-        if (meta.message) lines.push(`Message: ${truncate_message(meta.message)}`);
+        const lines = [`${t("common.status")}: ${format_status(meta)}`];
+        if (meta.message) lines.push(`${t("chart.message")}: ${truncate_message(meta.message)}`);
         return lines;
     };
     if (!settings.show.dateLabels) { config.options.scales.x.ticks.display = false }
@@ -193,7 +193,7 @@ function _build_test_messages_config() {
     var config;
     const limit = inFullscreen && inFullscreenGraph.includes("testMessages") ? 50 : 10;
     if (settings.graphTypes.testMessagesGraphType == "bar") {
-        config = get_graph_config("bar", graphData, `Top ${limit}`, "Message", "Times");
+        config = get_graph_config("bar", graphData, t("chart.top", { limit }), t("chart.message"), t("chart.times"));
         config.options.plugins.legend = { display: false };
         config.options.plugins.tooltip = {
             callbacks: {
@@ -207,7 +207,7 @@ function _build_test_messages_config() {
                 },
                 footer: function (tooltipItems) {
                     const tests = messageTests[tooltipItems[0]?.label] ?? [];
-                    return `${tests.length} ${tests.length === 1 ? "test" : "tests"}, click to list them`;
+                    return t_count("chart.listTests", tests.length);
                 },
             },
         };
@@ -223,11 +223,11 @@ function _build_test_messages_config() {
             },
             title: {
                 display: settings.show.axisTitles,
-                text: "Message",
+                text: t("chart.message"),
             },
         };
     } else if (settings.graphTypes.testMessagesGraphType == "timeline") {
-        config = get_graph_config("timeline", graphData, `Top ${limit}`, "Run", "Message");
+        config = get_graph_config("timeline", graphData, t("chart.top", { limit }), t("common.run"), t("chart.message"));
         apply_timeline_defaults(config, callbackData, pointMeta, "message");
         config.options.scales.y.ticks = {
             callback: function (value, index, ticks) {
@@ -236,7 +236,7 @@ function _build_test_messages_config() {
             autoSkip: false,
         };
         config.options.plugins.tooltip.callbacks.title = message_tooltip_title;
-        config.options.plugins.tooltip.callbacks.footer = () => "Click the message label to list its tests";
+        config.options.plugins.tooltip.callbacks.footer = () => t("chart.messageLabelHint");
     }
     apply_message_tests_click(config, messageTests);
     update_height("testMessagesVertical", config.data.labels.length, settings.graphTypes.testMessagesGraphType);
@@ -245,7 +245,7 @@ function _build_test_messages_config() {
 
 function _build_test_duration_deviation_config() {
     const graphData = get_duration_deviation_data("test", settings.graphTypes.testDurationDeviationGraphType, filteredTests)
-    const config = get_graph_config("boxplot", graphData, "", "Test", "Duration");
+    const config = get_graph_config("boxplot", graphData, "", t("common.test"), t("chart.duration"));
     delete config.options.onClick
     return config;
 }
@@ -257,13 +257,13 @@ function _build_test_recent_most_flaky_config() {
     return build_most_flaky_config("testRecentMostFlaky", "test", _get_test_most_filtered_data(), ignoreSkipsRecent, true);
 }
 function _build_test_most_failed_config() {
-    return build_most_failed_config("testMostFailed", "test", "Test", _get_test_most_filtered_data(), false);
+    return build_most_failed_config("testMostFailed", "test", t("common.test"), _get_test_most_filtered_data(), false);
 }
 function _build_test_recent_most_failed_config() {
-    return build_most_failed_config("testRecentMostFailed", "test", "Test", _get_test_most_filtered_data(), true);
+    return build_most_failed_config("testRecentMostFailed", "test", t("common.test"), _get_test_most_filtered_data(), true);
 }
 function _build_test_most_time_consuming_config() {
-    return build_most_time_consuming_config("testMostTimeConsuming", "test", "Test", _get_test_most_filtered_data(), "onlyLastRunTest");
+    return build_most_time_consuming_config("testMostTimeConsuming", "test", t("common.test"), _get_test_most_filtered_data(), "onlyLastRunTest");
 }
 
 function create_test_statistics_graph() { create_chart("testStatisticsGraph", _build_test_statistics_config); }

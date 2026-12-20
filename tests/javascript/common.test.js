@@ -274,8 +274,8 @@ describe('format_relative_time', () => {
         expect(format_relative_time('2025-01-15 14:45:00+03:00', utcNow)).toBe('15 minutes ago');
     });
 
-    it('returns "just now" for future timestamps', () => {
-        expect(format_relative_time('2025-01-15 12:30:00', now)).toBe('just now');
+    it('returns "Just now" for future timestamps', () => {
+        expect(format_relative_time('2025-01-15 12:30:00', now)).toBe('Just now');
     });
 
     it('returns an empty string for missing or invalid input', () => {

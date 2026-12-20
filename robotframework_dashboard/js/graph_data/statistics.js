@@ -18,6 +18,7 @@ import { convert_timeline_data, get_suite_data_exclusion, get_keyword_select_key
 import { parse_test_tags } from "../common.js";
 import { compareRunIds } from "../variables/graphs.js";
 import { get_raw_run_start, get_test_note_marker } from "../notes/store.js";
+import { t } from "../i18n/i18n.js";
 
 // function to prepare the data in the correct format for statistics graphs
 function get_statistics_graph_data(dataType, graphType, filteredData) {
@@ -47,7 +48,7 @@ function get_statistics_graph_data(dataType, graphType, filteredData) {
         runStarts: labels.slice(),
         datasets: [
             {
-                label: "Failed",
+                label: t("status.failed"),
                 data: rawFailed.slice(),
                 backgroundColor: failedBackgroundColor,
                 borderColor: failedBackgroundBorderColor,
@@ -55,7 +56,7 @@ function get_statistics_graph_data(dataType, graphType, filteredData) {
                 stack: graphType === "percentages" || graphType === "amount" ? "Stack 0" : undefined,
             },
             {
-                label: "Skipped",
+                label: t("status.skipped"),
                 data: rawSkipped.slice(),
                 backgroundColor: skippedBackgroundColor,
                 borderColor: skippedBackgroundBorderColor,
@@ -63,7 +64,7 @@ function get_statistics_graph_data(dataType, graphType, filteredData) {
                 stack: graphType === "percentages" || graphType === "amount" ? "Stack 0" : undefined,
             },
             {
-                label: "Passed",
+                label: t("status.passed"),
                 data: rawPassed.slice(),
                 backgroundColor: passedBackgroundColor,
                 borderColor: passedBackgroundBorderColor,
@@ -96,7 +97,7 @@ function get_statistics_graph_data(dataType, graphType, filteredData) {
         });
         statisticsData.labels = groupedLabels;
         statisticsData.runStarts = groupedRunStarts;
-        names = Array(statisticsData.labels.length).fill("All Suites Combined");
+        names = Array(statisticsData.labels.length).fill(t("settings.allSuitesCombined"));
     }
     if (graphType === "percentages") {
         const totalPoints = statisticsData.datasets[0].data.length;
@@ -348,7 +349,7 @@ function get_test_statistics_line_data(filteredTests) {
     }
 
     const datasets = [{
-        label: "Test Results",
+        label: t("chart.testResults"),
         data: allPoints,
         pointBackgroundColor: allColors,
         pointBorderColor: allBorderColors,
@@ -379,7 +380,7 @@ function get_compare_statistics_graph_data(filteredData) {
         } : null;
     }).filter(Boolean);
     return {
-        labels: ['Passed', 'Failed', 'Skipped'],
+        labels: [t("status.passed"), t("status.failed"), t("status.skipped")],
         datasets
     };
 }

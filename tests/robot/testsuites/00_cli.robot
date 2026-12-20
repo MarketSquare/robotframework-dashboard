@@ -103,6 +103,12 @@ Validate RobotDashboard messagelength invalid
 Validate RobotDashboard q
     Validate CLI    command=robotdashboard -d q.db -q 25    expected=quantity
 
+Validate RobotDashboard language
+    Validate CLI    command=robotdashboard -d language.db --language fr-BE    expected=language
+
+Validate RobotDashboard language unavailable
+    Validate CLI    command=robotdashboard -d language_unavailable.db --language it    expected=language_unavailable
+
 Validate RobotDashboard quantity
     Validate CLI    command=robotdashboard -d quantity.db --quantity 100    expected=quantity
 

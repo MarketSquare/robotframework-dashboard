@@ -24,6 +24,7 @@ def _make_server(
     server_user: str = "",
     server_pass: str = "",
     no_autoupdate: bool = True,
+    language: str = "en",
 ) -> ApiServer:
     """Return an ApiServer with an attached MagicMock RobotDashboard."""
     server = ApiServer(
@@ -35,6 +36,7 @@ def _make_server(
         no_autoupdate=no_autoupdate,
     )
     mock_rd = MagicMock()
+    mock_rd.language = language
     mock_rd.get_runs.return_value = ([], [], [], [], [])
     mock_rd.get_run_paths.return_value = {}
     mock_rd.remove_outputs.return_value = "  removed output\n"
@@ -93,6 +95,12 @@ def test_get_admin_page_no_autoupdate_false_hides_refresh_card():
     server = _make_server(no_autoupdate=False)
     html = server._get_admin_page()
     assert "hidden" in html
+
+
+def test_get_admin_page_embeds_the_server_language():
+    html = _make_server(language="fr")._get_admin_page()
+    assert 'const default_language = "fr"' in html
+    assert "placeholder_language" not in html
 
 
 def test_admin_no_auth_required_returns_200():

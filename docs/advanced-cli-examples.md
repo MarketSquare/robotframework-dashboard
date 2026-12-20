@@ -235,6 +235,9 @@ The following dependencies are bundled with the package and will be used offline
 | **chartjs** | JS | https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js | Core charting library |
 | **datalabels** | JS | https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0 | Chart.js plugin for data labels |
 | **adapter_date_fns** | JS | https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js | Date handling adapter for time-based charts |
+| **date_fns_locale_fr** | JS | https://cdn.jsdelivr.net/npm/date-fns@4.1.0/locale/fr/cdn.min.js | French month and day names on time axes |
+| **date_fns_locale_de** | JS | https://cdn.jsdelivr.net/npm/date-fns@4.1.0/locale/de/cdn.min.js | German month and day names on time axes |
+| **date_fns_locale_nl** | JS | https://cdn.jsdelivr.net/npm/date-fns@4.1.0/locale/nl/cdn.min.js | Dutch month and day names on time axes |
 | **boxplot** | JS | https://cdn.jsdelivr.net/npm/@sgratzl/chartjs-chart-boxplot@4.4.5/build/index.umd.min.js | Boxplot chart support |
 | **matrix** | JS | https://cdn.jsdelivr.net/npm/chartjs-chart-matrix@3.1.0/dist/chartjs-chart-matrix.min.js | Matrix/heatmap charts |
 | **gridstack_css** | CSS | https://cdn.jsdelivr.net/npm/gridstack@13.3.0/dist/gridstack.min.css | Layout grid styling |

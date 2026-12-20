@@ -4,7 +4,9 @@ import { settings } from "../variables/settings.js";
 import {
     CUSTOM_GRAPH_SOURCES,
     CUSTOM_GRAPH_DATE_BUCKETS,
-    CUSTOM_GRAPH_STATUS_LABELS,
+    CUSTOM_GRAPH_STATUSES,
+    get_custom_graph_label,
+    get_custom_graph_status_label,
     get_custom_graph_field,
     get_custom_graph_ops,
     get_custom_graph_groupable_fields,
@@ -25,11 +27,13 @@ import {
 import { CUSTOM_GRAPH_PRESETS } from "./presets.js";
 import { get_custom_graph_rows } from "./engine.js";
 import { save_custom_graph, draw_custom_graph_into, destroy_custom_graph_chart, get_custom_graph_data } from "./widgets.js";
+import { t } from "../i18n/i18n.js";
 
 const CUSTOM_GRAPH_PREVIEW_ID = "customGraphPreview-graph";
 const CUSTOM_GRAPH_MAX_SUGGESTIONS = 200;
-// sections with section filters, and the data sources those filters narrow down (widgets.js)
-const CUSTOM_GRAPH_SECTION_FILTER_DATA = { suite: "suite and test", test: "test and suite", keyword: "keyword" };
+// sections with section filters, the texts customGraph.followSectionFilters.<section> name the data sources
+// those filters narrow down (widgets.js)
+const CUSTOM_GRAPH_FILTERED_SECTIONS = ["suite", "test", "keyword"];
 
 let customGraphDraft = create_default_custom_graph_spec();
 let customGraphEditingId = null;
@@ -74,46 +78,46 @@ function get_custom_graph_suggestions(field, kvKey = undefined) {
 
 function build_custom_graph_value_input(condition, field, index) {
     const value = escape_html(condition.value ?? "");
-    const attributes = `class="form-control form-control-sm custom-graph-filter-value" data-index="${index}" aria-label="Value"`;
+    const attributes = `class="form-control form-control-sm custom-graph-filter-value" data-index="${index}" aria-label="${t("customGraph.value")}"`;
     if (field.type === "status") {
-        const options = Object.entries(CUSTOM_GRAPH_STATUS_LABELS)
-            .map(([key, label]) => custom_graph_option(key, label, condition.value === key)).join("");
-        return `<select class="form-select form-select-sm custom-graph-filter-value" data-index="${index}" aria-label="Value">
-                    ${custom_graph_option("", "Choose…", !condition.value)}${options}
+        const options = CUSTOM_GRAPH_STATUSES
+            .map(status => custom_graph_option(status, get_custom_graph_status_label(status), condition.value === status)).join("");
+        return `<select class="form-select form-select-sm custom-graph-filter-value" data-index="${index}" aria-label="${t("customGraph.value")}">
+                    ${custom_graph_option("", t("customGraph.choose"), !condition.value)}${options}
                 </select>`;
     }
     if (field.type === "datetime") {
         return condition.op === "last_days"
-            ? `<input type="number" min="0" step="1" ${attributes} placeholder="Days" value="${value}">`
+            ? `<input type="number" min="0" step="1" ${attributes} placeholder="${t("customGraph.days")}" value="${value}">`
             : `<input type="date" ${attributes} value="${value}">`;
     }
     if (field.type === "number" || field.type === "duration") {
-        const placeholder = field.type === "duration" ? "Seconds" : "Value";
+        const placeholder = t(field.type === "duration" ? "customGraph.seconds" : "customGraph.value");
         return `<input type="number" step="any" ${attributes} placeholder="${placeholder}" value="${value}">`;
     }
     const listId = `customGraphFilterValues${index}`;
     const suggestions = field.type === "kv" && !condition.key ? [] : get_custom_graph_suggestions(field, field.type === "kv" ? condition.key : undefined);
-    return `<input type="text" ${attributes} placeholder="Value" value="${value}" list="${listId}">${custom_graph_datalist(listId, suggestions)}`;
+    return `<input type="text" ${attributes} placeholder="${t("customGraph.value")}" value="${value}" list="${listId}">${custom_graph_datalist(listId, suggestions)}`;
 }
 
 function build_custom_graph_filter_row(condition, index) {
     const source = customGraphDraft.source;
     const field = get_custom_graph_field(source, condition.field);
     const fieldOptions = get_custom_graph_filterable_fields(source)
-        .map(item => custom_graph_option(item.key, item.label, item.key === condition.field)).join("");
+        .map(item => custom_graph_option(item.key, get_custom_graph_label(item), item.key === condition.field)).join("");
     const opOptions = get_custom_graph_ops(field.type)
-        .map(op => custom_graph_option(op.key, op.label, op.key === condition.op)).join("");
+        .map(op => custom_graph_option(op.key, get_custom_graph_label(op), op.key === condition.op)).join("");
     const keyListId = `customGraphFilterKeys${index}`;
     const keyInput = field.type === "kv"
-        ? `<input type="text" class="form-control form-control-sm custom-graph-filter-key" data-index="${index}" aria-label="Key"
-                placeholder="Key" value="${escape_html(condition.key ?? "")}" list="${keyListId}">${custom_graph_datalist(keyListId, get_custom_graph_suggestions(field))}`
+        ? `<input type="text" class="form-control form-control-sm custom-graph-filter-key" data-index="${index}" aria-label="${t("customGraph.key")}"
+                placeholder="${t("customGraph.key")}" value="${escape_html(condition.key ?? "")}" list="${keyListId}">${custom_graph_datalist(keyListId, get_custom_graph_suggestions(field))}`
         : "";
     return `<div class="custom-graph-filter-row" data-index="${index}">
-                <select class="form-select form-select-sm custom-graph-filter-field" data-index="${index}" aria-label="Field">${fieldOptions}</select>
+                <select class="form-select form-select-sm custom-graph-filter-field" data-index="${index}" aria-label="${t("customGraph.field")}">${fieldOptions}</select>
                 ${keyInput}
-                <select class="form-select form-select-sm custom-graph-filter-op" data-index="${index}" aria-label="Operator">${opOptions}</select>
+                <select class="form-select form-select-sm custom-graph-filter-op" data-index="${index}" aria-label="${t("customGraph.operator")}">${opOptions}</select>
                 ${build_custom_graph_value_input(condition, field, index)}
-                <button type="button" class="btn ${get_custom_graph_button_class()} btn-sm custom-graph-filter-remove" data-index="${index}" aria-label="Remove condition">✕</button>
+                <button type="button" class="btn ${get_custom_graph_button_class()} btn-sm custom-graph-filter-remove" data-index="${index}" aria-label="${t("customGraph.removeCondition")}">✕</button>
             </div>`;
 }
 
@@ -123,7 +127,7 @@ function render_custom_graph_group(prefix, group, noneLabel) {
     const keyInput = document.getElementById(`customGraph${prefix}Key`);
     const bucketSelect = document.getElementById(`customGraph${prefix}Bucket`);
     select.innerHTML = custom_graph_option("", noneLabel, !group) + get_custom_graph_groupable_fields(source)
-        .map(field => custom_graph_option(field.key, field.label, group?.field === field.key)).join("");
+        .map(field => custom_graph_option(field.key, get_custom_graph_label(field), group?.field === field.key)).join("");
     const field = group ? get_custom_graph_field(source, group.field) : null;
     keyInput.hidden = field?.type !== "kv";
     keyInput.value = group?.key ?? "";
@@ -133,45 +137,45 @@ function render_custom_graph_group(prefix, group, noneLabel) {
         : "";
     bucketSelect.hidden = field?.type !== "datetime";
     bucketSelect.innerHTML = CUSTOM_GRAPH_DATE_BUCKETS
-        .map(bucket => custom_graph_option(bucket.key, bucket.label, (group?.bucket ?? "day") === bucket.key)).join("");
+        .map(bucket => custom_graph_option(bucket.key, get_custom_graph_label(bucket), (group?.bucket ?? "day") === bucket.key)).join("");
 }
 
 function render_custom_graph_form() {
     const draft = customGraphDraft;
     document.getElementById("customGraphTitle").value = draft.title;
     document.getElementById("customGraphSource").innerHTML = CUSTOM_GRAPH_SOURCES
-        .map(source => custom_graph_option(source.key, source.label, source.key === draft.source)).join("");
+        .map(source => custom_graph_option(source.key, get_custom_graph_label(source), source.key === draft.source)).join("");
     document.getElementById("customGraphFilters").innerHTML = draft.where
         .map((condition, index) => build_custom_graph_filter_row(condition, index)).join("");
-    render_custom_graph_group("X", draft.x, "None (a single bar)");
-    render_custom_graph_group("Series", draft.series, "None");
+    render_custom_graph_group("X", draft.x, t("customGraph.singleBar"));
+    render_custom_graph_group("Series", draft.series, t("common.none"));
 
     const agg = get_custom_graph_agg(draft.metric.agg);
     document.getElementById("customGraphAgg").innerHTML = get_custom_graph_aggs(draft.source, is_custom_graph_status_grouped(draft))
-        .map(item => custom_graph_option(item.key, item.label, item.key === draft.metric.agg)).join("");
+        .map(item => custom_graph_option(item.key, get_custom_graph_label(item), item.key === draft.metric.agg)).join("");
     const aggField = document.getElementById("customGraphAggField");
     aggField.hidden = !agg?.needs;
     aggField.innerHTML = get_custom_graph_agg_fields(draft.source, draft.metric.agg)
-        .map(field => custom_graph_option(field.key, field.label, field.key === draft.metric.field)).join("");
+        .map(field => custom_graph_option(field.key, get_custom_graph_label(field), field.key === draft.metric.field)).join("");
     document.getElementById("customGraphIgnoreSkipsGroup").hidden = draft.metric.agg !== "pass_rate";
     document.getElementById("customGraphIgnoreSkips").checked = draft.metric.ignoreSkips === true;
 
     document.getElementById("customGraphOrder").innerHTML = CUSTOM_GRAPH_ORDERS
-        .map(order => custom_graph_option(order.key, order.label, order.key === draft.order)).join("");
+        .map(order => custom_graph_option(order.key, get_custom_graph_label(order), order.key === draft.order)).join("");
     document.getElementById("customGraphLimit").value = draft.limit || "";
 
     document.getElementById("customGraphViz").innerHTML = CUSTOM_GRAPH_VIZ_TYPES
         .map(viz => `<button type="button" class="btn ${get_custom_graph_button_class()} btn-sm custom-graph-viz-btn${viz.key === draft.viz.type ? " active" : ""}"
-                        data-viz="${viz.key}" aria-pressed="${viz.key === draft.viz.type}">${viz.label}</button>`).join("");
+                        data-viz="${viz.key}" aria-pressed="${viz.key === draft.viz.type}">${get_custom_graph_label(viz)}</button>`).join("");
     document.getElementById("customGraphPercentGroup").hidden = !custom_graph_supports_percent(draft);
     document.getElementById("customGraphPercent").checked = draft.viz.percent === true;
     document.getElementById("customGraphGlobalFilters").checked = draft.useGlobalFilters !== false;
-    const sectionData = CUSTOM_GRAPH_SECTION_FILTER_DATA[customGraphSection];
-    document.getElementById("customGraphSectionFiltersGroup").hidden = !sectionData;
+    const hasSectionFilters = CUSTOM_GRAPH_FILTERED_SECTIONS.includes(customGraphSection);
+    document.getElementById("customGraphSectionFiltersGroup").hidden = !hasSectionFilters;
     document.getElementById("customGraphSectionFilters").checked = draft.useSectionFilters === true;
-    if (sectionData) {
+    if (hasSectionFilters) {
         document.getElementById("customGraphSectionFiltersLabel").textContent =
-            `Follow the ${customGraphSection} section filters (affects ${sectionData} data)`;
+            t(`customGraph.followSectionFilters.${customGraphSection}`);
     }
 }
 
@@ -210,7 +214,7 @@ function read_custom_graph_form() {
     draft.limit = parseInt(document.getElementById("customGraphLimit").value, 10) || 0;
     draft.viz = { type: customGraphDraft.viz.type, percent: document.getElementById("customGraphPercent").checked };
     draft.useGlobalFilters = document.getElementById("customGraphGlobalFilters").checked;
-    draft.useSectionFilters = !!CUSTOM_GRAPH_SECTION_FILTER_DATA[customGraphSection]
+    draft.useSectionFilters = CUSTOM_GRAPH_FILTERED_SECTIONS.includes(customGraphSection)
         && document.getElementById("customGraphSectionFilters").checked;
     return draft;
 }
@@ -239,12 +243,12 @@ function apply_custom_graph_change(draft) {
 }
 
 function render_custom_graph_gallery() {
-    const cards = [{ key: "", label: "Start from scratch", description: "An empty graph to build yourself." }, ...CUSTOM_GRAPH_PRESETS]
+    const cards = [{ key: "scratch" }, ...CUSTOM_GRAPH_PRESETS]
         .map(preset => {
-            const viz = preset.spec ? CUSTOM_GRAPH_VIZ_TYPES.find(item => item.key === preset.spec.viz.type)?.label : "";
-            return `<button type="button" class="custom-graph-preset" data-preset="${preset.key}">
-                        <span class="custom-graph-preset-title">${escape_html(preset.label)}</span>
-                        <span class="custom-graph-preset-description">${escape_html(preset.description)}</span>
+            const viz = preset.spec ? get_custom_graph_label(CUSTOM_GRAPH_VIZ_TYPES.find(item => item.key === preset.spec.viz.type)) : "";
+            return `<button type="button" class="custom-graph-preset" data-preset="${preset.spec ? preset.key : ""}">
+                        <span class="custom-graph-preset-title">${escape_html(t(`presets.${preset.key}.label`))}</span>
+                        <span class="custom-graph-preset-description">${escape_html(t(`presets.${preset.key}.description`))}</span>
                         ${viz ? `<span class="custom-graph-preset-chart">${escape_html(viz)}</span>` : ""}
                     </button>`;
         }).join("");
@@ -259,7 +263,7 @@ function show_custom_graph_tab(name) {
 function load_custom_graph_preset(key) {
     const preset = CUSTOM_GRAPH_PRESETS.find(item => item.key === key);
     const spec = preset
-        ? validate_custom_graph_spec({ ...preset.spec, section: customGraphSection }).spec
+        ? validate_custom_graph_spec({ ...preset.spec, title: t(`presets.${key}.title`), section: customGraphSection }).spec
         : create_default_custom_graph_spec(customGraphSection);
     customGraphDraft = sanitize_custom_graph_spec(spec);
     customGraphPendingFocus = preset?.focusFilter ?? null;
@@ -279,7 +283,7 @@ function apply_custom_graph_json() {
     try {
         parsed = JSON.parse(textarea.value);
     } catch (error) {
-        customGraphJsonError = `Invalid JSON: ${error.message}`;
+        customGraphJsonError = t("customGraph.invalidJson", { error: error.message });
         errorsEl.innerHTML = `<div>${escape_html(customGraphJsonError)}</div>`;
         update_custom_graph_save_button();
         return;
@@ -301,8 +305,8 @@ function open_custom_graph_builder(sectionKey, graph = null) {
     customGraphDraft = graph
         ? sanitize_custom_graph_spec(validate_custom_graph_spec(graph).spec)
         : create_default_custom_graph_spec(sectionKey);
-    document.getElementById("customGraphModalLabel").textContent = graph ? "Edit Custom Graph" : "Add Custom Graph";
-    document.getElementById("customGraphSave").textContent = graph ? "Save Graph" : "Add Graph";
+    document.getElementById("customGraphModalLabel").textContent = t(graph ? "customGraph.editCustomGraph" : "customGraph.addCustomGraph");
+    document.getElementById("customGraphSave").textContent = t(graph ? "customGraph.saveGraph" : "customGraph.addGraph");
     document.getElementById("customGraphErrors").innerHTML = "";
     document.getElementById("customGraphJsonErrors").innerHTML = "";
     render_custom_graph_form();

@@ -1,84 +1,85 @@
 // field catalog for the custom graphs: which fields each source offers, what type they are,
 // and which filter operators / aggregations / groupings that type allows
+import { t } from "../i18n/i18n.js";
 
 // counts: a row carries passed/failed/skipped counts (a run, suite or keyword summed over its
 // tests or calls) instead of the 0/1 flags of a single test
 const CUSTOM_GRAPH_SOURCES = [
-    { key: "runs", label: "Runs", counts: true },
-    { key: "suites", label: "Suites", counts: true },
-    { key: "tests", label: "Tests" },
-    { key: "keywords", label: "Keywords", counts: true },
-    { key: "exceptions", label: "Exceptions" },
+    { key: "runs", labelKey: "graphSources.runs", counts: true },
+    { key: "suites", labelKey: "graphSources.suites", counts: true },
+    { key: "tests", labelKey: "graphSources.tests" },
+    { key: "keywords", labelKey: "graphSources.keywords", counts: true },
+    { key: "exceptions", labelKey: "graphSources.exceptions" },
 ];
 
 // joined from the parent run on every source, so every source can be filtered and grouped by them
 const CUSTOM_GRAPH_RUN_FIELDS = [
-    { key: "run", label: "Run", type: "run" },
-    { key: "run_date", label: "Run date", type: "datetime" },
-    { key: "run_name", label: "Run name", type: "string" },
-    { key: "run_tags", label: "Run tags", type: "tags" },
-    { key: "project_version", label: "Project version", type: "string" },
-    { key: "metadata", label: "Metadata", type: "kv" },
-    { key: "custom_filters", label: "Custom filter", type: "kv" },
+    { key: "run", labelKey: "graphFields.run", type: "run" },
+    { key: "run_date", labelKey: "graphFields.runDate", type: "datetime" },
+    { key: "run_name", labelKey: "graphFields.runName", type: "string" },
+    { key: "run_tags", labelKey: "graphFields.runTags", type: "tags" },
+    { key: "project_version", labelKey: "graphFields.projectVersion", type: "string" },
+    { key: "metadata", labelKey: "graphFields.metadata", type: "kv" },
+    { key: "custom_filters", labelKey: "graphFields.customFilter", type: "kv" },
 ];
 
 const CUSTOM_GRAPH_STATUS_FIELDS = [
-    { key: "status", label: "Status", type: "status" },
-    { key: "passed", label: "Passed", type: "number" },
-    { key: "failed", label: "Failed", type: "number" },
-    { key: "skipped", label: "Skipped", type: "number" },
+    { key: "status", labelKey: "graphFields.status", type: "status" },
+    { key: "passed", labelKey: "graphFields.passed", type: "number" },
+    { key: "failed", labelKey: "graphFields.failed", type: "number" },
+    { key: "skipped", labelKey: "graphFields.skipped", type: "number" },
 ];
 
 const CUSTOM_GRAPH_SOURCE_FIELDS = {
     runs: [
         ...CUSTOM_GRAPH_STATUS_FIELDS,
-        { key: "total", label: "Total", type: "number" },
-        { key: "elapsed_s", label: "Duration", type: "duration" },
+        { key: "total", labelKey: "graphFields.total", type: "number" },
+        { key: "elapsed_s", labelKey: "graphFields.duration", type: "duration" },
     ],
     suites: [
-        { key: "name", label: "Suite name", type: "string" },
-        { key: "full_name", label: "Suite full name", type: "string" },
-        { key: "parent", label: "Parent suite", type: "string" },
+        { key: "name", labelKey: "graphFields.suiteName", type: "string" },
+        { key: "full_name", labelKey: "graphFields.suiteFullName", type: "string" },
+        { key: "parent", labelKey: "graphFields.parentSuite", type: "string" },
         ...CUSTOM_GRAPH_STATUS_FIELDS,
-        { key: "total", label: "Total", type: "number" },
-        { key: "elapsed_s", label: "Duration", type: "duration" },
+        { key: "total", labelKey: "graphFields.total", type: "number" },
+        { key: "elapsed_s", labelKey: "graphFields.duration", type: "duration" },
     ],
     tests: [
         // the test name, or the full name when the "suite paths" switch of the test section is on,
         // like the built-in test graphs (resolved when the rows are built)
-        { key: "test", label: "Test", type: "string" },
-        { key: "name", label: "Test name", type: "string" },
-        { key: "full_name", label: "Test full name", type: "string" },
-        { key: "suite", label: "Suite", type: "string" },
-        { key: "tags", label: "Test tags", type: "tags" },
-        { key: "message", label: "Message", type: "string" },
+        { key: "test", labelKey: "graphFields.test", type: "string" },
+        { key: "name", labelKey: "graphFields.testName", type: "string" },
+        { key: "full_name", labelKey: "graphFields.testFullName", type: "string" },
+        { key: "suite", labelKey: "graphFields.suite", type: "string" },
+        { key: "tags", labelKey: "graphFields.testTags", type: "tags" },
+        { key: "message", labelKey: "graphFields.message", type: "string" },
         ...CUSTOM_GRAPH_STATUS_FIELDS,
-        { key: "elapsed_s", label: "Duration", type: "duration" },
-        { key: "attempts", label: "Attempts", type: "number" },
+        { key: "elapsed_s", labelKey: "graphFields.duration", type: "duration" },
+        { key: "attempts", labelKey: "graphFields.attempts", type: "number" },
     ],
     keywords: [
-        { key: "name", label: "Keyword name", type: "string" },
-        { key: "library", label: "Library", type: "string" },
+        { key: "name", labelKey: "graphFields.keywordName", type: "string" },
+        { key: "library", labelKey: "graphFields.library", type: "string" },
         ...CUSTOM_GRAPH_STATUS_FIELDS,
-        { key: "times_run", label: "Times run", type: "number" },
-        { key: "total_time_s", label: "Total duration", type: "duration" },
-        { key: "average_time_s", label: "Average duration", type: "duration" },
-        { key: "min_time_s", label: "Min duration", type: "duration" },
-        { key: "max_time_s", label: "Max duration", type: "duration" },
+        { key: "times_run", labelKey: "graphFields.timesRun", type: "number" },
+        { key: "total_time_s", labelKey: "graphFields.totalDuration", type: "duration" },
+        { key: "average_time_s", labelKey: "graphFields.averageDuration", type: "duration" },
+        { key: "min_time_s", labelKey: "graphFields.minDuration", type: "duration" },
+        { key: "max_time_s", labelKey: "graphFields.maxDuration", type: "duration" },
     ],
     exceptions: [
-        { key: "message", label: "Exception message", type: "string" },
-        { key: "amount", label: "Amount", type: "number" },
+        { key: "message", labelKey: "graphFields.exceptionMessage", type: "string" },
+        { key: "amount", labelKey: "graphFields.amount", type: "number" },
     ],
 };
 
 const CUSTOM_GRAPH_OPS = {
     string: [
-        { key: "is", label: "is" },
-        { key: "is_not", label: "is not" },
-        { key: "contains", label: "contains" },
-        { key: "not_contains", label: "does not contain" },
-        { key: "matches", label: "matches regex" },
+        { key: "is", labelKey: "graphOps.is" },
+        { key: "is_not", labelKey: "graphOps.isNot" },
+        { key: "contains", labelKey: "graphOps.contains" },
+        { key: "not_contains", labelKey: "graphOps.doesNotContain" },
+        { key: "matches", labelKey: "graphOps.matchesRegex" },
     ],
     number: [
         { key: "eq", label: "=" },
@@ -89,23 +90,23 @@ const CUSTOM_GRAPH_OPS = {
         { key: "lte", label: "≤" },
     ],
     status: [
-        { key: "is", label: "is" },
-        { key: "is_not", label: "is not" },
+        { key: "is", labelKey: "graphOps.is" },
+        { key: "is_not", labelKey: "graphOps.isNot" },
     ],
     tags: [
-        { key: "has", label: "has" },
-        { key: "has_not", label: "does not have" },
-        { key: "contains", label: "has a tag containing" },
+        { key: "has", labelKey: "graphOps.has" },
+        { key: "has_not", labelKey: "graphOps.doesNotHave" },
+        { key: "contains", labelKey: "graphOps.hasATagContaining" },
     ],
     kv: [
-        { key: "is", label: "is" },
-        { key: "is_not", label: "is not" },
-        { key: "contains", label: "contains" },
+        { key: "is", labelKey: "graphOps.is" },
+        { key: "is_not", labelKey: "graphOps.isNot" },
+        { key: "contains", labelKey: "graphOps.contains" },
     ],
     datetime: [
-        { key: "after", label: "on or after" },
-        { key: "before", label: "before" },
-        { key: "last_days", label: "in the last N days" },
+        { key: "after", labelKey: "graphOps.onOrAfter" },
+        { key: "before", labelKey: "graphOps.before" },
+        { key: "last_days", labelKey: "graphOps.inTheLastNDays" },
     ],
     run: [],
 };
@@ -115,9 +116,9 @@ const CUSTOM_GRAPH_GROUPABLE_TYPES = new Set(["run", "datetime", "string", "stat
 const CUSTOM_GRAPH_NUMERIC_TYPES = new Set(["number", "duration"]);
 
 const CUSTOM_GRAPH_DATE_BUCKETS = [
-    { key: "day", label: "Day" },
-    { key: "week", label: "Week" },
-    { key: "month", label: "Month" },
+    { key: "day", labelKey: "graphBuckets.day" },
+    { key: "week", labelKey: "graphBuckets.week" },
+    { key: "month", labelKey: "graphBuckets.month" },
 ];
 
 // needs: null = no field, "numeric" = a number/duration field, "any" = any non-kv field
@@ -125,23 +126,36 @@ const CUSTOM_GRAPH_DATE_BUCKETS = [
 // sums: values add up, so an empty cell is 0 and a column can be split into percentages
 // statusSplit: still correct when a source with counts is grouped by status (see engine.js)
 const CUSTOM_GRAPH_AGGS = [
-    { key: "count", label: "Count", needs: null, sums: true, statusSplit: true },
-    { key: "sum", label: "Sum", needs: "numeric", sums: true },
-    { key: "avg", label: "Average", needs: "numeric" },
-    { key: "min", label: "Minimum", needs: "numeric" },
-    { key: "max", label: "Maximum", needs: "numeric" },
-    { key: "median", label: "Median", needs: "numeric" },
-    { key: "p90", label: "90th percentile", needs: "numeric" },
-    { key: "p95", label: "95th percentile", needs: "numeric" },
-    { key: "distinct", label: "Distinct count", needs: "any", sums: true },
-    { key: "pass_rate", label: "Pass rate (%)", needs: null, status: true },
-    { key: "pass_count", label: "Passed", needs: null, status: true, sums: true, statusSplit: true },
-    { key: "fail_count", label: "Failed", needs: null, status: true, sums: true, statusSplit: true },
-    { key: "skip_count", label: "Skipped", needs: null, status: true, sums: true, statusSplit: true },
-    { key: "flips", label: "Status flips (flakiness)", needs: null, status: true, sums: true },
+    { key: "count", labelKey: "graphAggs.count", needs: null, sums: true, statusSplit: true },
+    { key: "sum", labelKey: "graphAggs.sum", needs: "numeric", sums: true },
+    { key: "avg", labelKey: "graphAggs.average", needs: "numeric" },
+    { key: "min", labelKey: "graphAggs.minimum", needs: "numeric" },
+    { key: "max", labelKey: "graphAggs.maximum", needs: "numeric" },
+    { key: "median", labelKey: "graphAggs.median", needs: "numeric" },
+    { key: "p90", labelKey: "graphAggs.p90", needs: "numeric" },
+    { key: "p95", labelKey: "graphAggs.p95", needs: "numeric" },
+    { key: "distinct", labelKey: "graphAggs.distinctCount", needs: "any", sums: true },
+    { key: "pass_rate", labelKey: "graphAggs.passRate", needs: null, status: true },
+    { key: "pass_count", labelKey: "graphAggs.passed", needs: null, status: true, sums: true, statusSplit: true },
+    { key: "fail_count", labelKey: "graphAggs.failed", needs: null, status: true, sums: true, statusSplit: true },
+    { key: "skip_count", labelKey: "graphAggs.skipped", needs: null, status: true, sums: true, statusSplit: true },
+    { key: "flips", labelKey: "graphAggs.flips", needs: null, status: true, sums: true },
 ];
 
-const CUSTOM_GRAPH_STATUS_LABELS = { passed: "Passed", failed: "Failed", skipped: "Skipped" };
+const CUSTOM_GRAPH_STATUSES = ["passed", "failed", "skipped"];
+
+// the shown text of a source, field, operator, aggregation, bucket, order or chart type
+function get_custom_graph_label(item) {
+    return item.labelKey ? t(item.labelKey) : item.label;
+}
+
+function get_custom_graph_status_label(status) {
+    return CUSTOM_GRAPH_STATUSES.includes(status) ? t(`status.${status}`) : status;
+}
+
+function get_custom_graph_source_label(source) {
+    return get_custom_graph_label(CUSTOM_GRAPH_SOURCES.find(item => item.key === source));
+}
 
 function get_custom_graph_source_fields(source) {
     if (!CUSTOM_GRAPH_SOURCE_FIELDS[source]) return [];
@@ -201,7 +215,10 @@ export {
     CUSTOM_GRAPH_AGGS,
     CUSTOM_GRAPH_DATE_BUCKETS,
     CUSTOM_GRAPH_NUMERIC_TYPES,
-    CUSTOM_GRAPH_STATUS_LABELS,
+    CUSTOM_GRAPH_STATUSES,
+    get_custom_graph_label,
+    get_custom_graph_status_label,
+    get_custom_graph_source_label,
     get_custom_graph_source_fields,
     get_custom_graph_field,
     get_custom_graph_ops,

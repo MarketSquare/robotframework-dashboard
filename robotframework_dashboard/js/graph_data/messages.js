@@ -5,6 +5,7 @@ import { message_config } from "../variables/data.js";
 import { convert_timeline_data, group_timeline_values, parse_test_attempts } from "./helpers.js";
 import { strip_tz_suffix, add_alert } from "../common.js";
 import { escape_html } from "../escape.js";
+import { t } from "../i18n/i18n.js";
 
 function template_regex(template) {
     const escapeRegex = (str) => str.replace(/([.*+?^=!:${}()|\[\]\/\\])/g, "\\$1");
@@ -33,7 +34,7 @@ function get_message_rules() {
         }
     }
     if (invalid.length > 0) {
-        add_alert(`Skipped message config rule(s) with an invalid regex: ${escape_html(invalid.join("; "))}`, "warning", 10000);
+        add_alert(t("alerts.invalidMessageRules", { rules: escape_html(invalid.join("; ")) }), "warning", 10000);
     }
     return messageRules;
 }
@@ -131,8 +132,8 @@ function get_messages_data(dataType, graphType, filteredData, includeSkipped = f
         const graphData = {
             labels,
             datasets: [
-                { label: "Failed", data: failedCounts, ...failedConfig },
-                { label: "Skipped", data: skippedCounts, ...skippedConfig },
+                { label: t("status.failed"), data: failedCounts, ...failedConfig },
+                { label: t("status.skipped"), data: skippedCounts, ...skippedConfig },
             ],
         };
         const callbackData = (settings.show.aliases === "alias" || settings.show.aliases === "run_name")

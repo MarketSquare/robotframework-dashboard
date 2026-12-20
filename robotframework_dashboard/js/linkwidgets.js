@@ -5,6 +5,7 @@ import { escape_html, is_safe_url } from './escape.js';
 import { gridEditMode } from './variables/globals.js';
 import { STAT_WIDGET_COLORS, STAT_WIDGET_BG_COLORS } from './variables/statwidgetdefs.js';
 import { apply_widget_control_icons } from './theme.js';
+import { t } from "./i18n/i18n.js";
 
 function strip_protocol(url) {
     return url.replace(/^https?:\/\//, '');
@@ -12,7 +13,7 @@ function strip_protocol(url) {
 
 function build_link_widget_html(widget, editMode) {
     const deleteBtn = editMode
-        ? `<a class="delete-custom-link-widget information" role="button" aria-label="Remove widget" data-title="Remove widget" data-widget-id="${escape_html(widget.id)}"></a>`
+        ? `<a class="delete-custom-link-widget information" role="button" aria-label="${t("widgets.removeWidget")}" data-title="${t("widgets.removeWidget")}" data-widget-id="${escape_html(widget.id)}"></a>`
         : '';
     // In non-edit mode wrap in a clickable div (not an <a> to avoid GridStack drag conflicts)
     const clickable = editMode ? '' : ' link-widget-clickable';
@@ -105,7 +106,7 @@ function setup_add_link_widget_modal() {
     document.getElementById('addLinkWidgetConfirm')?.addEventListener('click', () => {
         const modal    = document.getElementById('addLinkWidgetModal');
         const section  = modal.dataset.pendingSection || 'run';
-        const label    = labelInput?.value.trim() || 'Link';
+        const label    = labelInput?.value.trim() || t("widgets.link");
         const url      = document.getElementById('addLinkWidgetUrl')?.value.trim() || '';
         const newTab   = document.getElementById('addLinkWidgetNewTab')?.checked !== false;
         const colorBtn = document.querySelector('#addLinkWidgetColorPicker .stat-color-btn.active');
@@ -115,7 +116,7 @@ function setup_add_link_widget_modal() {
 
         if (!url) return;
         if (!is_safe_url(url)) {
-            add_alert("Only http, https and relative links are allowed", "warning");
+            add_alert(t("widgets.linkNotAllowed"), "warning");
             return;
         }
 

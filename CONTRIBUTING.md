@@ -218,6 +218,28 @@ $ bash scripts/docker/create-test-image.sh python --no-cache
 C:> scripts\docker\create-test-image.bat python --no-cache
 ```
 
+## 🌐 Translations
+
+The dashboard and the admin page translate their texts through `robotframework_dashboard/js/i18n/`:
+
+- `en.js` holds every text, keyed like `menu.overview` or `settings.language`. It is the source: a key another language does not have shows the English text.
+- `fr.js`, `de.js`, `nl.js` hold the same keys in that language, plus the date-fns locale and the time axis formats (date-fns tokens per Chart.js time unit).
+- `i18n.js` has the `LANGUAGES` registry and the helpers: `t("key", { param })` for texts built in JavaScript, `t_count("key", count)` for texts with an amount (`key.one` / `key.other`), `translate_element()` for the templates and for html built in JavaScript, `translate_columns()` for DataTables column titles.
+
+**Adding a text**
+- Template: keep the English text and add `data-i18n="key"` (or `data-i18n-title`, `data-i18n-placeholder`, `data-i18n-aria-label` for attributes). The English page stays exactly the same; other languages are translated once at startup.
+- JavaScript: use `t("key")` instead of the English string. Call it when the text is shown, not in a module-level constant: modules are evaluated before the language is set. Lists of options keep a `labelKey` and translate it when they are rendered.
+- Never translate values that are stored or compared (graph labels in settings and layouts, option values such as `All`, `PASS`/`FAIL`/`SKIP`).
+- Add the key to `en.js` and to every other language. `{name}` parameters must stay the same in every language. If you cannot translate a text, say so in the pull request and ask for help.
+
+**Adding a language**
+1. Copy `en.js` to `<code>.js`, translate the texts, set `name` (in the language itself), `dateFnsLocale` and `dateFormats`.
+2. Register it in `LANGUAGES` in `js/i18n/i18n.js` and in `LANGUAGES` in `robotframework_dashboard/languages.py`.
+3. Add the date-fns locale to `DEPENDENCIES` in `dependencies.py` with an offline copy in `dependencies/`, the URL table in `docs/advanced-cli-examples.md` and `licenses/THIRD_PARTY_LICENSES.txt`.
+4. Ask a native speaker to review the texts in the pull request.
+
+`tests/javascript/i18n.test.js` fails on keys a language lacks or has that English does not, on changed `{parameters}`, on keys used in the templates or code that `en.js` lacks, and on template texts that differ from `en.js`. `tests/python/test_languages.py` checks that the Python and JavaScript language lists match.
+
 ## 📖 Docs
 
 The docs site is versioned. `.github/workflows/deploy.yml` builds and deploys it on every push to `main`, on every `vX.Y.Z` tag push and on manual dispatch:

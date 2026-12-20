@@ -13,6 +13,7 @@ import {
     refresh_admin_tables,
 } from './admin_api.js';
 import { toggle_theme } from './admin_theme.js';
+import { t } from "../i18n/i18n.js";
 
 function setup_output_button_eventlisteners() {
     // add eventlisteners to all buttons
@@ -32,14 +33,14 @@ function setup_output_button_eventlisteners() {
     document.getElementById("themeDark").addEventListener("click", () => toggle_theme());
 }
 
-function confirm_action(message = "Are you sure?") {
+function confirm_action(message = t("confirm.proceed")) {
     return new Promise((resolve) => {
         const modalEl = document.getElementById("confirmModal");
         const modalBody = document.getElementById("confirmModalMessage");
         const cancelBtn = document.getElementById("confirmCancel");
         const okBtn = document.getElementById("confirmOk");
 
-        modalBody.innerHTML = message;
+        modalBody.innerHTML = message.replaceAll("\n", "<br>");
 
         const modal = new bootstrap.Modal(modalEl);
         const onCancel = () => {

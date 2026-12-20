@@ -1,3 +1,5 @@
+import { t } from "../i18n/i18n.js";
+
 // Build a metadata lookup for enhanced tooltips from filtered data arrays.
 // Returns { byLabel: {label -> meta}, byTime: {timestamp -> meta} }.
 // When aggregate=true, entries with the same run_start are summed (use for suites/keywords combined).
@@ -53,8 +55,8 @@ function lookup_tooltip_meta(meta, tooltipItems) {
     }
     // Try raw x value (line/scatter charts with time axis)
     if (item.raw && typeof item.raw === 'object' && item.raw.x != null) {
-        const t = item.raw.x instanceof Date ? item.raw.x.getTime() : new Date(item.raw.x).getTime();
-        const found = meta.byTime[t];
+        const time = item.raw.x instanceof Date ? item.raw.x.getTime() : new Date(item.raw.x).getTime();
+        const found = meta.byTime[time];
         if (found) return found;
     }
     // Fallback: tooltip label text
@@ -67,7 +69,12 @@ function format_status(meta) {
     if (meta.passed === 1 && meta.failed === 0 && meta.skipped === 0) return 'PASS';
     if (meta.failed === 1 && meta.passed === 0 && meta.skipped === 0) return 'FAIL';
     if (meta.skipped === 1 && meta.passed === 0 && meta.failed === 0) return 'SKIP';
-    return `Passed: ${meta.passed}, Failed: ${meta.failed}, Skipped: ${meta.skipped}`;
+    return format_status_counts(meta).join(", ");
 }
 
-export { build_tooltip_meta, lookup_tooltip_meta, format_status };
+// ["Passed: X", "Failed: Y", "Skipped: Z"]
+function format_status_counts({ passed, failed, skipped }) {
+    return [`${t("status.passed")}: ${passed}`, `${t("status.failed")}: ${failed}`, `${t("status.skipped")}: ${skipped}`];
+}
+
+export { build_tooltip_meta, lookup_tooltip_meta, format_status, format_status_counts };

@@ -1,5 +1,5 @@
 Total Statistics
-showing 4 projects
+Showing 4 projects
 WebshopUI
 Run Stats
 Passed: 0

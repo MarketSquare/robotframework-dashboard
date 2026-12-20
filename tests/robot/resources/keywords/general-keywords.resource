@@ -72,6 +72,21 @@ Output Arguments
     ...    -o ${CURDIR}/../outputs/output-20260910-060011.xml:prod:project_2:version_1.2
     RETURN    ${files}
 
+Generate Shared Dashboard Variant
+    [Documentation]    Generates robotdashboard_shared_<name>.html from the shared database with extra
+    ...    CLI arguments, without parsing the outputs again, and lets Open Dashboard open it.
+    ...    Run after Generate Shared Dashboard.
+    [Arguments]    ${name}    ${arguments}
+    VAR    ${DASHBOARD_INDEX}    shared_${name}    scope=test
+    Acquire Lock    name=shared_dashboard
+    ${exists}    Run Keyword And Return Status    Should Exist    path=robotdashboard_${DASHBOARD_INDEX}.html
+    IF    not ${exists}
+        ${output}    Run
+        ...    command=robotdashboard -d robotresults_shared.db -n robotdashboard_${DASHBOARD_INDEX}.html -j ${CURDIR}/../test_config.json ${arguments}
+        Log    ${output}
+    END
+    Release Lock    name=shared_dashboard
+
 Generate Dashboard With Merged Output
     [Documentation]    Generates a dashboard with one regular run and one run merged from two outputs
     ...    with `rebot --merge`, the way `robot --rerunfailed` results are combined (see docs/reruns.md).

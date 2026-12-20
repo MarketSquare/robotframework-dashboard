@@ -19,7 +19,7 @@ The result is a single `<script>` block and a single `<style>` block inlined int
 |---|---|
 | Dashboard JS modules | `robotframework_dashboard/js/` |
 | Dashboard CSS | `robotframework_dashboard/css/` |
-| Admin page JS/CSS | `robotframework_dashboard/js/admin_page/` |
+| Admin page JS/CSS | `robotframework_dashboard/js/admin_page/` (the admin JS bundle also includes `js/i18n/`) |
 | Third-party local copies | `robotframework_dashboard/dependencies/` |
 | HTML templates | `robotframework_dashboard/templates/` |
 
@@ -87,6 +87,7 @@ Current third-party libraries:
 | Chart.js | All charts |
 | chartjs-plugin-datalabels | Data label annotations on charts |
 | chartjs-adapter-date-fns | Date/time axis formatting |
+| date-fns locales (fr, de, nl) | Month/day names on time axes per language (`dateFnsLocale` in `js/i18n/<code>.js`) |
 | @sgratzl/chartjs-chart-boxplot | Box plot chart type |
 | chartjs-chart-matrix | Matrix/heatmap chart type |
 | GridStack | Drag-and-drop dashboard layout |

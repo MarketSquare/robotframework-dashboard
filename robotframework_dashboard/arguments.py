@@ -8,6 +8,7 @@ from os.path import join, exists
 from typing import NamedTuple
 from .version import __version__
 from .processors import DEFAULT_MESSAGE_LENGTH
+from .languages import LANGUAGES, DEFAULT_LANGUAGE, resolve_language, unavailable_language_message
 
 _VALID_LOG_TYPES = {"run", "suite", "test", "keyword", "all"}
 
@@ -506,6 +507,19 @@ class ArgumentParser:
             default=None,
         )
         dashboard_group.add_argument(
+            "--language",
+            metavar="LANG",
+            help=(
+                f"Default language of the dashboard and the admin page (default: {DEFAULT_LANGUAGE}).\n"
+                f"  • Available: {', '.join(LANGUAGES)}\n"
+                "  • Every user can pick another language in the settings\n"
+                "  • A region code uses its base language ('fr-BE' -> 'fr')\n"
+                "Examples:\n"
+                "  • '--language fr'\n"
+            ),
+            default=None,
+        )
+        dashboard_group.add_argument(
             "--offlinedependencies",
             metavar="BOOL",
             help="`boolean` [default: False] Embed JS/CSS locally instead of loading from CDN.\n",
@@ -756,6 +770,17 @@ class ArgumentParser:
                 print(f"  ERROR: --messagelength must be a whole number of at least 0, got {arguments.message_length}")
                 exit(1)
 
+        # handles the language argument, before any output is processed
+        language = DEFAULT_LANGUAGE
+        if arguments.language is not None:
+            language = resolve_language(arguments.language)
+            if language is None:
+                lines = unavailable_language_message(arguments.language)
+                print(f"  ERROR: {lines[0]}")
+                for line in lines[1:]:
+                    print(f"  {line}")
+                exit(1)
+
         # handles the timezone argument
         timezone = arguments.timezone
         if timezone is not None and not fullmatch(r"[+-]\d{2}:\d{2}", timezone):
@@ -829,5 +854,6 @@ class ArgumentParser:
             "log_url": arguments.logurl,
             "log_removed": log_removed,
             "message_length": message_length,
+            "language": language,
         }
         return dotdict(provided_args)

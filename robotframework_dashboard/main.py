@@ -42,6 +42,7 @@ def main():
         arguments.custom_filters,
         arguments.log_removed,
         arguments.message_length,
+        arguments.language,
     )
     # If arguments.start_server is provided override some required args
     if arguments.start_server:

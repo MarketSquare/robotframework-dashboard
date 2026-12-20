@@ -4,6 +4,13 @@ import { runs } from '../variables/data.js';
 import { parse_metadata_items } from '../common.js';
 import { collect_custom_filter_dimensions } from './pipeline.js';
 import { set_filter_dropdown_visible, setup_filter_active_indicator, setup_filter_checkbox_handler_listeners, setup_filter_checkbox_subfilter } from './controls.js';
+import { t } from "../i18n/i18n.js";
+
+// the "All" and "None" options of a checkbox list, their values stay English because profiles store them
+function fixed_option_text(value) {
+    if (value === "All") return t("common.all");
+    return value === "None" ? t("common.none") : value;
+}
 
 // function to setup run amount filter maximum
 function setup_run_amount_filter() {
@@ -79,7 +86,7 @@ function setup_metadata_filter() {
             .map(label => `<option value="${escape_html(label)}">${escape_html(label)}</option>`)
             .join("");
         const metadataSelect = document.getElementById("metadata");
-        metadataSelect.innerHTML = `<option value="All">All</option>` + optionsHtml;
+        metadataSelect.innerHTML = `<option value="All">${t("common.all")}</option>` + optionsHtml;
     } else {
         metadataFilter.hidden = true;
     }
@@ -93,7 +100,7 @@ function setup_runs_in_select_filter_buttons() {
         .map(runName => `<option value="${escape_html(runName)}">${escape_html(runName)}</option>`)
         .join("");
     const runsSelect = document.getElementById("runs");
-    runsSelect.innerHTML = `<option value="All">All</option>` + optionsHtml;
+    runsSelect.innerHTML = `<option value="All">${t("common.all")}</option>` + optionsHtml;
 }
 
 // function to update the available runtags to select in the filters
@@ -108,7 +115,7 @@ function setup_runtags_in_select_filter_buttons() {
     });
     const andOrTags = `
         <li class="list-group-item d-flex small align-items-center">
-            <label class="form-check-label me-2" for="tagMode">Tag Mode:</label>
+            <label class="form-check-label me-2" for="tagMode">${t("filters.tagMode")}</label>
             <select class="form-select form-select-sm" id="tagMode" style="width: auto;">
                 <option value="AND">AND</option>
                 <option value="OR">OR</option>
@@ -116,13 +123,13 @@ function setup_runtags_in_select_filter_buttons() {
             </select>
         </li>
     `;
-    const listItemTemplate = (value) => `
+    const listItemTemplate = (value, text = value) => `
         <li class="list-group-item list-group-item-action d-flex small">
             <input class="form-check-input me-1" type="checkbox" value="${escape_html(value)}" id="runTagCheckBox${escape_html(value)}">
-            <label class="form-check-label ms-2" for="runTagCheckBox${escape_html(value)}">${escape_html(value)}</label>
+            <label class="form-check-label ms-2" for="runTagCheckBox${escape_html(value)}">${escape_html(text)}</label>
         </li>
     `;
-    const listItems = [listItemTemplate("All")].concat(
+    const listItems = [listItemTemplate("All", t("common.all"))].concat(
         Array.from(tags).sort().map(tag => listItemTemplate(tag))
     ).join("");
     const tagsSelect = document.getElementById("runTag");
@@ -156,7 +163,7 @@ function setup_project_versions_in_select_filter_buttons() {
     const listItemTemplate = (prefix, value) => `
         <li class="list-group-item list-group-item-action d-flex small">
             <input class="form-check-input me-1" type="checkbox" value="${escape_html(value)}" id="${escape_html(prefix)}${escape_html(value)}">
-            <label class="form-check-label ms-2" for="${escape_html(prefix)}${escape_html(value)}">${escape_html(value)}</label>
+            <label class="form-check-label ms-2" for="${escape_html(prefix)}${escape_html(value)}">${escape_html(fixed_option_text(value))}</label>
         </li>
     `;
     const projectVersionListHtml = projectVersionOptions
@@ -190,7 +197,7 @@ function setup_custom_filters_in_select_filter_buttons() {
 
         const modeHtml = `
             <li class="list-group-item d-flex small align-items-center">
-                <label class="form-check-label me-2" for="${escape_html(modeId)}">Mode:</label>
+                <label class="form-check-label me-2" for="${escape_html(modeId)}">${t("filters.mode")}</label>
                 <select class="form-select form-select-sm" id="${escape_html(modeId)}" style="width: auto;">
                     <option value="OR">OR</option>
                     <option value="AND">AND</option>
@@ -202,7 +209,7 @@ function setup_custom_filters_in_select_filter_buttons() {
         const itemsHtml = modeHtml + ["All", "None", ...values].map(v => `
             <li class="list-group-item list-group-item-action d-flex small">
                 <input class="form-check-input me-1" type="checkbox" value="${escape_html(v)}" id="${escape_html(listId)}_${escape_html(v)}">
-                <label class="form-check-label ms-2" for="${escape_html(listId)}_${escape_html(v)}">${escape_html(v)}</label>
+                <label class="form-check-label ms-2" for="${escape_html(listId)}_${escape_html(v)}">${escape_html(fixed_option_text(v))}</label>
             </li>
         `).join('');
 
@@ -218,12 +225,12 @@ function setup_custom_filters_in_select_filter_buttons() {
                     <div style="width: 200px;">
                         <div class="selectBox" id="${escape_html(selectId)}">
                             <select class="form-select form-select-sm">
-                                <option>Select Values</option>
+                                <option>${t("filters.selectValues")}</option>
                             </select>
                             <div class="overSelect"></div>
                         </div>
                         <div id="${escape_html(checkBoxesId)}" class="filterCheckBoxes mt-2" style="max-height: 50vh; overflow-y: auto;">
-                            <input id="${escape_html(filterInputId)}" class="form-control form-control-sm" type="text" placeholder="Filter...">
+                            <input id="${escape_html(filterInputId)}" class="form-control form-control-sm" type="text" placeholder="${t("filters.filter")}">
                             <ul class="list-group" id="${escape_html(listId)}">
                                 ${itemsHtml}
                             </ul>

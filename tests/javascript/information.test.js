@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
-vi.mock('@js/variables/information.js', () => ({ informationMap: {} }));
+vi.mock('@js/variables/information.js', () => ({ get_information_texts: () => ({}) }));
 vi.mock('@js/variables/svg.js', () => ({ getActiveDecorationName: () => null }));
 
 const listeners = [];

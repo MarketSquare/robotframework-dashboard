@@ -1,6 +1,7 @@
 import { escape_html } from "../escape.js";
 import { pencilSVG } from "../variables/svg.js";
 import { notesStore, get_note_category } from "./store.js";
+import { t } from "../i18n/i18n.js";
 
 // note text comes from the user or an import, so it is escaped first; only http(s) links become anchors.
 // A link ends before an escaped <, > or " so "<https://host>" does not take the bracket along.
@@ -25,7 +26,7 @@ function note_search_text(note) {
 }
 
 function note_edit_button_html(runStart, fullName, hasNote) {
-    const label = hasNote ? "Edit note" : "Add note";
+    const label = t(hasNote ? "notes.editNote" : "notes.addNote");
     return `<button type="button" class="btn btn-sm note-edit-button" title="${label}" aria-label="${label}"
                 data-note-run-start="${escape_html(runStart)}"
                 data-note-full-name="${escape_html(fullName)}">${pencilSVG("currentColor")}</button>`;

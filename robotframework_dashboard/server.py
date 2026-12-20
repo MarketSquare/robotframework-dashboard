@@ -5,6 +5,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from uvicorn import run
 
 from html import escape
+from json import dumps
 from os.path import join, abspath, dirname
 from pathlib import Path
 from typing import Optional
@@ -87,6 +88,7 @@ class ApiServer:
             dependency_processor.get_dependencies_block(self.offline),
         )
         admin_html = admin_html.replace('"placeholder_version"', __version__)
+        admin_html = admin_html.replace('"placeholder_language"', dumps(self.robotdashboard.language))
         return admin_html
 
     def _authenticate(self, credentials: Optional[HTTPBasicCredentials]):

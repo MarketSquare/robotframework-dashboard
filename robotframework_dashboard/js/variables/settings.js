@@ -13,6 +13,8 @@ import {
 
 // settings var
 var settings = {
+    // "" follows the language the dashboard was generated with (--language)
+    language: "",
     switch: {
         runTags: false,
         runName: true,

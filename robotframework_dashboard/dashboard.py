@@ -8,6 +8,7 @@ from base64 import b64encode
 
 from .dependencies import DependencyProcessor
 from .version import __version__
+from .languages import DEFAULT_LANGUAGE
 
 
 class DashboardGenerator:
@@ -29,6 +30,7 @@ class DashboardGenerator:
         offline: bool,
         force_json_config: bool,
         no_autoupdate: bool,
+        language: str = DEFAULT_LANGUAGE,
     ):
         """
         Function that generates the dashboard by replacing all relevant placeholders.
@@ -87,6 +89,9 @@ class DashboardGenerator:
             )
             dashboard_data = dashboard_data.replace(
                 '"placeholder_use_logs"', str(use_logs).lower()
+            )
+            dashboard_data = dashboard_data.replace(
+                '"placeholder_language"', self._js_string(language)
             )
             if dashboard_title == "":
                 dashboard_title = f"Robot Framework Dashboard - {generation_datetime.strftime('%Y-%m-%d %H:%M:%S')}"

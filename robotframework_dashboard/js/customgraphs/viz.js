@@ -12,7 +12,8 @@ import {
     skippedBackgroundColor,
     skippedBackgroundBorderColor,
 } from "../variables/chartconfig.js";
-import { get_custom_graph_field } from "./fields.js";
+import { get_custom_graph_field, get_custom_graph_label } from "./fields.js";
+import { t, t_count, format_decimal } from "../i18n/i18n.js";
 
 const CUSTOM_GRAPH_PALETTE = [
     "54, 162, 235", "255, 99, 132", "75, 192, 192", "255, 159, 64", "153, 102, 255",
@@ -33,14 +34,14 @@ function get_custom_graph_color(index, status = null) {
 function format_custom_graph_value(value, valueType) {
     if (value === null || value === undefined) return "";
     if (valueType === "duration") return format_duration(value);
-    if (valueType === "percent") return `${value}%`;
-    return String(value);
+    if (valueType === "percent") return `${format_decimal(value)}%`;
+    return format_decimal(value);
 }
 
-// "Duration" is the axis title get_graph_config keys its duration tick/tooltip formatting on
+// the duration title is the axis title get_graph_config keys its duration tick/tooltip formatting on
 function get_custom_graph_value_title(result) {
-    if (result.meta.valueType === "duration") return "Duration";
-    if (result.meta.valueType === "percent") return "Percentage";
+    if (result.meta.valueType === "duration") return t("chart.duration");
+    if (result.meta.valueType === "percent") return t("chart.percentage");
     return result.meta.metricLabel;
 }
 
@@ -48,7 +49,8 @@ function get_custom_graph_axis_title(spec) {
     if (!spec.x) return "";
     const field = get_custom_graph_field(spec.source, spec.x.field);
     if (!field) return "";
-    return spec.x.key ? `${field.label}: ${spec.x.key}` : field.label;
+    const label = get_custom_graph_label(field);
+    return spec.x.key ? `${label}: ${spec.x.key}` : label;
 }
 
 function build_custom_graph_line_config(spec, result, xTitle, valueTitle) {
@@ -61,7 +63,7 @@ function build_custom_graph_line_config(spec, result, xTitle, valueTitle) {
             ...lineConfig,
             spanGaps: true,
         }));
-        return get_graph_config("line", { datasets }, "", "Date", valueTitle, false);
+        return get_graph_config("line", { datasets }, "", t("chart.date"), valueTitle, false);
     }
     const graphData = {
         labels: result.xLabels,
@@ -184,7 +186,7 @@ function build_custom_graph_heatmap_config(spec, result, xTitle) {
                     labels: columns,
                     offset: true,
                     grid: { display: false },
-                    title: { display: settings.show.axisTitles, text: result.xKind === "run" ? "Run" : xTitle },
+                    title: { display: settings.show.axisTitles, text: result.xKind === "run" ? t("common.run") : xTitle },
                     ticks: {
                         minRotation: 45,
                         maxRotation: 45,
@@ -199,14 +201,14 @@ function build_custom_graph_heatmap_config(spec, result, xTitle) {
                     reverse: true,
                     offset: true,
                     grid: { display: false },
-                    title: { display: settings.show.axisTitles, text: seriesField ? seriesField.label : "" },
+                    title: { display: settings.show.axisTitles, text: seriesField ? get_custom_graph_label(seriesField) : "" },
                     ticks: { callback(value) { return (rowLabels.get(this.getLabelForValue(value)) ?? "").slice(0, 40); } },
                 },
             },
             plugins: {
                 legend: { display: false },
                 subtitle: result.meta.hiddenSeries > 0
-                    ? { display: true, text: `${result.meta.hiddenSeries} more rows not shown` }
+                    ? { display: true, text: t_count("customGraph.hiddenRows", result.meta.hiddenSeries) }
                     : { display: false },
                 datalabels: {
                     display: (context) => showValues && context.raw?.v !== null && context.raw?.v !== 0,
@@ -217,7 +219,7 @@ function build_custom_graph_heatmap_config(spec, result, xTitle) {
                 tooltip: {
                     callbacks: {
                         title: (items) => `${rowLabels.get(items[0].raw.y)} · ${columnLabels.get(items[0].raw.x)}`,
-                        label: (item) => `${result.meta.metricLabel}: ${format_custom_graph_value(item.raw.v, result.meta.valueType) || "no data"}`,
+                        label: (item) => `${result.meta.metricLabel}: ${format_custom_graph_value(item.raw.v, result.meta.valueType) || t("chart.noData")}`,
                     },
                 },
             },
@@ -246,7 +248,7 @@ function build_custom_graph_chart_config(spec, result) {
     // clicking opens the log of a run, which only means something when the x axis is a run
     if (result.xKind !== "run" || spec.viz.type === "donut") delete config.options.onClick;
     if (result.meta.hiddenSeries > 0) {
-        config.options.plugins.subtitle = { display: true, text: `${result.meta.hiddenSeries} more series not shown` };
+        config.options.plugins.subtitle = { display: true, text: t_count("customGraph.hiddenSeries", result.meta.hiddenSeries) };
     }
     return config;
 }

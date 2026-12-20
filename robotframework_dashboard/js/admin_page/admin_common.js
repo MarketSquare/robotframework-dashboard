@@ -1,9 +1,11 @@
+import { t } from "../i18n/i18n.js";
+
 // function to add an alert to the admin page
 function add_alert(message, category, timeout = 10000) {
     const alertHTML = `<div class="row alert alert-${category} alert-dismissible" role="alert">
                 <div class="col">${message}</div>
                 <div class="col-auto">
-                    <span onclick="close_alert()" type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span onclick="close_alert()" type="button" class="close" data-dismiss="alert" aria-label="${t("common.close")}">
                         <span aria-hidden="true">&times;</span>
                     </span>
                 </div>

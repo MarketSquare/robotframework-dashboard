@@ -17,6 +17,7 @@ import {
     get_keyword_stats_data,
 } from './graph_data/stats.js';
 import { STAT_WIDGET_DEFS, STAT_WIDGET_COLORS, STAT_WIDGET_BG_COLORS, TIME_PROPS } from './variables/statwidgetdefs.js';
+import { t, format_decimal } from "./i18n/i18n.js";
 
 // every widget reads one value from the stats of its scope, so a scope is computed once per filter
 // pass instead of once per widget: a pass assigns new filtered arrays, which ends the cached entry
@@ -47,12 +48,20 @@ function get_stat_value(statKey) {
     const val = data[prop];
     if (val === undefined || val === null) return '—';
     if (TIME_PROPS.has(prop)) return format_duration(val);
-    return val;
+    return typeof val === 'string' ? format_decimal(val) : val;
+}
+
+function get_stat_label(def) {
+    return t(`stats.${def.key}`);
+}
+
+function get_stat_section_label(section) {
+    return t(`common.${section.toLowerCase()}`);
 }
 
 function build_widget_html(widget, editMode) {
     const deleteBtn = editMode
-        ? `<a class="delete-custom-stat-widget information" role="button" aria-label="Remove widget" data-title="Remove widget" data-widget-id="${escape_html(widget.id)}"></a>`
+        ? `<a class="delete-custom-stat-widget information" role="button" aria-label="${t("widgets.removeWidget")}" data-title="${t("widgets.removeWidget")}" data-widget-id="${escape_html(widget.id)}"></a>`
         : '';
     const moveBtns = editMode ? build_move_controls_html(deleteBtn) : '';
     return `<div class="stat-widget-inner">
@@ -128,11 +137,11 @@ function populate_stat_widget_select() {
     const sections = ['Run', 'Suite', 'Test', 'Keyword'];
     for (const section of sections) {
         const group = document.createElement('optgroup');
-        group.label = section;
+        group.label = get_stat_section_label(section);
         for (const def of STAT_WIDGET_DEFS.filter(d => d.section === section)) {
             const opt = document.createElement('option');
             opt.value           = def.key;
-            opt.textContent     = def.label;
+            opt.textContent     = get_stat_label(def);
             opt.dataset.section = section.toLowerCase();
             group.appendChild(opt);
         }
@@ -188,7 +197,7 @@ function populate_all_widgets_list(sectionKey) {
             currentGroup = def.section;
             const heading = document.createElement('div');
             heading.className = 'add-all-widgets-group-heading';
-            heading.textContent = currentGroup;
+            heading.textContent = get_stat_section_label(currentGroup);
             container.appendChild(heading);
         }
 
@@ -211,7 +220,7 @@ function populate_all_widgets_list(sectionKey) {
         titleInput.classList.add('form-control', 'form-control-sm', 'add-all-widgets-title');
         titleInput.id = `addAllWidgetsTitle-${def.key}`;
         titleInput.maxLength = 40;
-        titleInput.value = def.label;
+        titleInput.value = get_stat_label(def);
 
         row.appendChild(switchWrapper);
         row.appendChild(titleInput);
@@ -219,7 +228,7 @@ function populate_all_widgets_list(sectionKey) {
         if (existingKeys.has(def.key)) {
             const badge = document.createElement('span');
             badge.classList.add('badge', 'bg-secondary', 'add-all-widgets-badge');
-            badge.textContent = 'Added';
+            badge.textContent = t("widgets.added");
             row.appendChild(badge);
         }
 
@@ -242,7 +251,7 @@ function add_selected_stat_widgets(sectionKey, randomColors, color, bgColor) {
         if (!def) return;
 
         const titleInput = document.getElementById(`addAllWidgetsTitle-${statKey}`);
-        const title = titleInput?.value.trim() || def.label;
+        const title = titleInput?.value.trim() || get_stat_label(def);
         const widgetColor = randomColors
             ? STAT_WIDGET_COLORS[Math.floor(Math.random() * STAT_WIDGET_COLORS.length)].value
             : color;
@@ -338,7 +347,7 @@ function setup_add_stat_widget_modal() {
         const rawSection = modal.dataset.pendingSection || 'run';
         const section    = rawSection;
         const statKey    = statSelect?.value;
-        const title      = titleInput?.value.trim() || statSelect?.options[statSelect.selectedIndex]?.textContent || 'Stat';
+        const title      = titleInput?.value.trim() || statSelect?.options[statSelect.selectedIndex]?.textContent || t("widgets.stat");
         const colorBtn   = document.querySelector('#addStatWidgetColorPicker .stat-color-btn.active');
         const color      = colorBtn?.dataset.color || 'blue-text';
         const bgColorBtn = document.querySelector('#addStatWidgetBgColorPicker .stat-color-btn.active');

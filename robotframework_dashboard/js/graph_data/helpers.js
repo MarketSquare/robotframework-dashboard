@@ -2,6 +2,18 @@ import { settings, get_run_label } from "../variables/settings.js";
 import { barConfig } from "../variables/chartconfig.js";
 import { inFullscreen, filteredRuns } from "../variables/globals.js";
 import { parse_test_tags } from "../common.js";
+import { t } from "../i18n/i18n.js";
+
+// the folder selected in the suite folder donut, "All" when there is none; the element shows its translated text
+function get_suite_folder() {
+    return document.getElementById("suiteFolder").dataset.folder ?? "All";
+}
+
+function set_suite_folder(folder) {
+    const element = document.getElementById("suiteFolder");
+    element.dataset.folder = folder || "All";
+    element.innerText = folder && folder !== "All" ? folder : t("common.all");
+}
 
 // helper function to more easily use the logic of filtering suite graph data based on the selected filters
 // returns a function that returns true if a value should be excluded, false if it should be included
@@ -10,7 +22,7 @@ function get_suite_data_exclusion(dataType) {
     if (dataType !== "suite") return () => false;
     const suiteSelectSuites = document.getElementById("suiteSelectSuites").value;
     const suiteSelectSuitesOptions = new Set([...document.getElementById("suiteSelectSuites").options].map(o => o.value));
-    const suiteFolder = document.getElementById("suiteFolder").innerText;
+    const suiteFolder = get_suite_folder();
     const isFolderAll = suiteFolder === "All";
     const isSuiteAll = suiteSelectSuites === "All Suites Separate" || suiteSelectSuites === "All Suites Combined";
     const usingSuitePaths = settings.switch.suitePathsSuiteSection;
@@ -241,7 +253,7 @@ function has_shortened_message(meta) {
 // function to format the attempt history for a tooltip
 function format_attempt_lines(attempts, maxMessageLength = TOOLTIP_ATTEMPT_MESSAGE_LENGTH) {
     if (!attempts || attempts.length === 0) return [];
-    const lines = [`Attempts: ${attempts.map(attempt => attempt.status).join(" → ")}`];
+    const lines = [`${t("chart.attempts")}: ${attempts.map(attempt => attempt.status).join(" → ")}`];
     attempts.forEach((attempt, index) => {
         let line = `  ${index + 1}. ${attempt.status}`;
         if (attempt.message) {
@@ -254,6 +266,8 @@ function format_attempt_lines(attempts, maxMessageLength = TOOLTIP_ATTEMPT_MESSA
 }
 
 export {
+    get_suite_folder,
+    set_suite_folder,
     get_suite_data_exclusion,
     get_keyword_select_key,
     get_test_section_predicate,

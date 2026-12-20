@@ -6,6 +6,7 @@ import { collect_custom_filter_dimensions } from './pipeline.js';
 import { setup_suite_path_navigator } from './suite_path.js';
 import { schedule_filter_option_availability_refresh } from './availability.js';
 import { update_filter_active_indicator } from './controls.js';
+import { t } from "../i18n/i18n.js";
 
 // Track the currently active profile name (null if none applied)
 let activeProfileName = null;
@@ -204,7 +205,7 @@ function update_profile_select_display() {
         updateBtn.style.display = "";
     } else {
         // No profile active
-        selectInner.options[0].textContent = "Apply Filter Profile";
+        selectInner.options[0].textContent = t("filters.applyFilterProfile");
         dot.style.display = "none";
         updateBtn.style.display = "none";
     }
@@ -334,14 +335,14 @@ function populate_filter_profile_select() {
     list.innerHTML = '';
     const names = Object.keys(profiles).sort();
     if (names.length === 0) {
-        list.innerHTML = '<li class="list-group-item small text-muted">No profiles saved</li>';
+        list.innerHTML = `<li class="list-group-item small text-muted">${t("filters.noProfiles")}</li>`;
         return;
     }
     for (const name of names) {
         const li = document.createElement("li");
         li.className = "list-group-item list-group-item-action d-flex align-items-center small";
         li.innerHTML = `<span class="filter-profile-apply flex-grow-1" data-profile="${escape_html(name)}" id="profile${escape_html(name)}" style="cursor: pointer;">${escape_html(name)}</span>`
-            + `<span class="filter-profile-delete ms-2" data-profile="${escape_html(name)}" id="profileCheck${escape_html(name)}" title="Delete profile" style="cursor: pointer;">&times;</span>`;
+            + `<span class="filter-profile-delete ms-2" data-profile="${escape_html(name)}" id="profileCheck${escape_html(name)}" title="${t("filters.deleteProfile")}" style="cursor: pointer;">&times;</span>`;
         list.appendChild(li);
     }
 }

@@ -1,4 +1,5 @@
 import { setup_local_storage } from "./localstorage.js";
+import { setup_language } from "./language.js";
 import { setup_database_stats } from "./database.js";
 import { setup_dashboard_section_layout_buttons } from "./layout.js";
 import { setup_sections_filters } from "./eventlisteners/section_filters.js";
@@ -17,6 +18,7 @@ import { setup_test_messages_modal } from "./eventlisteners/test_messages_modal.
 async function main() {
     await load_data();
     setup_local_storage();
+    setup_language();
     setup_notes();
     setup_database_stats();
     setup_dashboard_section_layout_buttons();

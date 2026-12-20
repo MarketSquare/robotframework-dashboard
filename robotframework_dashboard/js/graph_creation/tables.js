@@ -4,6 +4,7 @@ import { settings } from "../variables/settings.js";
 import { notesStore, get_raw_run_start, get_test_note } from "../notes/store.js";
 import { note_search_text, note_cell_html } from "../notes/format.js";
 import { escape_html } from "../escape.js";
+import { datatables_language, translate_columns } from "../i18n/i18n.js";
 
 // the note column renders its edit button from the source row, DataTables numbers the rows in the
 // order they were added (also after clear), so meta.row is the index into this array
@@ -108,10 +109,11 @@ function create_data_table(tableId, columns, getDataFn) {
     if (window[tableId]) window[tableId].destroy();
     window[tableId] = new DataTable(`#${tableId}`, {
         layout: { topStart: "info", bottomStart: null },
-        columns,
+        columns: translate_columns(columns),
         data: getDataFn(),
         scrollX: true,
         autoWidth: false,
+        language: datatables_language(),
     });
 }
 function create_run_table() { create_data_table("runTable", runColumns, _get_run_table_data); }

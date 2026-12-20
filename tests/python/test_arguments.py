@@ -134,6 +134,7 @@ def _make_namespace(**kwargs):
         "custom_filters": None,
         "logremoved": None,
         "message_length": None,
+        "language": None,
     }
     defaults.update(kwargs)
     return argparse.Namespace(**defaults)
@@ -751,3 +752,22 @@ def test_process_arguments_environment_credentials_unused_without_server(monkeyp
     monkeypatch.setenv("ROBOTDASHBOARD_SERVER_PASSWORD", "env_pass")
     result = ArgumentParser()._process_arguments(_make_namespace())
     assert (result.server_user, result.server_pass) == ("", "")
+
+
+def test_process_arguments_language_defaults_to_english():
+    result = ArgumentParser()._process_arguments(_make_namespace())
+    assert result.language == "en"
+
+
+def test_process_arguments_language_region_falls_back_to_base_language():
+    result = ArgumentParser()._process_arguments(_make_namespace(language="fr-BE"))
+    assert result.language == "fr"
+
+
+def test_process_arguments_unavailable_language_exits_with_request_link(capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        ArgumentParser()._process_arguments(_make_namespace(language="it"))
+    assert exit_info.value.code == 1
+    out = capsys.readouterr().out
+    assert "  ERROR: language 'it' is not available yet. Available languages: en, fr, de, nl." in out
+    assert "  Request it at https://github.com/MarketSquare/robotframework-dashboard/issues/new?title=%5BTranslation%5D%20Add%20Italian%20(it)" in out

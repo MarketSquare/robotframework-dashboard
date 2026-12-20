@@ -2,6 +2,7 @@ import { runs, suites, tests, server, use_logs } from './variables/data.js';
 import { add_alert, format_date_to_string, transform_file_path, combine_paths } from './common.js';
 import { settings, get_run_label } from './variables/settings.js';
 import { filteredRuns } from './variables/globals.js';
+import { t } from "./i18n/i18n.js";
 
 // function to open the log files through the graphs
 function open_log_file(event, chartElement, callbackData = undefined, directRunStart = undefined, directTestName = undefined) {
@@ -39,7 +40,7 @@ function open_log_file(event, chartElement, callbackData = undefined, directRunS
     if (!output) { output = runs.find(run => get_run_label(run) === runStart) }
     var path = output ? output.path : ""
     if (path == "") {
-        add_alert("Log file error: this output has no path in the database, so its log file cannot be found.", "warning");
+        add_alert(t("alerts.noLogPath"), "warning");
         return
     }
     path = update_log_path_with_id(path, graphId, chartElement, event, directTestName)
@@ -99,7 +100,7 @@ function open_log_from_label(chart, click) {
     if (run) {
         const path = transform_file_path(run.path)
         if (path == "") {
-            add_alert("Log file error: this output has no path in the database, so its log file cannot be found.", "warning");
+            add_alert(t("alerts.noLogPath"), "warning");
             return
         }
         open_log_from_path(path)
@@ -114,7 +115,7 @@ function open_test_log(runStart, testId) {
     if (!run) { run = runs.find(run => run.run_start.slice(0, 19) === runStart.slice(0, 19)) }
     const path = run?.path ? transform_file_path(run.path) : ""
     if (path == "") {
-        add_alert("Log file error: this output has no path in the database, so its log file cannot be found.", "warning");
+        add_alert(t("alerts.noLogPath"), "warning");
         return
     }
     open_log_from_path(testId ? `${path}#${testId}` : path)

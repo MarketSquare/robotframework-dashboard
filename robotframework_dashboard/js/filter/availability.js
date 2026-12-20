@@ -3,6 +3,7 @@ import { apply_custom_filter_dimension, apply_date_filter, apply_metadata_filter
 import { get_metadata_options } from './modal_options.js';
 import { apply_suite_path_run_filter } from './suite_path.js';
 import { capture_current_filters } from './profiles.js';
+import { t } from "../i18n/i18n.js";
 
 // Filter option availability: every filter option shows how many runs it would still match
 // given the other filters, and options that cannot match anything are greyed out. Without this
@@ -170,7 +171,8 @@ function apply_availability_to_select(selectElement, counts) {
     if (!selectElement) { return; }
     for (const option of selectElement.options) {
         const count = counts?.get(option.value) ?? 0;
-        option.textContent = (counts && settings.show.filterCounts) ? `${option.value} (${count})` : option.value;
+        const text = option.value === "All" ? t("common.all") : option.value;
+        option.textContent = (counts && settings.show.filterCounts) ? `${text} (${count})` : text;
         option.classList.toggle("filter-option-unavailable", Boolean(counts) && settings.show.filterAvailability && count === 0);
     }
 }

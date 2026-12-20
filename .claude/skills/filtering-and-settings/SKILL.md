@@ -22,6 +22,7 @@ The `settings` object is the single source of truth for all dashboard configurat
 
 | Key | Type | Contents |
 |---|---|---|
+| `language` | String | `""` follows `--language`; otherwise a code from `js/i18n/`. Applied by `js/language.js` on load (`?language=` overrides it); a change reloads the page when the settings close |
 | `switch` | Object | Feature toggles (booleans/strings): run tags, total stats, latest runs, percentage filters, suite paths visibility, graph-level toggles (ignoreSkips, onlyLastRun*, onlyFailedFolders, testOnlyChanges, compareOnlyChanges, heatmapStatus, heatmapHour, testStatusFilter, compareStatusFilter) — all persisted to localStorage |
 | `show` | Object | Display settings: date labels, legends, aliases, milliseconds, axis titles, animation, duration, rounding, timezone conversion |
 | `theme_colors` | Object | `light`, `dark`, and `custom: {light, dark}` sub-objects with color values |

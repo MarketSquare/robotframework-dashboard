@@ -4,6 +4,8 @@ import { add_alert, get_run_projects, get_tz_suffix, parse_custom_filters, parse
 import { filteredExceptions, filteredKeywords, filteredRuns, filteredSuites, filteredTests, selectedRunSetting, selectedTagSetting } from '../variables/globals.js';
 import { setup_keywords_in_select, setup_runs_in_compare_selects, setup_suites_in_suite_select, setup_suites_in_test_select, setup_tests_in_select, setup_testtags_in_select } from './section_selects.js';
 import { filter_runs_by_suite_path, filter_suite_path_data } from './suite_path.js';
+import { t } from "../i18n/i18n.js";
+import { set_suite_folder } from "../graph_data/helpers.js";
 
 // Sort an array of run objects by wall-clock run_start (timezone offset stripped),
 // ensuring correct chronological order when timestamps span mixed timezone offsets.
@@ -101,22 +103,22 @@ function setup_filtered_data_and_filters() {
     filteredRuns = sort_wall_clock(filteredRuns);
     // set titles with amount of filtered items
     const runAmount = filteredRuns.length
-    const message = `<h6>showing ${runAmount} of ${filteredAmount} runs</h6>`
+    const message = `<h6>${t("sectionTitles.showingRuns", { shown: runAmount, total: filteredAmount })}</h6>`
     document.getElementById("unifiedTitle").innerHTML
         = `${(unified_dashboard_title && !unified_dashboard_title.includes("Robot Framework Dashboard -"))
             ? unified_dashboard_title
-            : "Dashboard Statistics"} (${runAmount}) ${message}`;
-    document.getElementById("runTitle").innerHTML = `Run Statistics (${runAmount}) ${message}`;
-    document.getElementById("suiteTitle").innerHTML = `Suite Statistics (${filteredSuites.length}) ${message}`;
-    document.getElementById("testTitle").innerHTML = `Test Statistics (${filteredTests.length}) ${message}`;
-    document.getElementById("keywordTitle").innerHTML = `Keyword Statistics (${filteredKeywords.length}) ${message}`;
-    document.getElementById("compareTitle").innerHTML = `Compare Statistics ${message}`;
-    document.getElementById("tablesTitle").innerHTML = `Table Statistics (${runAmount}) ${message}`;
+            : t("sectionTitles.dashboard")} (${runAmount}) ${message}`;
+    document.getElementById("runTitle").innerHTML = `${t("sectionTitles.run")} (${runAmount}) ${message}`;
+    document.getElementById("suiteTitle").innerHTML = `${t("sectionTitles.suite")} (${filteredSuites.length}) ${message}`;
+    document.getElementById("testTitle").innerHTML = `${t("sectionTitles.test")} (${filteredTests.length}) ${message}`;
+    document.getElementById("keywordTitle").innerHTML = `${t("sectionTitles.keyword")} (${filteredKeywords.length}) ${message}`;
+    document.getElementById("compareTitle").innerHTML = `${t("sectionTitles.compare")} ${message}`;
+    document.getElementById("tablesTitle").innerHTML = `${t("sectionTitles.tables")} (${runAmount}) ${message}`;
     // update filters based on data
     setup_runs_in_compare_selects();
     // the graphs reset the suite folder to All when they are updated (update_suite_folder_donut_graph),
     // so the suite select is built for All as well instead of for the folder that is about to go
-    document.getElementById("suiteFolder").innerText = "All";
+    set_suite_folder("All");
     setup_suites_in_suite_select();
     setup_suites_in_test_select();
     setup_testtags_in_select();
@@ -379,7 +381,7 @@ function filter_dates(runs) {
     }
     const dateRange = build_date_range(fromDate, fromTime, toDate, toTime);
     if (!dateRange) { // build_date_range only rejects a complete range when from is later than to
-        add_alert("Filter error: the selected from date + time is later than the selected to date + time, so the date filter is not applied.", "warning");
+        add_alert(t("alerts.dateRange"), "warning");
         return runs;
     }
     return apply_date_filter(runs, dateRange.from, dateRange.to);

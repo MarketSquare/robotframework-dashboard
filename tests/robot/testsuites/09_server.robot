@@ -18,7 +18,19 @@ Server Hosts The Dashboard And The Admin Page
     Should Contain    ${response}[body]    <title>Robot Framework Dashboard</title>
     ${response}    Server Request    GET    /admin
     Should Be Equal As Integers    ${response}[status]    200
-    Should Contain    ${response}[body]    <title>Admin Page</title>
+    Should Contain    ${response}[body]    >Admin Page</title>
+
+Admin Page Follows The Server Language And The Language Picked In The Dashboard
+    [Setup]    Start Dashboard Server    extra_args=--language fr
+    Go To    url=${SERVER_URL}/admin
+    Get Title    ==    Page d'administration
+    Get Attribute    selector=html    attribute=lang    assertion_operator===    assertion_expected=fr
+    Open Served Dashboard
+    Browser.Get Text    id=menuOverview    ==    Vue d'ensemble
+    Pick Language    nl
+    Go To    url=${SERVER_URL}/admin
+    Get Title    ==    Beheerpagina
+    Browser.Get Text    id=openDashboard    ==    Dashboard
 
 Server Adds Outputs And Regenerates The Dashboard
     Server Should Have 0 Outputs

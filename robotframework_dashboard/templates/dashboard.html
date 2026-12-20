@@ -2,6 +2,7 @@
 <html data-bs-theme="dark" class="dark-mode w-100 html-scroll">
 
 <head>
+    <meta charset="utf-8">
     <title>"placeholder_dashboard_title"</title>
     <!-- JS/CSS Dependencies -->
     <!-- placeholder_dependencies -->
@@ -21,8 +22,8 @@
     <div id="sidenavBackdrop" class="sidenav-backdrop" hidden></div>
     <div id="sidenav" class="sidenav" hidden>
         <div class="sidenav-header">
-            <span class="sidenav-title">Menu</span>
-            <button class="sidenav-close" id="sidenavClose" aria-label="Close sidebar">&times;</button>
+            <span class="sidenav-title" data-i18n="menu.title">Menu</span>
+            <button class="sidenav-close" id="sidenavClose" aria-label="Close sidebar" data-i18n-aria-label="nav.closeSidebar">&times;</button>
         </div>
         <div class="sidenav-body" id="sidenavBody"></div>
     </div>
@@ -32,21 +33,21 @@
             <a class="nav-link information" id="rflogo" href="https://robotframework.org/" target="_blank"></a>
             <a class="nav-item nav-link fw-bold" id="menuCustomTitle" hidden></a>
             <a class="nav-link information px-1" id="navHamburger" role="button" hidden></a>
-            <a class="nav-item nav-link" id="menuOverview">Overview</a>
+            <a class="nav-item nav-link" id="menuOverview" data-i18n="menu.overview">Overview</a>
             <div class="nav-track" id="overviewNavTrack" hidden></div>
-            <a class="nav-item nav-link active" id="menuDashboard">Dashboard</a>
+            <a class="nav-item nav-link active" id="menuDashboard" data-i18n="menu.dashboard">Dashboard</a>
             <div class="nav-track" id="dashboardNavTrack" hidden>
-                <a class="nav-item nav-link nav-track-item" id="runStatisticsSectionNav">Runs</a>
-                <a class="nav-item nav-link nav-track-item" id="suiteStatisticsSectionNav">Suites</a>
-                <a class="nav-item nav-link nav-track-item" id="testStatisticsSectionNav">Tests</a>
-                <a class="nav-item nav-link nav-track-item" id="keywordStatisticsSectionNav">Keywords</a>
+                <a class="nav-item nav-link nav-track-item" id="runStatisticsSectionNav" data-i18n="menu.runs">Runs</a>
+                <a class="nav-item nav-link nav-track-item" id="suiteStatisticsSectionNav" data-i18n="menu.suites">Suites</a>
+                <a class="nav-item nav-link nav-track-item" id="testStatisticsSectionNav" data-i18n="menu.tests">Tests</a>
+                <a class="nav-item nav-link nav-track-item" id="keywordStatisticsSectionNav" data-i18n="menu.keywords">Keywords</a>
             </div>
-            <a class="nav-item nav-link" id="menuCompare">Compare</a>
-            <a class="nav-item nav-link" id="menuTables">Tables</a>
+            <a class="nav-item nav-link" id="menuCompare" data-i18n="menu.compare">Compare</a>
+            <a class="nav-item nav-link" id="menuTables" data-i18n="menu.tables">Tables</a>
             <div class="nav-track" id="tablesNavTrack" hidden></div>
-            <a class="nav-item nav-link" id="openDashboard" href="/admin" hidden>Admin</a>
+            <a class="nav-item nav-link" id="openDashboard" href="/admin" hidden data-i18n="menu.admin">Admin</a>
             <button class="btn btn-primary btn-sm ms-3 my-auto" id="refreshDashboard" hidden>
-                &#x21bb;&nbsp; Refresh Dashboard&nbsp;
+                &#x21bb;&nbsp; <span data-i18n="nav.refreshDashboard">Refresh Dashboard</span>&nbsp;
                 <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"
                     id="refreshDashboardSpinner" hidden></span>
             </button>
@@ -107,9 +108,9 @@
     </nav>
     <div class="alert alert-warning mb-0 rounded-0 py-2 notes-storage-warning" id="notesStorageWarning" role="alert" hidden>
         <span id="notesStorageWarningText"></span>
-        <button type="button" class="btn btn-link alert-link p-0 ms-2 align-baseline" id="notesStorageWarningOpen">Open
+        <button type="button" class="btn btn-link alert-link p-0 ms-2 align-baseline" id="notesStorageWarningOpen" data-i18n="nav.openNotes">Open
             Notes</button>
-        <button type="button" class="btn-close" id="notesStorageWarningClose" aria-label="Close"></button>
+        <button type="button" class="btn-close" id="notesStorageWarningClose" aria-label="Close" data-i18n-aria-label="common.close"></button>
     </div>
 
     <div class="container-fluid">
@@ -144,7 +145,7 @@
                         <div class="d-flex flex-wrap align-items-start col align-items-center">
                             <div class="col-auto">
                                 <button class="btn btn-outline-light btn-sm mt-2" id="showSectionFiltersUnified"
-                                    data-bs-toggle="modal" data-bs-target="#sectionFiltersModal">Section
+                                    data-bs-toggle="modal" data-bs-target="#sectionFiltersModal" data-i18n="sectionFilters.sectionFilters">Section
                                     Filters</button>
                             </div>
                             <div class="col-auto">
@@ -205,26 +206,26 @@
                         <div class="col d-flex align-items-center" id="suiteSectionFiltersContainer">
                             <div class="section-filters" id="suiteSectionFilters">
                                 <div class="filter-group">
-                                    <label class="form-label mb-0 information info-label" id="suiteSectionFolderFilter">Folder <span class="info-icon-small ms-1"></span></label>
-                                    <p class="form-label mb-0" id="suiteFolder">All</p>
+                                    <label class="form-label mb-0 information info-label" id="suiteSectionFolderFilter" data-i18n="sectionFilters.folder">Folder <span class="info-icon-small ms-1"></span></label>
+                                    <p class="form-label mb-0" id="suiteFolder" data-i18n="common.all">All</p>
                                 </div>
                                 <div class="filter-group">
-                                    <button class="btn btn-outline-light btn-sm" id="resetSuiteFolder">Reset
+                                    <button class="btn btn-outline-light btn-sm" id="resetSuiteFolder" data-i18n="sectionFilters.resetFolder">Reset
                                         Folder</button>
                                 </div>
                                 <div class="filter-group">
-                                    <label class="form-label mb-0 information info-label" for="suiteSelectSuites" id="suiteSectionSuiteFilter">Suite <span class="info-icon-small ms-1"></span></label>
+                                    <label class="form-label mb-0 information info-label" for="suiteSelectSuites" id="suiteSectionSuiteFilter" data-i18n="sectionFilters.suite">Suite <span class="info-icon-small ms-1"></span></label>
                                     <select class="form-select form-select-sm" id="suiteSelectSuites"></select>
                                 </div>
                                 <div class="filter-group">
-                                    <label class="form-check-label mb-0 information info-label" for="switchSuitePathsSuiteSection" id="suiteSectionPathsFilter">Use Suite Paths <span class="info-icon-small ms-1"></span></label>
+                                    <label class="form-check-label mb-0 information info-label" for="switchSuitePathsSuiteSection" id="suiteSectionPathsFilter" data-i18n="sectionFilters.useSuitePaths">Use Suite Paths <span class="info-icon-small ms-1"></span></label>
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" role="switch"
                                             id="switchSuitePathsSuiteSection" />
                                     </div>
                                 </div>
                                 <div class="filter-group">
-                                    <label class="form-check-label mb-0 information info-label" for="switchSectionFiltersApplySuite" id="suiteSectionFiltersApplyFilter">Filters affect top graphs <span class="info-icon-small ms-1"></span></label>
+                                    <label class="form-check-label mb-0 information info-label" for="switchSectionFiltersApplySuite" id="suiteSectionFiltersApplyFilter" data-i18n="sectionFilters.filtersAffectTopGraphs">Filters affect top graphs <span class="info-icon-small ms-1"></span></label>
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" role="switch"
                                             id="switchSectionFiltersApplySuite" />
@@ -260,37 +261,37 @@
                         <div class="col d-flex align-items-center" id="testSectionFiltersContainer">
                             <div class="section-filters" id="testSectionFilters">
                                 <div class="filter-group">
-                                    <label class="form-label mb-0 information info-label" for="suiteSelectTests" id="testSectionSuiteFilter">Suite <span class="info-icon-small ms-1"></span></label>
+                                    <label class="form-label mb-0 information info-label" for="suiteSelectTests" id="testSectionSuiteFilter" data-i18n="sectionFilters.suite">Suite <span class="info-icon-small ms-1"></span></label>
                                     <select class="form-select form-select-sm" id="suiteSelectTests"></select>
                                 </div>
                                 <div class="filter-group">
-                                    <label class="form-check-label mb-0 information info-label" for="switchSuitePathsTestSection" id="testSectionPathsFilter">Use Suite Paths <span class="info-icon-small ms-1"></span></label>
+                                    <label class="form-check-label mb-0 information info-label" for="switchSuitePathsTestSection" id="testSectionPathsFilter" data-i18n="sectionFilters.useSuitePaths">Use Suite Paths <span class="info-icon-small ms-1"></span></label>
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" role="switch"
                                             id="switchSuitePathsTestSection" />
                                     </div>
                                 </div>
                                 <div class="filter-group">
-                                    <label class="form-label mb-0 information info-label" for="testSelect" id="testSectionTestFilter">Test <span class="info-icon-small ms-1"></span></label>
+                                    <label class="form-label mb-0 information info-label" for="testSelect" id="testSectionTestFilter" data-i18n="sectionFilters.test">Test <span class="info-icon-small ms-1"></span></label>
                                     <select class="form-select form-select-sm" id="testSelect"></select>
                                 </div>
                                 <div class="filter-group flex-nowrap">
-                                    <label class="form-label mb-0 text-nowrap information info-label" for="testTagsSelect" id="testSectionTagFilter">Test Tags <span class="info-icon-small ms-1"></span></label>
+                                    <label class="form-label mb-0 text-nowrap information info-label" for="testTagsSelect" id="testSectionTagFilter" data-i18n="sectionFilters.testTags">Test Tags <span class="info-icon-small ms-1"></span></label>
                                     <select class="form-select form-select-sm w-auto" id="testTagsSelect"></select>
                                 </div>
                                 <div class="filter-group">
-                                    <label class="form-check-label mb-0 information info-label" for="switchSectionFiltersApplyTest" id="testSectionFiltersApplyFilter">Filters affect top graphs <span class="info-icon-small ms-1"></span></label>
+                                    <label class="form-check-label mb-0 information info-label" for="switchSectionFiltersApplyTest" id="testSectionFiltersApplyFilter" data-i18n="sectionFilters.filtersAffectTopGraphs">Filters affect top graphs <span class="info-icon-small ms-1"></span></label>
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" role="switch"
                                             id="switchSectionFiltersApplyTest" />
                                     </div>
                                 </div>
                                 <div class="filter-group flex-nowrap">
-                                    <label class="form-label mb-0 text-nowrap information info-label" for="testRerunView" id="testSectionRerunFilter">Reruns <span class="info-icon-small ms-1"></span></label>
+                                    <label class="form-label mb-0 text-nowrap information info-label" for="testRerunView" id="testSectionRerunFilter" data-i18n="sectionFilters.reruns">Reruns <span class="info-icon-small ms-1"></span></label>
                                     <select class="form-select form-select-sm w-auto" id="testRerunView">
-                                        <option value="reruns">Mark Reruns</option>
-                                        <option value="final">Final Result</option>
-                                        <option value="first">First Attempt</option>
+                                        <option value="reruns" data-i18n="sectionFilters.markReruns">Mark Reruns</option>
+                                        <option value="final" data-i18n="sectionFilters.finalResult">Final Result</option>
+                                        <option value="first" data-i18n="sectionFilters.firstAttempt">First Attempt</option>
                                     </select>
                                 </div>
                             </div>
@@ -323,18 +324,18 @@
                         <div class="col d-flex align-items-center" id="keywordSectionFiltersContainer">
                             <div class="section-filters" id="keywordSectionFilters">
                                 <div class="filter-group">
-                                    <label class="form-label mb-0 information info-label" for="keywordSelect" id="keywordSectionKeywordFilter">Keyword <span class="info-icon-small ms-1"></span></label>
+                                    <label class="form-label mb-0 information info-label" for="keywordSelect" id="keywordSectionKeywordFilter" data-i18n="sectionFilters.keyword">Keyword <span class="info-icon-small ms-1"></span></label>
                                     <select class="form-select form-select-sm" id="keywordSelect"></select>
                                 </div>
                                 <div class="filter-group">
-                                    <label class="form-check-label mb-0 information info-label" for="switchUseLibraryNames" id="keywordSectionLibNamesFilter">Use Library Names <span class="info-icon-small ms-1"></span></label>
+                                    <label class="form-check-label mb-0 information info-label" for="switchUseLibraryNames" id="keywordSectionLibNamesFilter" data-i18n="sectionFilters.useLibraryNames">Use Library Names <span class="info-icon-small ms-1"></span></label>
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" role="switch"
                                             id="switchUseLibraryNames" />
                                     </div>
                                 </div>
                                 <div class="filter-group">
-                                    <label class="form-check-label mb-0 information info-label" for="switchSectionFiltersApplyKeyword" id="keywordSectionFiltersApplyFilter">Filters affect top graphs <span class="info-icon-small ms-1"></span></label>
+                                    <label class="form-check-label mb-0 information info-label" for="switchSectionFiltersApplyKeyword" id="keywordSectionFiltersApplyFilter" data-i18n="sectionFilters.filtersAffectTopGraphs">Filters affect top graphs <span class="info-icon-small ms-1"></span></label>
                                     <div class="form-check form-switch">
                                         <input class="form-check-input" type="checkbox" role="switch"
                                             id="switchSectionFiltersApplyKeyword" />
@@ -374,7 +375,7 @@
                                 id="compareSectionFilters">
                                 <div class="col-auto">
                                     <div class="btn-group">
-                                        <label class="form-label ms-1 mt-2" for="compareRun1">Run 1</label>
+                                        <label class="form-label ms-1 mt-2" for="compareRun1" data-i18n="sectionFilters.run1">Run 1</label>
                                     </div>
                                     <div class="btn-group">
                                         <select class="form-select form-select-sm" id="compareRun1"></select>
@@ -382,7 +383,7 @@
                                 </div>
                                 <div class="col-auto">
                                     <div class="btn-group">
-                                        <label class="form-label ms-1 mt-2" for="compareRun2">Run 2</label>
+                                        <label class="form-label ms-1 mt-2" for="compareRun2" data-i18n="sectionFilters.run2">Run 2</label>
                                     </div>
                                     <div class="btn-group">
                                         <select class="form-select form-select-sm" id="compareRun2"></select>
@@ -390,7 +391,7 @@
                                 </div>
                                 <div class="col-auto">
                                     <div class="btn-group">
-                                        <label class="form-label ms-1 mt-2" for="compareRun3">Run 3</label>
+                                        <label class="form-label ms-1 mt-2" for="compareRun3" data-i18n="sectionFilters.run3">Run 3</label>
                                     </div>
                                     <div class="btn-group">
                                         <select class="form-select form-select-sm" id="compareRun3"></select>
@@ -398,14 +399,14 @@
                                 </div>
                                 <div class="col-auto me-2">
                                     <div class="btn-group">
-                                        <label class="form-label ms-1 mt-2" for="compareRun4">Run 4</label>
+                                        <label class="form-label ms-1 mt-2" for="compareRun4" data-i18n="sectionFilters.run4">Run 4</label>
                                     </div>
                                     <div class="btn-group">
                                         <select class="form-select form-select-sm" id="compareRun4"></select>
                                     </div>
                                 </div>
                                 <div class="col-auto d-flex me-2">
-                                    <label class="form-check-label mb-0 me-2" for="switchSuitePathsCompareSection">Use
+                                    <label class="form-check-label mb-0 me-2" for="switchSuitePathsCompareSection" data-i18n="sectionFilters.useSuitePaths">Use
                                         Suite
                                         Paths</label>
                                     <div class="form-check form-switch">
@@ -414,11 +415,11 @@
                                     </div>
                                 </div>
                                 <div class="col-auto d-flex me-2">
-                                    <label class="form-label mb-0 me-2 mt-1 text-nowrap information info-label" for="compareRerunView" id="compareSectionRerunFilter">Reruns <span class="info-icon-small ms-1"></span></label>
+                                    <label class="form-label mb-0 me-2 mt-1 text-nowrap information info-label" for="compareRerunView" id="compareSectionRerunFilter" data-i18n="sectionFilters.reruns">Reruns <span class="info-icon-small ms-1"></span></label>
                                     <select class="form-select form-select-sm w-auto" id="compareRerunView">
-                                        <option value="reruns">Mark Reruns</option>
-                                        <option value="final">Final Result</option>
-                                        <option value="first">First Attempt</option>
+                                        <option value="reruns" data-i18n="sectionFilters.markReruns">Mark Reruns</option>
+                                        <option value="final" data-i18n="sectionFilters.finalResult">Final Result</option>
+                                        <option value="first" data-i18n="sectionFilters.firstAttempt">First Attempt</option>
                                     </select>
                                 </div>
                             </div>
@@ -456,40 +457,40 @@
             <div class="modal-dialog modal-xl">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h1 class="modal-title" id="filtersModalLabel">Filters</h1>
+                        <h1 class="modal-title" id="filtersModalLabel" data-i18n="filters.filters">Filters</h1>
                         <div>
                             <button type="button" class="btn btn-outline-light btn-sm mt-auto ms-3"
-                                id="addFilterProfile">Add Profile</button>
+                                id="addFilterProfile" data-i18n="filters.addProfile">Add Profile</button>
                             <button type="button" class="btn btn-outline-light btn-sm mt-auto ms-3"
-                                id="cancelFilterProfile" style="display: none;">Stop Adding</button>
+                                id="cancelFilterProfile" style="display: none;" data-i18n="filters.stopAdding">Stop Adding</button>
                             <button type="button" class="btn btn-outline-light btn-sm mt-auto ms-3"
-                                id="mergeFilterProfiles">Merge Profiles</button>
+                                id="mergeFilterProfiles" data-i18n="filters.mergeProfiles">Merge Profiles</button>
                             <button type="button" class="btn btn-outline-light btn-sm mt-auto ms-3"
-                                id="resetFilters">Reset Filters</button>
+                                id="resetFilters" data-i18n="filters.resetFilters">Reset Filters</button>
                             <button type="button" class="btn btn-outline-light btn-sm mt-auto ms-3"
-                                data-bs-dismiss="modal" id="closeFilters">Close</button>
+                                data-bs-dismiss="modal" id="closeFilters" data-i18n="common.close">Close</button>
                         </div>
                     </div>
                     <div class="filter-profile-bar d-flex align-items-center justify-content-between px-3 py-2">
                         <div class="d-flex align-items-center">
-                            <span class="d-flex align-items-center information info-label me-3" id="filterProfileInformation">
+                            <span class="d-flex align-items-center information info-label me-3" id="filterProfileInformation" data-i18n="filters.filterProfiles">
                                 Filter Profiles <span class="info-icon-small ms-1"></span>
                             </span>
                         </div>
                         <div id="filterProfileEditorInline" class="d-flex align-items-center"
                             style="display: none !important;">
                             <input class="form-control form-control-sm me-2" type="text" id="filterProfileName"
-                                placeholder="Profile Name..." style="width: 180px;" />
+                                placeholder="Profile Name..." style="width: 180px;" data-i18n-placeholder="filters.profileName"/>
                             <button type="button" class="btn btn-outline-light btn-sm text-nowrap"
-                                id="saveFilterProfile">Save Profile</button>
+                                id="saveFilterProfile" data-i18n="filters.saveProfile">Save Profile</button>
                         </div>
                         <div class="d-flex align-items-center" style="margin-left: auto; margin-right: 17px; gap: 8px;">
                             <button type="button" class="btn btn-outline-light btn-sm text-nowrap"
-                                id="updateFilterProfile" style="display: none;">Update Profile</button>
+                                id="updateFilterProfile" style="display: none;" data-i18n="filters.updateProfile">Update Profile</button>
                             <div style="width: 200px; position: relative;">
                                 <div class="selectBox" id="selectFilterProfile">
                                     <select class="form-select form-select-sm">
-                                        <option>Apply Filter Profile</option>
+                                        <option data-i18n="filters.applyFilterProfile">Apply Filter Profile</option>
                                     </select>
                                     <div class="overSelect"></div>
                                 </div>
@@ -507,7 +508,7 @@
                             <div class="list-group-item d-flex justify-content-between align-items-center">
                                 <input class="form-check-input filter-profile-check me-2" type="checkbox"
                                     id="profileCheckRuns" checked style="display: none;" />
-                                <span class="d-flex align-items-center information info-label" id="filterRunsInformation">
+                                <span class="d-flex align-items-center information info-label" id="filterRunsInformation" data-i18n="filters.runs">
                                     Runs
                                     <span class="info-icon-small ms-1"></span>
                                     <span id="filterRunSelectedIndicator" class="version-selected-dot ms-2 mt-1"
@@ -521,7 +522,7 @@
                                 <div class="d-flex justify-content-between align-items-start">
                                     <input class="form-check-input filter-profile-check me-2 mt-2" type="checkbox"
                                         id="profileCheckRunTags" checked style="display: none;" />
-                                    <span class="d-flex align-items-center information info-label" id="filterRunTagsInformation">
+                                    <span class="d-flex align-items-center information info-label" id="filterRunTagsInformation" data-i18n="filters.runTags">
                                         Run Tags
                                         <span class="info-icon-small ms-1"></span>
                                         <span id="filterRunTagSelectedIndicator" class="version-selected-dot ms-2 mt-1"
@@ -530,14 +531,14 @@
                                     <div style="width: 200px;">
                                         <div class="selectBox" id="selectRunTags">
                                             <select class="form-select form-select-sm">
-                                                <option>Select Tags</option>
+                                                <option data-i18n="filters.selectTags">Select Tags</option>
                                             </select>
                                             <div class="overSelect"></div>
                                         </div>
                                         <div id="runTagCheckBoxes" class="filterCheckBoxes mt-2"
                                             style="max-height: 50vh; overflow-y: auto;">
                                             <input id="runTagCheckBoxesFilter" class="form-control form-control-sm"
-                                                type="text" placeholder="Filter...">
+                                                type="text" placeholder="Filter..." data-i18n-placeholder="filters.filter">
                                             <ul class="list-group" id="runTag"></ul>
                                         </div>
                                     </div>
@@ -547,7 +548,7 @@
                                 <div class="d-flex justify-content-between align-items-start">
                                     <input class="form-check-input filter-profile-check me-2 mt-2" type="checkbox"
                                         id="profileCheckVersions" checked style="display: none;" />
-                                    <span class="d-flex align-items-center information info-label" id="filterVersionsInformation">
+                                    <span class="d-flex align-items-center information info-label" id="filterVersionsInformation" data-i18n="filters.versions">
                                         Versions
                                         <span class="info-icon-small ms-1"></span>
                                         <span id="filterVersionSelectedIndicator" class="version-selected-dot ms-2 mt-1"
@@ -556,7 +557,7 @@
                                     <div style="width: 200px;">
                                         <div class="selectBox" id="selectProjectVersion">
                                             <select class="form-select form-select-sm">
-                                                <option>Select Versions</option>
+                                                <option data-i18n="filters.selectVersions">Select Versions</option>
                                             </select>
                                             <div class="overSelect"></div>
                                         </div>
@@ -565,11 +566,11 @@
                                             <div class="filter-search-wrapper">
                                                 <input id="projectVersionCheckBoxesFilter"
                                                     class="form-control form-control-sm" type="text"
-                                                    placeholder="Type to select...">
+                                                    placeholder="Type to select..." data-i18n-placeholder="filters.typeToSelect">
                                                 <button type="button" class="filter-search-clear"
                                                     id="projectVersionCheckBoxesFilterClear"
                                                     aria-label="Clear search" title="Clear search (keeps selection)"
-                                                    hidden>&times;</button>
+                                                    hidden data-i18n-aria-label="filters.clearSearch" data-i18n-title="filters.clearSearchKeepsSelection">&times;</button>
                                             </div>
                                             <ul class="list-group" id="projectVersionList">
                                             </ul>
@@ -580,14 +581,14 @@
                             <div class="list-group-item" id="dateHistogramFilter">
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <span class="d-flex align-items-center information info-label"
-                                        id="filterDateHistogramInformation">
+                                        id="filterDateHistogramInformation" data-i18n="filters.runsOverTime">
                                         Runs over Time
                                         <span class="info-icon-small ms-1"></span>
                                     </span>
                                     <div class="d-flex align-items-center">
                                         <span class="date-histogram-bucket me-2" id="dateHistogramBucket"></span>
                                         <button type="button" class="btn btn-outline-light btn-sm text-nowrap"
-                                            id="dateHistogramReset">Reset Range</button>
+                                            id="dateHistogramReset" data-i18n="filters.resetRange">Reset Range</button>
                                     </div>
                                 </div>
                                 <div class="date-histogram-wrapper" id="dateHistogramWrapper">
@@ -602,7 +603,7 @@
                                     <div class="d-flex align-items-center date-range-field">
                                         <input class="form-check-input filter-profile-check me-2" type="checkbox"
                                             id="profileCheckFromDate" style="display: none;" />
-                                        <span class="date-range-label">From</span>
+                                        <span class="date-range-label" data-i18n="filters.from">From</span>
                                         <input class="form-control form-control-sm date-range-input" id="fromDate"
                                             type="date" />
                                         <span class="information info-label ms-1" id="filterFromDateInformation">
@@ -621,7 +622,7 @@
                                     <div class="d-flex align-items-center date-range-field">
                                         <input class="form-check-input filter-profile-check me-2" type="checkbox"
                                             id="profileCheckToDate" style="display: none;" />
-                                        <span class="date-range-label">To</span>
+                                        <span class="date-range-label" data-i18n="filters.to">To</span>
                                         <input class="form-control form-control-sm date-range-input" id="toDate"
                                             type="date" />
                                         <span class="information info-label ms-1" id="filterToDateInformation">
@@ -643,7 +644,7 @@
                                 id="metadataFilter" hidden>
                                 <input class="form-check-input filter-profile-check me-2" type="checkbox"
                                     id="profileCheckMetadata" checked style="display: none;" />
-                                <span class="d-flex align-items-center information info-label" id="filterMetadataInformation">
+                                <span class="d-flex align-items-center information info-label" id="filterMetadataInformation" data-i18n="filters.metadata">
                                     Metadata
                                     <span class="info-icon-small ms-1"></span>
                                 </span>
@@ -656,7 +657,7 @@
                             <div class="list-group-item d-flex justify-content-between align-items-center">
                                 <input class="form-check-input filter-profile-check me-2" type="checkbox"
                                     id="profileCheckAmount" checked style="display: none;" />
-                                <span class="d-flex align-items-center information info-label" id="filterAmountInformation">
+                                <span class="d-flex align-items-center information info-label" id="filterAmountInformation" data-i18n="filters.amountPerProject">
                                     Amount per project
                                     <span class="info-icon-small ms-1"></span>
                                 </span>
@@ -664,14 +665,14 @@
                                     <input class="form-control form-control-sm information" type="number" min="0"
                                         id="amount" value="10" style="width: 120px;">
                                     <button type="button" class="btn btn-outline-light btn-sm ms-2 text-nowrap"
-                                        id="allRuns">All Runs</button>
+                                        id="allRuns" data-i18n="filters.allRuns">All Runs</button>
                                 </div>
                             </div>
                             <div class="list-group-item" id="suitePathFilter">
                                 <div class="d-flex justify-content-between align-items-start">
                                     <input class="form-check-input filter-profile-check me-2 mt-2" type="checkbox"
                                         id="profileCheckSuitePaths" checked style="display: none;" />
-                                    <span class="d-flex align-items-center information info-label" id="filterSuitePathsInformation">
+                                    <span class="d-flex align-items-center information info-label" id="filterSuitePathsInformation" data-i18n="filters.suitePath">
                                         Suite Path
                                         <span class="info-icon-small ms-1"></span>
                                         <span id="filterSuitePathSelectedIndicator" class="version-selected-dot ms-2 mt-1"
@@ -697,10 +698,10 @@
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h1 class="modal-title" id="databaseModalLabel">Database Summary</h1>
+                        <h1 class="modal-title" id="databaseModalLabel" data-i18n="database.databaseSummary">Database Summary</h1>
                         <div>
                             <button type="button" class="btn btn-outline-light btn-sm mt-auto ms-5"
-                                data-bs-dismiss="modal" id="closeDatabaseSummary">Close</button>
+                                data-bs-dismiss="modal" id="closeDatabaseSummary" data-i18n="common.close">Close</button>
                         </div>
                     </div>
                     <div class="modal-body">
@@ -716,87 +717,94 @@
             <div class="modal-dialog modal-xl">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h1 class="modal-title" id="settingsModalLabel">Settings</h1>
+                        <h1 class="modal-title" id="settingsModalLabel" data-i18n="settings.title">Settings</h1>
                         <button type="button" class="btn btn-outline-light btn-sm mt-auto ms-5" data-bs-dismiss="modal"
-                            id="closeSettings">Close</button>
+                            id="closeSettings" data-i18n="common.close">Close</button>
                     </div>
                     <div class="modal-body">
                         <ul class="nav nav-tabs" id="settingsTab" role="tablist">
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link active" id="appearance-tab" data-bs-toggle="tab"
                                     data-bs-target="#appearance" type="button" role="tab" aria-controls="appearance"
-                                    aria-selected="true">Appearance</button>
+                                    aria-selected="true" data-i18n="settings.tab.appearance">Appearance</button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="labels-time-tab" data-bs-toggle="tab"
                                     data-bs-target="#labels-time" type="button" role="tab" aria-controls="labels-time"
-                                    aria-selected="false">Labels &amp; Time</button>
+                                    aria-selected="false" data-i18n="settings.tab.labelsTime">Labels &amp; Time</button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="defaults-tab" data-bs-toggle="tab"
                                     data-bs-target="#defaults" type="button" role="tab" aria-controls="defaults"
-                                    aria-selected="false">Defaults</button>
+                                    aria-selected="false" data-i18n="settings.tab.defaults">Defaults</button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="keywords-tab" data-bs-toggle="tab"
                                     data-bs-target="#keywords" type="button" role="tab" aria-controls="keywords"
-                                    aria-selected="false">Keywords</button>
+                                    aria-selected="false" data-i18n="settings.tab.keywords">Keywords</button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="overview-tab" data-bs-toggle="tab"
                                     data-bs-target="#overview-settings" type="button" role="tab"
-                                    aria-controls="overview-settings" aria-selected="false">Overview</button>
+                                    aria-controls="overview-settings" aria-selected="false" data-i18n="settings.tab.overview">Overview</button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="filters-settings-tab" data-bs-toggle="tab"
                                     data-bs-target="#filters-settings" type="button" role="tab"
-                                    aria-controls="filters-settings" aria-selected="false">Filters</button>
+                                    aria-controls="filters-settings" aria-selected="false" data-i18n="settings.tab.filters">Filters</button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="theme-tab" data-bs-toggle="tab" data-bs-target="#theme"
-                                    type="button" role="tab" aria-controls="theme" aria-selected="false">Theme</button>
+                                    type="button" role="tab" aria-controls="theme" aria-selected="false" data-i18n="settings.tab.theme">Theme</button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="json-tab" data-bs-toggle="tab" data-bs-target="#json"
-                                    type="button" role="tab" aria-controls="json" aria-selected="false">JSON</button>
+                                    type="button" role="tab" aria-controls="json" aria-selected="false" data-i18n="settings.tab.json">JSON</button>
                             </li>
                         </ul>
 
                         <div class="tab-content pt-3" id="settingsTabContent">
                             <div class="tab-pane fade show active" id="appearance" role="tabpanel"
                                 aria-labelledby="appearance-tab">
-                                <p><i>Configure chart visual appearance.</i></p>
+                                <p><i data-i18n="settings.appearance.description">Configure chart visual appearance.</i></p>
                                 <div class="list-group">
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingLegends">Display Legends <span class="info-icon-small ms-1"></span></span>
+                                        <label for="languageSelect">
+                                            <span data-i18n="settings.language">Language</span>
+                                            <small class="d-block text-muted" data-i18n="settings.languageHint">Applied when the settings close, the page reloads.</small>
+                                        </label>
+                                        <select class="form-select form-select-sm" id="languageSelect" style="width: 200px;"></select>
+                                    </div>
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span class="information info-label" id="settingLegends" data-i18n="settings.displayLegends">Display Legends <span class="info-icon-small ms-1"></span></span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="toggleLegends">
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingAxisTitles">Display Axis Titles <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingAxisTitles" data-i18n="settings.displayAxisTitles">Display Axis Titles <span class="info-icon-small ms-1"></span></span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="toggleAxisTitles">
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingAnimations">Display Drawing Animations <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingAnimations" data-i18n="settings.displayDrawingAnimations">Display Drawing Animations <span class="info-icon-small ms-1"></span></span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="toggleAnimations">
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingAnimationDuration">Animation Duration (Milliseconds) <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingAnimationDuration" data-i18n="settings.animationDurationMilliseconds">Animation Duration (Milliseconds) <span class="info-icon-small ms-1"></span></span>
                                         <div class="d-flex align-items-center">
                                             <input class="form-control form-control-sm" type="number"
                                                 id="toggleAnimationDuration" style="width: 80px;">
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingBarRounding">Bar Graph Edge Rounding (Pixels) <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingBarRounding" data-i18n="settings.barGraphEdgeRoundingPixels">Bar Graph Edge Rounding (Pixels) <span class="info-icon-small ms-1"></span></span>
                                         <div class="d-flex align-items-center">
                                             <select class="form-select form-select-sm" id="toggleBarRounding"
                                                 style="width: 80px;">
@@ -812,39 +820,39 @@
                             </div>
                             <div class="tab-pane fade" id="labels-time" role="tabpanel"
                                 aria-labelledby="labels-time-tab">
-                                <p><i>Configure run labels and timestamp display.</i></p>
+                                <p><i data-i18n="settings.labelsTime.description">Configure run labels and timestamp display.</i></p>
                                 <div class="list-group">
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span>Display Run Start/Alias Labels On Axes</span>
+                                        <span data-i18n="settings.displayRunLabels">Display Run Start/Alias Labels On Axes</span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="toggleLabels">
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span>Run Label Display</span>
+                                        <span data-i18n="settings.runLabelDisplay">Run Label Display</span>
                                         <select class="form-select form-select-sm" id="toggleAliases" style="width: 120px;">
-                                            <option value="run_start">Run Start</option>
-                                            <option value="alias">Alias</option>
-                                            <option value="run_name">Run Name</option>
+                                            <option value="run_start" data-i18n="settings.runStart">Run Start</option>
+                                            <option value="alias" data-i18n="settings.alias">Alias</option>
+                                            <option value="run_name" data-i18n="settings.runName">Run Name</option>
                                         </select>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span>Display Milliseconds Run Start Labels</span>
+                                        <span data-i18n="settings.displayMillisecondsRunStartLabels">Display Milliseconds Run Start Labels</span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="toggleMilliseconds">
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingTimezones">Display Timezone Offsets <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingTimezones" data-i18n="settings.displayTimezoneOffsets">Display Timezone Offsets <span class="info-icon-small ms-1"></span></span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="toggleTimezones">
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingConvertTimezone">Convert Timestamps to Local Timezone <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingConvertTimezone" data-i18n="settings.convertTimestampsToLocalTimezone">Convert Timestamps to Local Timezone <span class="info-icon-small ms-1"></span></span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="toggleTimezone">
@@ -854,52 +862,52 @@
                             </div>
                             <div class="tab-pane fade" id="defaults" role="tabpanel"
                                 aria-labelledby="defaults-tab">
-                                <p><i>Configure default dashboard behavior and initial selections.</i></p>
+                                <p><i data-i18n="settings.defaults.description">Configure default dashboard behavior and initial selections.</i></p>
                                 <div class="list-group">
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span>Unified Dashboard Sections</span>
+                                        <span data-i18n="settings.unifiedDashboardSections">Unified Dashboard Sections</span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="toggleUnified">
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingNotes">Test Notes <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingNotes" data-i18n="settings.testNotes">Test Notes <span class="info-icon-small ms-1"></span></span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="toggleNotes">
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingSuiteStatsDefault">Suite Statistics - Default suite selection <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingSuiteStatsDefault" data-i18n="settings.suiteStatisticsDefaultSuiteSelection">Suite Statistics - Default suite selection <span class="info-icon-small ms-1"></span></span>
                                         <div class="d-flex align-items-center">
                                             <select class="form-select form-select-sm"
                                                 id="toggleSuitesSelectionInSuiteStats" style="width: 200px;">
-                                                <option value="All Suites Separate">All Suites Separate</option>
-                                                <option value="All">First Suite</option>
-                                                <option value="First Suite">First Suite</option>
+                                                <option value="All Suites Separate" data-i18n="settings.allSuitesSeparate">All Suites Separate</option>
+                                                <option value="All" data-i18n="settings.firstSuite">First Suite</option>
+                                                <option value="First Suite" data-i18n="settings.firstSuite">First Suite</option>
                                             </select>
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingTestStatsDefault">Test Statistics - Default suite selection <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingTestStatsDefault" data-i18n="settings.testStatisticsDefaultSuiteSelection">Test Statistics - Default suite selection <span class="info-icon-small ms-1"></span></span>
                                         <div class="d-flex align-items-center">
                                             <select class="form-select form-select-sm"
                                                 id="toggleSuitesSelectionInTestStats" style="width: 200px;">
-                                                <option value="All Suites Separate">All Suites Separate</option>
-                                                <option value="First Suite">First Suite</option>
+                                                <option value="All Suites Separate" data-i18n="settings.allSuitesSeparate">All Suites Separate</option>
+                                                <option value="First Suite" data-i18n="settings.firstSuite">First Suite</option>
                                             </select>
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingFilterCounts">Display Run Counts in Filter Options <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingFilterCounts" data-i18n="settings.displayRunCountsInFilterOptions">Display Run Counts in Filter Options <span class="info-icon-small ms-1"></span></span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="toggleFilterCounts">
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingFilterAvailability">Grey Out Filter Options Without Runs <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingFilterAvailability" data-i18n="settings.greyOutFilterOptionsWithoutRuns">Grey Out Filter Options Without Runs <span class="info-icon-small ms-1"></span></span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="toggleFilterAvailability">
@@ -909,45 +917,45 @@
                             </div>
                             <div class="tab-pane fade" id="overview-settings" role="tabpanel"
                                 aria-labelledby="overview-tab">
-                                <p><i>Configure overview page display options.</i></p>
+                                <p><i data-i18n="settings.overview.description">Configure overview page display options.</i></p>
                                 <div class="list-group">
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingLatestRuns">Display bar with Latest Runs <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingLatestRuns" data-i18n="settings.displayBarWithLatestRuns">Display bar with Latest Runs <span class="info-icon-small ms-1"></span></span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="switchLatestRuns" />
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingTotalStats">Display bar with Total Stats <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingTotalStats" data-i18n="settings.displayBarWithTotalStats">Display bar with Total Stats <span class="info-icon-small ms-1"></span></span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="switchTotalStats" />
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingProjectsByName">Display bars with projects by Name <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingProjectsByName" data-i18n="settings.displayBarsWithProjectsByName">Display bars with projects by Name <span class="info-icon-small ms-1"></span></span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="switchRunName" />
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingProjectsByTag">Display bars with projects by Tag <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingProjectsByTag" data-i18n="settings.displayBarsWithProjectsByTag">Display bars with projects by Tag <span class="info-icon-small ms-1"></span></span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="switchRunTags" />
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingPrefixes">Display "project_" prefix in tags on the overview page <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingPrefixes" data-i18n="settings.displayProjectPrefix">Display "project_" prefix in tags on the overview page <span class="info-icon-small ms-1"></span></span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="togglePrefixes">
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingOverviewDurationPercentage">Duration comparison percentage <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingOverviewDurationPercentage" data-i18n="settings.durationComparisonPercentage">Duration comparison percentage <span class="info-icon-small ms-1"></span></span>
                                         <select class="form-select form-select-sm" id="overviewDurationPercentage" style="width: auto;">
                                             <option value="10">10%</option>
                                             <option value="20">20%</option>
@@ -962,7 +970,7 @@
                                         </select>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingSortFilters">Display Sort Filters <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingSortFilters" data-i18n="settings.displaySortFilters">Display Sort Filters <span class="info-icon-small ms-1"></span></span>
                                         <div class="form-check form-switch mb-0">
                                             <input class="form-check-input" type="checkbox" role="switch"
                                                 id="switchSortFilters" />
@@ -973,16 +981,16 @@
 
                             <div class="tab-pane fade" id="filters-settings" role="tabpanel"
                                 aria-labelledby="filters-settings-tab">
-                                <p><i>Hide custom filter attributes per page. A hidden attribute has no filter in the
+                                <p><i data-i18n="settings.filters.description">Hide custom filter attributes per page. A hidden attribute has no filter in the
                                         Filters dialog on that page and is not applied there, and it is left off the
                                         Overview run cards.</i></p>
                                 <div class="list-group">
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingHiddenCustomFiltersOverview">Hide Custom Filters on Overview <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingHiddenCustomFiltersOverview" data-i18n="settings.hideCustomFiltersOnOverview">Hide Custom Filters on Overview <span class="info-icon-small ms-1"></span></span>
                                         <div style="width: 200px;">
                                             <div class="selectBox" id="selectHiddenCustomFiltersOverview">
                                                 <select class="form-select form-select-sm">
-                                                    <option>Select Attributes</option>
+                                                    <option data-i18n="settings.selectAttributes">Select Attributes</option>
                                                 </select>
                                                 <div class="overSelect"></div>
                                             </div>
@@ -992,11 +1000,11 @@
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingHiddenCustomFiltersDashboard">Hide Custom Filters on Dashboard <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingHiddenCustomFiltersDashboard" data-i18n="settings.hideCustomFiltersOnDashboard">Hide Custom Filters on Dashboard <span class="info-icon-small ms-1"></span></span>
                                         <div style="width: 200px;">
                                             <div class="selectBox" id="selectHiddenCustomFiltersDashboard">
                                                 <select class="form-select form-select-sm">
-                                                    <option>Select Attributes</option>
+                                                    <option data-i18n="settings.selectAttributes">Select Attributes</option>
                                                 </select>
                                                 <div class="overSelect"></div>
                                             </div>
@@ -1006,11 +1014,11 @@
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingHiddenCustomFiltersCompare">Hide Custom Filters on Compare <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingHiddenCustomFiltersCompare" data-i18n="settings.hideCustomFiltersOnCompare">Hide Custom Filters on Compare <span class="info-icon-small ms-1"></span></span>
                                         <div style="width: 200px;">
                                             <div class="selectBox" id="selectHiddenCustomFiltersCompare">
                                                 <select class="form-select form-select-sm">
-                                                    <option>Select Attributes</option>
+                                                    <option data-i18n="settings.selectAttributes">Select Attributes</option>
                                                 </select>
                                                 <div class="overSelect"></div>
                                             </div>
@@ -1020,11 +1028,11 @@
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingHiddenCustomFiltersTables">Hide Custom Filters on Tables <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingHiddenCustomFiltersTables" data-i18n="settings.hideCustomFiltersOnTables">Hide Custom Filters on Tables <span class="info-icon-small ms-1"></span></span>
                                         <div style="width: 200px;">
                                             <div class="selectBox" id="selectHiddenCustomFiltersTables">
                                                 <select class="form-select form-select-sm">
-                                                    <option>Select Attributes</option>
+                                                    <option data-i18n="settings.selectAttributes">Select Attributes</option>
                                                 </select>
                                                 <div class="overSelect"></div>
                                             </div>
@@ -1037,91 +1045,91 @@
                             </div>
 
                             <div class="tab-pane fade" id="json" role="tabpanel" aria-labelledby="json-tab">
-                                <p><i>Press "Apply Settings JSON" or "Reset Settings JSON" to change your Settings JSON,
+                                <p><i data-i18n="settings.json.description">Press "Apply Settings JSON" or "Reset Settings JSON" to change your Settings JSON,
                                         "Close" will not apply changes!</i></p>
                                 <div class="row mb-3">
                                     <div class="col-auto">
-                                        <button class="btn btn-outline-light btn-sm mt-auto" id="copySettings">Copy
+                                        <button class="btn btn-outline-light btn-sm mt-auto" id="copySettings" data-i18n="settings.copySettingsJson">Copy
                                             Settings JSON</button>
                                     </div>
                                     <div class="col-auto">
-                                        <button class="btn btn-outline-light btn-sm mt-auto" id="resetSettings">Reset
+                                        <button class="btn btn-outline-light btn-sm mt-auto" id="resetSettings" data-i18n="settings.resetSettingsJson">Reset
                                             Settings JSON</button>
                                     </div>
                                     <div class="col-auto">
-                                        <button class="btn btn-outline-light btn-sm mt-auto" id="applySettings">Apply
+                                        <button class="btn btn-outline-light btn-sm mt-auto" id="applySettings" data-i18n="settings.applySettingsJson">Apply
                                             Settings JSON</button>
                                     </div>
                                 </div>
                                 <div class="row mb-2">
                                     <div class="col">
-                                        <label for="settingsTextArea" class="form-label">Current Settings JSON</label>
+                                        <label for="settingsTextArea" class="form-label" data-i18n="settings.currentSettingsJson">Current Settings JSON</label>
                                         <textarea id="settingsTextArea" class="form-control" rows="20"></textarea>
                                     </div>
                                 </div>
                             </div>
 
                             <div class="tab-pane fade" id="keywords" role="tabpanel" aria-labelledby="keywords-tab">
-                                <p><i>Enable or disable libraries used for the keyword graphs.</i></p>
+                                <p><i data-i18n="settings.keywords.description">Enable or disable libraries used for the keyword graphs.</i></p>
                                 <div id="keywordLibraryList" class="list-group"></div>
                             </div>
 
                             <div class="tab-pane fade" id="theme" role="tabpanel" aria-labelledby="theme-tab">
-                                <p><i>Customize the dashboard colors to your preference.</i></p>
+                                <p><i data-i18n="settings.theme.description">Customize the dashboard colors to your preference.</i></p>
                                 <div class="list-group">
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingBackgroundColor">Background Color <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingBackgroundColor" data-i18n="settings.backgroundColor">Background Color <span class="info-icon-small ms-1"></span></span>
                                         <div class="d-flex align-items-center gap-2">
                                             <input class="form-control form-control-sm" type="color"
                                                 id="themeBackgroundColor" style="width: 80px;">
                                             <button class="btn btn-outline-light btn-sm"
-                                                id="resetBackgroundColor">Reset</button>
+                                                id="resetBackgroundColor" data-i18n="common.reset">Reset</button>
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingCardColor">Card Color <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingCardColor" data-i18n="settings.cardColor">Card Color <span class="info-icon-small ms-1"></span></span>
                                         <div class="d-flex align-items-center gap-2">
                                             <input class="form-control form-control-sm" type="color" id="themeCardColor"
                                                 style="width: 80px;">
                                             <button class="btn btn-outline-light btn-sm"
-                                                id="resetCardColor">Reset</button>
+                                                id="resetCardColor" data-i18n="common.reset">Reset</button>
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingHighlightColor">Highlight Color <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingHighlightColor" data-i18n="settings.highlightColor">Highlight Color <span class="info-icon-small ms-1"></span></span>
                                         <div class="d-flex align-items-center gap-2">
                                             <input class="form-control form-control-sm" type="color"
                                                 id="themeHighlightColor" style="width: 80px;">
                                             <button class="btn btn-outline-light btn-sm"
-                                                id="resetHighlightColor">Reset</button>
+                                                id="resetHighlightColor" data-i18n="common.reset">Reset</button>
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingTextColor">Text Color <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingTextColor" data-i18n="settings.textColor">Text Color <span class="info-icon-small ms-1"></span></span>
                                         <div class="d-flex align-items-center gap-2">
                                             <input class="form-control form-control-sm" type="color" id="themeTextColor"
                                                 style="width: 80px;">
                                             <button class="btn btn-outline-light btn-sm"
-                                                id="resetTextColor">Reset</button>
+                                                id="resetTextColor" data-i18n="common.reset">Reset</button>
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingCustomTitle">Custom Title <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingCustomTitle" data-i18n="settings.customTitle">Custom Title <span class="info-icon-small ms-1"></span></span>
                                         <div class="d-flex align-items-center gap-2">
                                             <input class="form-control form-control-sm" type="text"
                                                 id="customBrandingTitle" placeholder="Enter title..."
-                                                style="max-width: 200px;">
+                                                style="max-width: 200px;" data-i18n-placeholder="settings.enterTitle">
                                             <button class="btn btn-outline-light btn-sm"
-                                                id="clearCustomTitle">Reset</button>
+                                                id="clearCustomTitle" data-i18n="common.reset">Reset</button>
                                         </div>
                                     </div>
                                     <div class="list-group-item d-flex justify-content-between align-items-center">
-                                        <span class="information info-label" id="settingCustomLogo">Custom Logo <small class="text-muted">(PNG)</small> <span class="info-icon-small ms-1"></span></span>
+                                        <span class="information info-label" id="settingCustomLogo" data-i18n="settings.customLogo">Custom Logo <small class="text-muted">(PNG)</small> <span class="info-icon-small ms-1"></span></span>
                                         <div class="d-flex align-items-center gap-2">
                                             <input class="form-control form-control-sm" type="file"
                                                 id="customLogoUpload" accept=".png,image/png" style="max-width: 200px;">
                                             <button class="btn btn-outline-light btn-sm"
-                                                id="removeCustomLogo">Reset</button>
+                                                id="removeCustomLogo" data-i18n="common.reset">Reset</button>
                                         </div>
                                     </div>
                                 </div>
@@ -1137,50 +1145,50 @@
             <div class="modal-dialog modal-xl">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h1 class="modal-title" id="notesModalLabel">Notes</h1>
+                        <h1 class="modal-title" id="notesModalLabel" data-i18n="notes.notes">Notes</h1>
                         <button type="button" class="btn btn-outline-light btn-sm mt-auto ms-5" data-bs-dismiss="modal"
-                            id="closeNotes">Close</button>
+                            id="closeNotes" data-i18n="common.close">Close</button>
                     </div>
                     <div class="modal-body">
                         <div class="alert alert-danger" id="notesLoadError" hidden>
                             <span id="notesLoadErrorMessage"></span>
-                            <button type="button" class="btn btn-sm btn-danger ms-2" id="resetNotesStorage">Reset
+                            <button type="button" class="btn btn-sm btn-danger ms-2" id="resetNotesStorage" data-i18n="notes.resetNotes">Reset
                                 Notes</button>
                         </div>
-                        <p><i>Notes and categories are stored in this browser only. Every dashboard opened from the same
+                        <p><i data-i18n="notes.storageHint">Notes and categories are stored in this browser only. Every dashboard opened from the same
                                 location shares them. Export them to keep a copy or to move them to another browser.</i></p>
                         <div class="mb-3">
                             <div class="d-flex justify-content-between small mb-1">
-                                <span>Browser storage</span>
+                                <span data-i18n="notes.browserStorage">Browser storage</span>
                                 <span id="notesStorageUsageText"></span>
                             </div>
                             <div class="progress notes-storage-progress">
                                 <div class="progress-bar" id="notesStorageUsageBar" role="progressbar"
-                                    aria-label="Browser storage used"></div>
+                                    aria-label="Browser storage used" data-i18n-aria-label="notes.browserStorageUsed"></div>
                             </div>
                         </div>
                         <ul class="nav nav-tabs" id="notesTab" role="tablist">
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link active" id="notes-list-tab" data-bs-toggle="tab"
                                     data-bs-target="#notes-list" type="button" role="tab" aria-controls="notes-list"
-                                    aria-selected="true">Notes <span class="badge text-bg-secondary"
+                                    aria-selected="true" data-i18n="notes.notes">Notes <span class="badge text-bg-secondary"
                                         id="notesListCount">0</span></button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="notes-unmatched-tab" data-bs-toggle="tab"
                                     data-bs-target="#notes-unmatched" type="button" role="tab"
-                                    aria-controls="notes-unmatched" aria-selected="false">Unmatched <span
+                                    aria-controls="notes-unmatched" aria-selected="false" data-i18n="notes.unmatched">Unmatched <span
                                         class="badge text-bg-secondary" id="notesUnmatchedCount">0</span></button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="notes-categories-tab" data-bs-toggle="tab"
                                     data-bs-target="#notes-categories" type="button" role="tab"
-                                    aria-controls="notes-categories" aria-selected="false">Categories</button>
+                                    aria-controls="notes-categories" aria-selected="false" data-i18n="notes.categories">Categories</button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="notes-transfer-tab" data-bs-toggle="tab"
                                     data-bs-target="#notes-transfer" type="button" role="tab"
-                                    aria-controls="notes-transfer" aria-selected="false">Import / Export</button>
+                                    aria-controls="notes-transfer" aria-selected="false" data-i18n="notes.importExport">Import / Export</button>
                             </li>
                         </ul>
                         <div class="tab-content pt-3" id="notesTabContent">
@@ -1189,67 +1197,67 @@
                                 <div class="d-flex justify-content-end align-items-center gap-2 mb-2">
                                     <div id="notesListBulkActions" hidden>
                                         <button type="button" class="btn btn-outline-light btn-sm"
-                                            id="deleteSelectedNotes">Delete Selected</button>
+                                            id="deleteSelectedNotes" data-i18n="notes.deleteSelected">Delete Selected</button>
                                         <button type="button" class="btn btn-outline-light btn-sm"
-                                            id="deleteAllNotes">Delete All Notes</button>
+                                            id="deleteAllNotes" data-i18n="notes.deleteAllNotes">Delete All Notes</button>
                                     </div>
                                     <button type="button" class="btn btn-outline-light btn-sm" id="notesListUpdateToggle"
-                                        aria-pressed="false">Update mode</button>
+                                        aria-pressed="false" data-i18n="notes.updateMode">Update mode</button>
                                 </div>
-                                <p><i>Notes on the tests of this dashboard, newest first.</i></p>
+                                <p><i data-i18n="notes.notesHint">Notes on the tests of this dashboard, newest first.</i></p>
                                 <div id="notesList"></div>
                             </div>
                             <div class="tab-pane fade" id="notes-unmatched" role="tabpanel"
                                 aria-labelledby="notes-unmatched-tab">
-                                <p><i>Notes whose run or test is not in this dashboard. They belong to a removed run or
+                                <p><i data-i18n="notes.unmatchedHint">Notes whose run or test is not in this dashboard. They belong to a removed run or
                                         to another dashboard opened from the same location, so they are never deleted
                                         automatically.</i></p>
                                 <div class="d-flex gap-2 mb-2">
                                     <button type="button" class="btn btn-outline-light btn-sm"
-                                        id="deleteSelectedUnmatchedNotes">Delete Selected</button>
+                                        id="deleteSelectedUnmatchedNotes" data-i18n="notes.deleteSelected">Delete Selected</button>
                                     <button type="button" class="btn btn-outline-light btn-sm"
-                                        id="deleteAllUnmatchedNotes">Delete All Unmatched</button>
+                                        id="deleteAllUnmatchedNotes" data-i18n="notes.deleteAllUnmatched">Delete All Unmatched</button>
                                 </div>
                                 <div id="notesUnmatchedList"></div>
                             </div>
                             <div class="tab-pane fade" id="notes-categories" role="tabpanel"
                                 aria-labelledby="notes-categories-tab">
-                                <p><i>Categories group notes, for example by cause of the failure. A note has at most one
+                                <p><i data-i18n="notes.categoriesHint">Categories group notes, for example by cause of the failure. A note has at most one
                                         category, and a bar with a note gets the category color as border.</i></p>
                                 <div class="note-category-grid note-category-new mb-3">
                                     <div>
-                                        <label for="newNoteCategoryName" class="form-label">New category</label>
+                                        <label for="newNoteCategoryName" class="form-label" data-i18n="notes.newCategory">New category</label>
                                         <input class="form-control form-control-sm" type="text" id="newNoteCategoryName"
-                                            maxlength="40" placeholder="e.g. Product bug">
+                                            maxlength="40" placeholder="E.g. Product bug" data-i18n-placeholder="notes.categoryExample">
                                     </div>
                                     <div>
-                                        <label for="newNoteCategoryColor" class="form-label">Color</label>
+                                        <label for="newNoteCategoryColor" class="form-label" data-i18n="notes.color">Color</label>
                                         <input class="form-control form-control-sm form-control-color" type="color"
                                             id="newNoteCategoryColor">
                                     </div>
                                     <button type="button" class="btn btn-outline-light btn-sm"
-                                        id="addNoteCategory">Add Category</button>
+                                        id="addNoteCategory" data-i18n="notes.addCategory">Add Category</button>
                                 </div>
                                 <div id="noteCategoriesList"></div>
                             </div>
                             <div class="tab-pane fade" id="notes-transfer" role="tabpanel"
                                 aria-labelledby="notes-transfer-tab">
-                                <h6>Export</h6>
-                                <p><i>All stored notes and categories, including the unmatched notes.</i></p>
+                                <h6 data-i18n="notes.export">Export</h6>
+                                <p><i data-i18n="notes.exportHint">All stored notes and categories, including the unmatched notes.</i></p>
                                 <div class="d-flex gap-2 mb-4">
-                                    <button type="button" class="btn btn-outline-light btn-sm" id="downloadNotes">Download
+                                    <button type="button" class="btn btn-outline-light btn-sm" id="downloadNotes" data-i18n="notes.downloadNotesJson">Download
                                         Notes JSON</button>
-                                    <button type="button" class="btn btn-outline-light btn-sm" id="copyNotes">Copy Notes
+                                    <button type="button" class="btn btn-outline-light btn-sm" id="copyNotes" data-i18n="notes.copyNotesJson">Copy Notes
                                         JSON</button>
                                 </div>
-                                <h6>Import</h6>
-                                <p><i>Adds the imported notes. When a note exists in both, the newer one is kept. An
+                                <h6 data-i18n="notes.import">Import</h6>
+                                <p><i data-i18n="notes.importHint">Adds the imported notes. When a note exists in both, the newer one is kept. An
                                         imported category with the name of an existing category is merged into it.</i></p>
                                 <input class="form-control form-control-sm mb-2" type="file" id="importNotesFile"
-                                    accept=".json,application/json" aria-label="Notes JSON file">
+                                    accept=".json,application/json" aria-label="Notes JSON file" data-i18n-aria-label="notes.notesJsonFile">
                                 <textarea class="form-control mb-2" id="importNotesText" rows="8"
-                                    placeholder="Choose a file or paste the notes JSON" aria-label="Notes JSON"></textarea>
-                                <button type="button" class="btn btn-outline-light btn-sm" id="importNotes">Import
+                                    placeholder="Choose a file or paste the notes JSON" aria-label="Notes JSON" data-i18n-placeholder="notes.importPlaceholder" data-i18n-aria-label="notes.notesJson"></textarea>
+                                <button type="button" class="btn btn-outline-light btn-sm" id="importNotes" data-i18n="notes.importNotes">Import
                                     Notes</button>
                             </div>
                         </div>
@@ -1263,17 +1271,17 @@
             <div class="modal-dialog modal-lg">
                 <div class="modal-content mt-5">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="noteEditorModalLabel">Note</h5>
+                        <h5 class="modal-title" id="noteEditorModalLabel" data-i18n="notes.note">Note</h5>
                         <div class="d-flex gap-2 ms-auto">
-                            <button type="button" class="btn btn-outline-light btn-sm" id="noteEditorDelete" hidden>
+                            <button type="button" class="btn btn-outline-light btn-sm" id="noteEditorDelete" hidden data-i18n="notes.deleteNote">
                                 Delete Note</button>
-                            <button type="button" class="btn btn-outline-light btn-sm" id="noteEditorSave">Save Note</button>
+                            <button type="button" class="btn btn-outline-light btn-sm" id="noteEditorSave" data-i18n="notes.saveNote">Save Note</button>
                         </div>
                     </div>
                     <div class="modal-body">
                         <dl class="note-editor-target" id="noteEditorTarget"></dl>
                         <div class="mb-3">
-                            <label for="noteEditorCategoryButton" class="form-label" id="noteEditorCategoryLabel">Category</label>
+                            <label for="noteEditorCategoryButton" class="form-label" id="noteEditorCategoryLabel" data-i18n="notes.category">Category</label>
                             <div class="d-flex gap-2">
                                 <div class="dropdown note-category-dropdown flex-grow-1">
                                     <input type="hidden" id="noteEditorCategory" value="">
@@ -1284,28 +1292,28 @@
                                         aria-labelledby="noteEditorCategoryButton"></ul>
                                 </div>
                                 <button type="button" class="btn btn-outline-light btn-sm text-nowrap"
-                                    id="noteEditorShowNewCategory">New Category</button>
+                                    id="noteEditorShowNewCategory" data-i18n="notes.newCategoryButton">New Category</button>
                             </div>
                             <div class="row g-2 align-items-center mt-1" id="noteEditorNewCategory" hidden>
                                 <div class="col">
                                     <input class="form-control form-control-sm" type="text" id="noteEditorNewCategoryName"
-                                        maxlength="40" placeholder="Category name" aria-label="New category name">
+                                        maxlength="40" placeholder="Category name" aria-label="New category name" data-i18n-aria-label="notes.newCategoryName" data-i18n-placeholder="notes.categoryName">
                                 </div>
                                 <div class="col-auto">
                                     <input class="form-control form-control-sm form-control-color" type="color"
-                                        id="noteEditorNewCategoryColor" aria-label="New category color">
+                                        id="noteEditorNewCategoryColor" aria-label="New category color" data-i18n-aria-label="notes.newCategoryColor">
                                 </div>
                                 <div class="col-auto">
                                     <button type="button" class="btn btn-outline-light btn-sm"
-                                        id="noteEditorAddCategory">Add</button>
+                                        id="noteEditorAddCategory" data-i18n="common.add">Add</button>
                                 </div>
                             </div>
                         </div>
-                        <label for="noteEditorText" class="form-label">Note</label>
+                        <label for="noteEditorText" class="form-label" data-i18n="notes.note">Note</label>
                         <textarea class="form-control" id="noteEditorText" rows="6"
-                            placeholder="For example a link to the bug, or why this failure can be ignored."></textarea>
+                            placeholder="For example a link to the bug, or why this failure can be ignored." data-i18n-placeholder="notes.notePlaceholder"></textarea>
                         <div class="form-text d-flex justify-content-between">
-                            <span>Links starting with http:// or https:// become clickable. Ctrl+Enter saves.</span>
+                            <span data-i18n="notes.linksHint">Links starting with http:// or https:// become clickable. Ctrl+Enter saves.</span>
                             <span id="noteEditorCount"></span>
                         </div>
                     </div>
@@ -1318,12 +1326,12 @@
             <div class="modal-dialog modal-lg modal-dialog-scrollable">
                 <div class="modal-content mt-5">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="messageTestsModalLabel">Tests With This Message</h5>
+                        <h5 class="modal-title" id="messageTestsModalLabel" data-i18n="messages.testsWithThisMessage">Tests With This Message</h5>
                         <div>
                             <button type="button" class="btn btn-outline-light btn-sm mt-auto ms-5"
-                                id="copyMessageTests">Copy All</button>
+                                id="copyMessageTests" data-i18n="messages.copyAll">Copy All</button>
                             <button type="button" class="btn btn-outline-light btn-sm mt-auto ms-2"
-                                data-bs-dismiss="modal" id="closeMessageTests">Close</button>
+                                data-bs-dismiss="modal" id="closeMessageTests" data-i18n="common.close">Close</button>
                         </div>
                     </div>
                     <div class="modal-body">
@@ -1340,10 +1348,10 @@
             <div class="modal-dialog modal-lg modal-dialog-scrollable">
                 <div class="modal-content mt-5">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="testMessagesModalLabel">Test Messages</h5>
+                        <h5 class="modal-title" id="testMessagesModalLabel" data-i18n="messages.testMessages">Test Messages</h5>
                         <div>
                             <button type="button" class="btn btn-outline-light btn-sm mt-auto ms-5"
-                                data-bs-dismiss="modal" id="closeTestMessages">Close</button>
+                                data-bs-dismiss="modal" id="closeTestMessages" data-i18n="common.close">Close</button>
                         </div>
                     </div>
                     <div class="modal-body">
@@ -1360,18 +1368,18 @@
             <div class="modal-dialog">
                 <div class="modal-content mt-5">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="confirmModalLabel">Please Confirm</h5>
+                        <h5 class="modal-title" id="confirmModalLabel" data-i18n="confirm.pleaseConfirm">Please Confirm</h5>
                         <div>
                             <button type="button" class="btn btn-outline-light btn-sm mt-auto ms-5"
-                                data-bs-dismiss="modal" id="closeConfirm">Close</button>
+                                data-bs-dismiss="modal" id="closeConfirm" data-i18n="common.close">Close</button>
                         </div>
                     </div>
-                    <div class="modal-body" id="confirmModalMessage">
+                    <div class="modal-body" id="confirmModalMessage" data-i18n="confirm.proceed">
                         Are you sure you want to proceed?
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-light btn-sm" id="confirmCancel">Cancel</button>
-                        <button type="button" class="btn btn-outline-light btn-sm" id="confirmOk">Confirm</button>
+                        <button type="button" class="btn btn-outline-light btn-sm" id="confirmCancel" data-i18n="common.cancel">Cancel</button>
+                        <button type="button" class="btn btn-outline-light btn-sm" id="confirmOk" data-i18n="common.confirm">Confirm</button>
                     </div>
                 </div>
             </div>
@@ -1382,41 +1390,41 @@
             <div class="modal-dialog modal-xl">
                 <div class="modal-content mt-5">
                     <div class="modal-header">
-                        <h1 class="modal-title" id="mergeProfilesModalLabel">Merge Filter Profiles</h1>
+                        <h1 class="modal-title" id="mergeProfilesModalLabel" data-i18n="mergeProfiles.mergeFilterProfiles">Merge Filter Profiles</h1>
                         <div>
                             <button type="button" class="btn btn-outline-light btn-sm mt-auto ms-5"
-                                data-bs-dismiss="modal" id="closeMergeProfiles">Close</button>
+                                data-bs-dismiss="modal" id="closeMergeProfiles" data-i18n="common.close">Close</button>
                         </div>
                     </div>
                     <div class="filter-profile-bar d-flex align-items-center px-3 py-2">
                         <input class="form-control form-control-sm me-2" type="text" id="mergeProfileNewName"
-                            placeholder="Merged Profile Name..." style="width: 180px;" />
+                            placeholder="Merged Profile Name..." style="width: 180px;" data-i18n-placeholder="mergeProfiles.mergedProfileName"/>
                         <button type="button" class="btn btn-outline-light btn-sm text-nowrap"
-                            id="saveMergeProfile">Add Merged Profile</button>
+                            id="saveMergeProfile" data-i18n="mergeProfiles.addMergedProfile">Add Merged Profile</button>
                     </div>
                     <div class="modal-body">
                         <div class="row g-3 align-items-start">
                             <div class="col-6">
-                                <label class="form-label fw-semibold" for="mergeProfileLeft">Left Profile</label>
+                                <label class="form-label fw-semibold" for="mergeProfileLeft" data-i18n="mergeProfiles.leftProfile">Left Profile</label>
                                 <select class="form-select form-select-sm" id="mergeProfileLeft">
-                                    <option value="">-- Select Profile --</option>
+                                    <option value="" data-i18n="mergeProfiles.selectProfile">-- Select Profile --</option>
                                 </select>
                                 <div id="mergeLeftSettings" class="mt-2 border rounded p-2"
                                     style="display: none;"></div>
                             </div>
                             <div class="col-6">
-                                <label class="form-label fw-semibold" for="mergeProfileRight">Right Profile</label>
+                                <label class="form-label fw-semibold" for="mergeProfileRight" data-i18n="mergeProfiles.rightProfile">Right Profile</label>
                                 <select class="form-select form-select-sm" id="mergeProfileRight">
-                                    <option value="">-- Select Profile --</option>
+                                    <option value="" data-i18n="mergeProfiles.selectProfile">-- Select Profile --</option>
                                 </select>
                                 <div id="mergeRightSettings" class="mt-2 border rounded p-2"
                                     style="display: none;"></div>
                             </div>
                         </div>
                         <div class="mt-3">
-                            <label class="form-label fw-semibold">Resulting Filters</label>
+                            <label class="form-label fw-semibold" data-i18n="mergeProfiles.resultingFilters">Resulting Filters</label>
                             <div id="mergeResultPreview" class="border rounded p-2">
-                                <span class="text-muted small">Select profiles and settings above to
+                                <span class="text-muted small" data-i18n="mergeProfiles.previewHint">Select profiles and settings above to
                                     preview.</span>
                             </div>
                         </div>
@@ -1431,10 +1439,10 @@
         <div class="modal-dialog modal-xl">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h1 class="modal-title" id="sectionFiltersModalLabel">Section Filters</h1>
+                    <h1 class="modal-title" id="sectionFiltersModalLabel" data-i18n="sectionFilters.sectionFilters">Section Filters</h1>
                     <div>
                         <button type="button" class="btn btn-outline-light btn-sm mt-auto ms-5" data-bs-dismiss="modal"
-                            id="closeSectionFilters">Close</button>
+                            id="closeSectionFilters" data-i18n="common.close">Close</button>
                     </div>
                 </div>
                 <div class="modal-body">
@@ -1442,7 +1450,7 @@
                         <div class="col-12">
                             <div class="card">
                                 <div class="card-header">
-                                    <h6 class="mb-0" id="suiteSectionFiltersPlaceholder">Suite Filters</h6>
+                                    <h6 class="mb-0" id="suiteSectionFiltersPlaceholder" data-i18n="sectionFilters.suiteFilters">Suite Filters</h6>
                                 </div>
                                 <div class="card-body" id="suiteSectionFiltersCardBody"></div>
                             </div>
@@ -1450,7 +1458,7 @@
                         <div class="col-12">
                             <div class="card">
                                 <div class="card-header">
-                                    <h6 class="mb-0" id="testSectionFiltersPlaceholder">Test Filters</h6>
+                                    <h6 class="mb-0" id="testSectionFiltersPlaceholder" data-i18n="sectionFilters.testFilters">Test Filters</h6>
                                 </div>
                                 <div class="card-body" id="testSectionFiltersCardBody"></div>
                             </div>
@@ -1458,7 +1466,7 @@
                         <div class="col-12">
                             <div class="card">
                                 <div class="card-header">
-                                    <h6 class="mb-0" id="keywordSectionFiltersPlaceholder">Keyword Filters</h6>
+                                    <h6 class="mb-0" id="keywordSectionFiltersPlaceholder" data-i18n="sectionFilters.keywordFilters">Keyword Filters</h6>
                                 </div>
                                 <div class="card-body" id="keywordSectionFiltersCardBody"></div>
                             </div>
@@ -1474,62 +1482,62 @@
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="addStatWidgetModalLabel">Add Stat Widget</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <h5 class="modal-title" id="addStatWidgetModalLabel" data-i18n="widgets.addStatWidget">Add Stat Widget</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" data-i18n-aria-label="common.close"></button>
                     </div>
                     <div class="modal-body">
                         <ul class="nav nav-tabs" id="addStatWidgetTab" role="tablist">
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link active" id="addStatWidgetSingleTab-tab" data-bs-toggle="tab"
                                     data-bs-target="#addStatWidgetSingleTab" type="button" role="tab"
-                                    aria-controls="addStatWidgetSingleTab" aria-selected="true">Single</button>
+                                    aria-controls="addStatWidgetSingleTab" aria-selected="true" data-i18n="widgets.single">Single</button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="addStatWidgetAllTab-tab" data-bs-toggle="tab"
                                     data-bs-target="#addStatWidgetAllTab" type="button" role="tab"
-                                    aria-controls="addStatWidgetAllTab" aria-selected="false">Multiple </button>
+                                    aria-controls="addStatWidgetAllTab" aria-selected="false" data-i18n="widgets.multiple">Multiple </button>
                             </li>
                         </ul>
                         <div class="tab-content pt-3" id="addStatWidgetTabContent">
                             <div class="tab-pane fade show active" id="addStatWidgetSingleTab" role="tabpanel"
                                 aria-labelledby="addStatWidgetSingleTab-tab">
                                 <div class="mb-3">
-                                    <label class="form-label" for="addStatWidgetStat">Stat</label>
+                                    <label class="form-label" for="addStatWidgetStat" data-i18n="widgets.stat">Stat</label>
                                     <select id="addStatWidgetStat" class="form-select"></select>
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label" for="addStatWidgetTitle">Title</label>
+                                    <label class="form-label" for="addStatWidgetTitle" data-i18n="widgets.title">Title</label>
                                     <input type="text" id="addStatWidgetTitle" class="form-control"
-                                        placeholder="Widget title" maxlength="40">
+                                        placeholder="Widget title" maxlength="40" data-i18n-placeholder="widgets.widgetTitle">
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label d-block">Text Color</label>
+                                    <label class="form-label d-block" data-i18n="widgets.textColor">Text Color</label>
                                     <div class="d-flex flex-wrap gap-2" id="addStatWidgetColorPicker"></div>
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label d-block">Background Color</label>
+                                    <label class="form-label d-block" data-i18n="widgets.backgroundColor">Background Color</label>
                                     <div class="d-flex flex-wrap gap-2" id="addStatWidgetBgColorPicker"></div>
                                 </div>
                             </div>
                             <div class="tab-pane fade" id="addStatWidgetAllTab" role="tabpanel"
                                 aria-labelledby="addStatWidgetAllTab-tab">
-                                <p class="mb-2">Toggle the stats you want to add and optionally adjust their titles.</p>
+                                <p class="mb-2" data-i18n="widgets.toggleStatsHint">Toggle the stats you want to add and optionally adjust their titles.</p>
                                 <div class="mb-2 form-check form-switch">
                                     <input class="form-check-input" type="checkbox" role="switch" id="addAllWidgetsToggleAll" checked>
-                                    <label class="form-check-label" for="addAllWidgetsToggleAll">Toggle all</label>
+                                    <label class="form-check-label" for="addAllWidgetsToggleAll" data-i18n="widgets.toggleAll">Toggle all</label>
                                 </div>
                                 <div id="addAllWidgetsList" class="mb-3 add-all-widgets-list"></div>
                                 <div class="mb-3 form-check form-switch">
                                     <input class="form-check-input" type="checkbox" role="switch" id="addAllWidgetsRandom" checked>
-                                    <label class="form-check-label" for="addAllWidgetsRandom">Use random colors</label>
+                                    <label class="form-check-label" for="addAllWidgetsRandom" data-i18n="widgets.useRandomColors">Use random colors</label>
                                 </div>
                                 <div id="addAllWidgetsColorGroup" hidden>
                                     <div class="mb-3">
-                                        <label class="form-label d-block">Text Color</label>
+                                        <label class="form-label d-block" data-i18n="widgets.textColor">Text Color</label>
                                         <div class="d-flex flex-wrap gap-2" id="addAllWidgetsColorPicker"></div>
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label d-block">Background Color</label>
+                                        <label class="form-label d-block" data-i18n="widgets.backgroundColor">Background Color</label>
                                         <div class="d-flex flex-wrap gap-2" id="addAllWidgetsBgColorPicker"></div>
                                     </div>
                                 </div>
@@ -1538,11 +1546,11 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-light btn-sm"
-                            data-bs-dismiss="modal">Cancel</button>
+                            data-bs-dismiss="modal" data-i18n="common.cancel">Cancel</button>
                         <button type="button" class="btn btn-outline-light btn-sm"
-                            id="addStatWidgetConfirm">Add Widget</button>
+                            id="addStatWidgetConfirm" data-i18n="widgets.addWidget">Add Widget</button>
                         <button type="button" class="btn btn-outline-light btn-sm"
-                            id="addAllWidgetsConfirm" hidden>Add Selected Widgets</button>
+                            id="addAllWidgetsConfirm" hidden data-i18n="widgets.addSelectedWidgets">Add Selected Widgets</button>
                     </div>
                 </div>
             </div>
@@ -1553,14 +1561,14 @@
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="addLinkWidgetModalLabel">Add Link Widget</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <h5 class="modal-title" id="addLinkWidgetModalLabel" data-i18n="widgets.addLinkWidget">Add Link Widget</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" data-i18n-aria-label="common.close"></button>
                     </div>
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label class="form-label" for="addLinkWidgetLabel">Label</label>
+                            <label class="form-label" for="addLinkWidgetLabel" data-i18n="widgets.label">Label</label>
                             <input type="text" id="addLinkWidgetLabel" class="form-control"
-                                placeholder="Widget label" maxlength="40">
+                                placeholder="Widget label" maxlength="40" data-i18n-placeholder="widgets.widgetLabel">
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="addLinkWidgetUrl">URL</label>
@@ -1569,22 +1577,22 @@
                         </div>
                         <div class="mb-3 form-check">
                             <input type="checkbox" id="addLinkWidgetNewTab" class="form-check-input" checked>
-                            <label class="form-check-label" for="addLinkWidgetNewTab">Open in new tab</label>
+                            <label class="form-check-label" for="addLinkWidgetNewTab" data-i18n="widgets.openInNewTab">Open in new tab</label>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label d-block">Text Color</label>
+                            <label class="form-label d-block" data-i18n="widgets.textColor">Text Color</label>
                             <div class="d-flex flex-wrap gap-2" id="addLinkWidgetColorPicker"></div>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label d-block">Background Color</label>
+                            <label class="form-label d-block" data-i18n="widgets.backgroundColor">Background Color</label>
                             <div class="d-flex flex-wrap gap-2" id="addLinkWidgetBgColorPicker"></div>
                         </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-light btn-sm"
-                            data-bs-dismiss="modal">Cancel</button>
+                            data-bs-dismiss="modal" data-i18n="common.cancel">Cancel</button>
                         <button type="button" class="btn btn-outline-light btn-sm"
-                            id="addLinkWidgetConfirm">Add Widget</button>
+                            id="addLinkWidgetConfirm" data-i18n="widgets.addWidget">Add Widget</button>
                     </div>
                 </div>
             </div>
@@ -1595,29 +1603,29 @@
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="addCustomSectionModalLabel">Add Custom Section</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <h5 class="modal-title" id="addCustomSectionModalLabel" data-i18n="widgets.addCustomSection">Add Custom Section</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" data-i18n-aria-label="common.close"></button>
                     </div>
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label class="form-label" for="addCustomSectionTitle">Section Name</label>
+                            <label class="form-label" for="addCustomSectionTitle" data-i18n="widgets.sectionName">Section Name</label>
                             <input type="text" id="addCustomSectionTitle" class="form-control"
-                                placeholder="Section name" maxlength="60">
+                                placeholder="Section name" maxlength="60" data-i18n-placeholder="widgets.sectionNamePlaceholder">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label d-block">Text Color</label>
+                            <label class="form-label d-block" data-i18n="widgets.textColor">Text Color</label>
                             <div class="d-flex flex-wrap gap-2" id="addCustomSectionTextColorPicker"></div>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label d-block">Background Color</label>
+                            <label class="form-label d-block" data-i18n="widgets.backgroundColor">Background Color</label>
                             <div class="d-flex flex-wrap gap-2" id="addCustomSectionBgColorPicker"></div>
                         </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-light btn-sm"
-                            data-bs-dismiss="modal">Cancel</button>
+                            data-bs-dismiss="modal" data-i18n="common.cancel">Cancel</button>
                         <button type="button" class="btn btn-outline-light btn-sm"
-                            id="addCustomSectionConfirm">Add Section</button>
+                            id="addCustomSectionConfirm" data-i18n="widgets.addSection">Add Section</button>
                     </div>
                 </div>
             </div>
@@ -1628,20 +1636,20 @@
             <div class="modal-dialog modal-xl">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="customGraphModalLabel">Add Custom Graph</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <h5 class="modal-title" id="customGraphModalLabel" data-i18n="customGraph.addCustomGraph">Add Custom Graph</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" data-i18n-aria-label="common.close"></button>
                     </div>
                     <div class="modal-body">
                         <ul class="nav nav-tabs" id="customGraphTab" role="tablist">
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link active" id="customGraphGalleryTab-tab" data-bs-toggle="tab"
                                     data-bs-target="#customGraphGalleryTab" type="button" role="tab"
-                                    aria-controls="customGraphGalleryTab" aria-selected="true">Gallery</button>
+                                    aria-controls="customGraphGalleryTab" aria-selected="true" data-i18n="customGraph.gallery">Gallery</button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="customGraphBuilderTab-tab" data-bs-toggle="tab"
                                     data-bs-target="#customGraphBuilderTab" type="button" role="tab"
-                                    aria-controls="customGraphBuilderTab" aria-selected="false">Builder</button>
+                                    aria-controls="customGraphBuilderTab" aria-selected="false" data-i18n="customGraph.builder">Builder</button>
                             </li>
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link" id="customGraphJsonTab-tab" data-bs-toggle="tab"
@@ -1652,7 +1660,7 @@
                         <div class="tab-content pt-3" id="customGraphTabContent">
                             <div class="tab-pane fade show active" id="customGraphGalleryTab" role="tabpanel"
                                 aria-labelledby="customGraphGalleryTab-tab">
-                                <p class="mb-2">Pick a starting point, everything can be changed in the builder afterwards.</p>
+                                <p class="mb-2" data-i18n="customGraph.galleryHint">Pick a starting point, everything can be changed in the builder afterwards.</p>
                                 <div class="custom-graph-gallery" id="customGraphGallery"></div>
                             </div>
                             <div class="tab-pane fade" id="customGraphBuilderTab" role="tabpanel"
@@ -1660,69 +1668,69 @@
                                 <div class="row g-3">
                                     <div class="col-lg-5" id="customGraphForm">
                                         <div class="mb-2">
-                                            <label class="form-label" for="customGraphTitle">Title</label>
+                                            <label class="form-label" for="customGraphTitle" data-i18n="customGraph.title">Title</label>
                                             <input type="text" id="customGraphTitle" class="form-control form-control-sm" maxlength="60">
                                         </div>
                                         <div class="mb-2">
-                                            <label class="form-label" for="customGraphSource">Data</label>
+                                            <label class="form-label" for="customGraphSource" data-i18n="customGraph.data">Data</label>
                                             <select id="customGraphSource" class="form-select form-select-sm"></select>
                                         </div>
                                         <div class="mb-2">
-                                            <label class="form-label d-block">Filters</label>
+                                            <label class="form-label d-block" data-i18n="customGraph.filters">Filters</label>
                                             <div id="customGraphFilters"></div>
-                                            <button type="button" class="btn btn-outline-light btn-sm" id="customGraphAddFilter">+ Add condition</button>
+                                            <button type="button" class="btn btn-outline-light btn-sm" id="customGraphAddFilter">+ <span data-i18n="customGraph.addCondition">Add condition</span></button>
                                         </div>
                                         <div class="mb-2">
-                                            <label class="form-label" for="customGraphX">X axis</label>
+                                            <label class="form-label" for="customGraphX" data-i18n="customGraph.xAxis">X axis</label>
                                             <div class="custom-graph-group">
                                                 <select id="customGraphX" class="form-select form-select-sm"></select>
-                                                <input type="text" id="customGraphXKey" class="form-control form-control-sm" placeholder="Key" aria-label="X axis key" list="customGraphXKeyOptions" hidden>
+                                                <input type="text" id="customGraphXKey" class="form-control form-control-sm" placeholder="Key" data-i18n-placeholder="customGraph.key" aria-label="X axis key" list="customGraphXKeyOptions" hidden data-i18n-aria-label="customGraph.xAxisKey">
                                                 <datalist id="customGraphXKeyOptions"></datalist>
-                                                <select id="customGraphXBucket" class="form-select form-select-sm" aria-label="X axis date bucket" hidden></select>
+                                                <select id="customGraphXBucket" class="form-select form-select-sm" aria-label="X axis date bucket" hidden data-i18n-aria-label="customGraph.xAxisDateBucket"></select>
                                             </div>
                                         </div>
                                         <div class="mb-2">
-                                            <label class="form-label" for="customGraphSeries">Split by</label>
+                                            <label class="form-label" for="customGraphSeries" data-i18n="customGraph.splitBy">Split by</label>
                                             <div class="custom-graph-group">
                                                 <select id="customGraphSeries" class="form-select form-select-sm"></select>
-                                                <input type="text" id="customGraphSeriesKey" class="form-control form-control-sm" placeholder="Key" aria-label="Split by key" list="customGraphSeriesKeyOptions" hidden>
+                                                <input type="text" id="customGraphSeriesKey" class="form-control form-control-sm" placeholder="Key" data-i18n-placeholder="customGraph.key" aria-label="Split by key" list="customGraphSeriesKeyOptions" hidden data-i18n-aria-label="customGraph.splitByKey">
                                                 <datalist id="customGraphSeriesKeyOptions"></datalist>
-                                                <select id="customGraphSeriesBucket" class="form-select form-select-sm" aria-label="Split by date bucket" hidden></select>
+                                                <select id="customGraphSeriesBucket" class="form-select form-select-sm" aria-label="Split by date bucket" hidden data-i18n-aria-label="customGraph.splitByDateBucket"></select>
                                             </div>
                                         </div>
                                         <div class="mb-2">
-                                            <label class="form-label" for="customGraphAgg">Metric</label>
+                                            <label class="form-label" for="customGraphAgg" data-i18n="customGraph.metric">Metric</label>
                                             <div class="custom-graph-group">
                                                 <select id="customGraphAgg" class="form-select form-select-sm"></select>
-                                                <select id="customGraphAggField" class="form-select form-select-sm" aria-label="Metric field" hidden></select>
+                                                <select id="customGraphAggField" class="form-select form-select-sm" aria-label="Metric field" hidden data-i18n-aria-label="customGraph.metricField"></select>
                                             </div>
                                             <div class="form-check form-switch mt-1" id="customGraphIgnoreSkipsGroup" hidden>
                                                 <input class="form-check-input" type="checkbox" role="switch" id="customGraphIgnoreSkips">
-                                                <label class="form-check-label" for="customGraphIgnoreSkips">Ignore skipped</label>
+                                                <label class="form-check-label" for="customGraphIgnoreSkips" data-i18n="customGraph.ignoreSkipped">Ignore skipped</label>
                                             </div>
                                         </div>
                                         <div class="mb-2">
-                                            <label class="form-label" for="customGraphOrder">Order and limit</label>
+                                            <label class="form-label" for="customGraphOrder" data-i18n="customGraph.orderAndLimit">Order and limit</label>
                                             <div class="custom-graph-group">
                                                 <select id="customGraphOrder" class="form-select form-select-sm"></select>
-                                                <input type="number" id="customGraphLimit" class="form-control form-control-sm custom-graph-limit" min="0" max="500" placeholder="All" aria-label="Limit">
+                                                <input type="number" id="customGraphLimit" class="form-control form-control-sm custom-graph-limit" min="0" max="500" placeholder="All" aria-label="Limit" data-i18n-aria-label="customGraph.limit" data-i18n-placeholder="common.all">
                                             </div>
                                         </div>
                                         <div class="mb-2">
-                                            <label class="form-label d-block">Chart</label>
+                                            <label class="form-label d-block" data-i18n="customGraph.chart">Chart</label>
                                             <div class="d-flex flex-wrap gap-1" id="customGraphViz"></div>
                                             <div class="form-check form-switch mt-1" id="customGraphPercentGroup" hidden>
                                                 <input class="form-check-input" type="checkbox" role="switch" id="customGraphPercent">
-                                                <label class="form-check-label" for="customGraphPercent">Show as percentages</label>
+                                                <label class="form-check-label" for="customGraphPercent" data-i18n="customGraph.showAsPercentages">Show as percentages</label>
                                             </div>
                                         </div>
                                         <div class="form-check form-switch">
                                             <input class="form-check-input" type="checkbox" role="switch" id="customGraphGlobalFilters" checked>
-                                            <label class="form-check-label" for="customGraphGlobalFilters">Apply the global filters</label>
+                                            <label class="form-check-label" for="customGraphGlobalFilters" data-i18n="customGraph.applyTheGlobalFilters">Apply the global filters</label>
                                         </div>
                                         <div class="form-check form-switch" id="customGraphSectionFiltersGroup" hidden>
                                             <input class="form-check-input" type="checkbox" role="switch" id="customGraphSectionFilters">
-                                            <label class="form-check-label" for="customGraphSectionFilters" id="customGraphSectionFiltersLabel">Follow the section filters</label>
+                                            <label class="form-check-label" for="customGraphSectionFilters" id="customGraphSectionFiltersLabel" data-i18n="customGraph.followTheSectionFilters">Follow the section filters</label>
                                         </div>
                                     </div>
                                     <div class="col-lg-7">
@@ -1735,17 +1743,17 @@
                             </div>
                             <div class="tab-pane fade" id="customGraphJsonTab" role="tabpanel"
                                 aria-labelledby="customGraphJsonTab-tab">
-                                <p class="mb-2">The graph definition, to share it or to paste one from someone else.</p>
-                                <textarea id="customGraphJson" class="form-control font-monospace custom-graph-json" rows="18" spellcheck="false" aria-label="Graph definition"></textarea>
+                                <p class="mb-2" data-i18n="customGraph.definitionHint">The graph definition, to share it or to paste one from someone else.</p>
+                                <textarea id="customGraphJson" class="form-control font-monospace custom-graph-json" rows="18" spellcheck="false" aria-label="Graph definition" data-i18n-aria-label="customGraph.definition"></textarea>
                                 <div class="custom-graph-errors" id="customGraphJsonErrors"></div>
                             </div>
                         </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-light btn-sm"
-                            data-bs-dismiss="modal">Cancel</button>
+                            data-bs-dismiss="modal" data-i18n="common.cancel">Cancel</button>
                         <button type="button" class="btn btn-outline-light btn-sm"
-                            id="customGraphSave" hidden>Add Graph</button>
+                            id="customGraphSave" hidden data-i18n="customGraph.addGraph">Add Graph</button>
                     </div>
                 </div>
             </div>

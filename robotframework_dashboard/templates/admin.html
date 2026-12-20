@@ -1,7 +1,8 @@
 <html data-bs-theme="dark">
 
 <head>
-    <title>Admin Page</title>
+    <meta charset="utf-8">
+    <title data-i18n="admin.title">Admin Page</title>
     <!-- JS/CSS Dependencies -->
     <!-- placeholder_dependencies -->
 
@@ -20,16 +21,16 @@
     <nav class="navbar navbar-expand-sm sticky-top navbar-dark ps-4 pe-4 border-bottom pb-1" id="navigation">
         <div class="navbar-nav ms-4">
             <a class="nav-link information" id="rflogo" href="https://robotframework.org/" target="_blank"></a>
-            <a class="nav-item nav-link" id="openDocs" href="/docs">Swagger API Docs</a>
-            <a class="nav-item nav-link" id="openDocs" href="/redoc">Redoc API Docs</a>
-            <a class="nav-item nav-link" id="openDashboard" href="/">Dashboard</a>
+            <a class="nav-item nav-link" id="openDocs" href="/docs" data-i18n="admin.swaggerDocs">Swagger API Docs</a>
+            <a class="nav-item nav-link" id="openDocs" href="/redoc" data-i18n="admin.redocDocs">Redoc API Docs</a>
+            <a class="nav-item nav-link" id="openDashboard" href="/" data-i18n="menu.dashboard">Dashboard</a>
             <button class="btn btn-primary btn-sm ms-3 my-auto" id="refreshDashboard" <!-- placeholder_refresh_card_visibility -->>
-                &#x21bb;&nbsp; Refresh Dashboard&nbsp;
+                &#x21bb;&nbsp; <span data-i18n="nav.refreshDashboard">Refresh Dashboard</span>&nbsp;
                 <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"
                     id="refreshDashboardSpinner" hidden></span>
             </button>
             <button class="btn btn-primary btn-sm ms-2 my-auto" id="refreshAdminTables" <!-- placeholder_refresh_card_visibility -->>
-                &#x21bb;&nbsp; Refresh Admin Page Tables&nbsp;
+                &#x21bb;&nbsp; <span data-i18n="admin.refreshAdminPageTables">Refresh Admin Page Tables</span>&nbsp;
                 <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"
                     id="refreshAdminTablesSpinner" hidden></span>
             </button>
@@ -62,7 +63,7 @@
     <div class="container-fluid">
         <div class="card">
             <div class="card-header">
-                <h3>Add output.xml To Database</h3>
+                <h3 data-i18n="admin.addOutputXmlToDatabase">Add output.xml To Database</h3>
             </div>
             <div class="card-body">
                 <div class="row">
@@ -70,24 +71,24 @@
                         <p class="mt-auto">output.xml</p>
                     </div>
                     <div class="col-3">
-                        <label class="form-label form-label-sm" for="outputPath">Absolute Path (E.g.
+                        <label class="form-label form-label-sm" for="outputPath" data-i18n="admin.outputPathPlaceholder">Absolute Path (E.g.
                             "C:/users/your_user/output.xml")</label>
                         <input class="form-control form-control-sm" id="outputPath"></input>
                     </div>
                     <div class="col-2">
-                        <label class="form-label form-label-sm" for="outputTags">Run Tags (separate with ":")</label>
+                        <label class="form-label form-label-sm" for="outputTags" data-i18n="admin.runTagsSeparateWith">Run Tags (separate with ":")</label>
                         <input class="form-control form-control-sm" id="outputTags"></input>
                     </div>
                     <div class="col-2">
-                        <label class="form-label form-label-sm" for="outputVersion">Version Label</label>
+                        <label class="form-label form-label-sm" for="outputVersion" data-i18n="admin.versionLabel">Version Label</label>
                         <input class="form-control form-control-sm" id="outputVersion"></input>
                     </div>
                     <div class="col-2">
-                        <label class="form-label form-label-sm" for="outputCustomFilters">Custom Filters (key=val:key=val)</label>
+                        <label class="form-label form-label-sm" for="outputCustomFilters" data-i18n="admin.customFiltersPlaceholder">Custom Filters (key=val:key=val)</label>
                         <input class="form-control form-control-sm" id="outputCustomFilters"></input>
                     </div>
                     <div class="col-2 d-flex">
-                        <button class="btn btn-success btn-sm btn-success mt-auto" id="addOutputPath">Add&nbsp;
+                        <button class="btn btn-success btn-sm btn-success mt-auto" id="addOutputPath"><span data-i18n="common.add">Add</span>&nbsp;
                             <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"
                                 id="addPathSpinner" hidden></span>
                         </button>
@@ -99,28 +100,28 @@
                         <p class="mt-auto">output.xml</p>
                     </div>
                     <div class="col-3">
-                        <label class="form-label form-label-sm mt-1" for="outputData">XML Data (copy paste the
+                        <label class="form-label form-label-sm mt-1" for="outputData" data-i18n="admin.xmlDataPlaceholder">XML Data (copy paste the
                             output.xml
                             here)</label>
                         <textarea class="form-control form-control-sm" id="outputData" rows="10"></textarea>
                     </div>
                     <div class="col-2">
-                        <label class="form-label form-label-sm mt-1" for="outputDataTags">Run Tags (separate with
+                        <label class="form-label form-label-sm mt-1" for="outputDataTags" data-i18n="admin.runTagsSeparateWith">Run Tags (separate with
                             ":")</label>
                         <input class="form-control form-control-sm" id="outputDataTags"></input>
-                        <label class="form-label form-label-sm mt-1" for="outputDataAlias">Run Alias</label>
+                        <label class="form-label form-label-sm mt-1" for="outputDataAlias" data-i18n="admin.runAlias">Run Alias</label>
                         <input class="form-control form-control-sm" id="outputDataAlias"></input>
                     </div>
                     <div class="col-2">
-                        <label class="form-label form-label-sm" for="outputDataVersion">Version Label</label>
+                        <label class="form-label form-label-sm" for="outputDataVersion" data-i18n="admin.versionLabel">Version Label</label>
                         <input class="form-control form-control-sm" id="outputDataVersion"></input>
                     </div>
                     <div class="col-2">
-                        <label class="form-label form-label-sm" for="outputDataCustomFilters">Custom Filters (key=val:key=val)</label>
+                        <label class="form-label form-label-sm" for="outputDataCustomFilters" data-i18n="admin.customFiltersPlaceholder">Custom Filters (key=val:key=val)</label>
                         <input class="form-control form-control-sm" id="outputDataCustomFilters"></input>
                     </div>
                     <div class="col-2">
-                        <button class="btn btn-success btn-sm" style="margin-top:36px" id="addOutputData">Add&nbsp;
+                        <button class="btn btn-success btn-sm" style="margin-top:36px" id="addOutputData"><span data-i18n="common.add">Add</span>&nbsp;
                             <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"
                                 id="addDataSpinner" hidden></span>
                         </button>
@@ -129,28 +130,28 @@
                 <hr>
                 <div class="row">
                     <div class="col-1 d-flex">
-                        <p class="mt-auto">output folder</p>
+                        <p class="mt-auto" data-i18n="admin.outputFolder">Output folder</p>
                     </div>
                     <div class="col-3">
-                        <label class="form-label form-label-sm mt-1" for="outputFolderPath">Absolute Path (E.g.
+                        <label class="form-label form-label-sm mt-1" for="outputFolderPath" data-i18n="admin.outputFolderPlaceholder">Absolute Path (E.g.
                             "C:/some_folder/your_output_folder")</label>
                         <input class="form-control form-control-sm" id="outputFolderPath"></input>
                     </div>
                     <div class="col-2">
-                        <label class="form-label form-label-sm mt-1" for="outputFolderTags">Run Tags (separate with
+                        <label class="form-label form-label-sm mt-1" for="outputFolderTags" data-i18n="admin.runTagsSeparateWith">Run Tags (separate with
                             ":")</label>
                         <input class="form-control form-control-sm" id="outputFolderTags"></input>
                     </div>
                     <div class="col-2">
-                        <label class="form-label form-label-sm" for="outputFolderVersion">Version Label</label>
+                        <label class="form-label form-label-sm" for="outputFolderVersion" data-i18n="admin.versionLabel">Version Label</label>
                         <input class="form-control form-control-sm" id="outputFolderVersion"></input>
                     </div>
                     <div class="col-2">
-                        <label class="form-label form-label-sm" for="outputFolderCustomFilters">Custom Filters (key=val:key=val)</label>
+                        <label class="form-label form-label-sm" for="outputFolderCustomFilters" data-i18n="admin.customFiltersPlaceholder">Custom Filters (key=val:key=val)</label>
                         <input class="form-control form-control-sm" id="outputFolderCustomFilters"></input>
                     </div>
                     <div class="col-2 d-flex">
-                        <button class="btn btn-success btn-sm mt-auto" id="addOutputFolderPath">Add&nbsp;
+                        <button class="btn btn-success btn-sm mt-auto" id="addOutputFolderPath"><span data-i18n="common.add">Add</span>&nbsp;
                             <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"
                                 id="addFolderSpinner" hidden></span>
                         </button>
@@ -159,27 +160,27 @@
                 <hr>
                 <div class="row">
                     <div class="col-1 d-flex">
-                        <p class="mt-auto">output.xml (file)</p>
+                        <p class="mt-auto" data-i18n="admin.outputXmlFile">output.xml (file)</p>
                     </div>
                     <div class="col-3">
-                        <label class="form-label form-label-sm" for="outputFile">Select output.xml file</label>
+                        <label class="form-label form-label-sm" for="outputFile" data-i18n="admin.selectOutputXmlFile">Select output.xml file</label>
                         <input class="form-control form-control-sm" type="file" id="outputFile">
                     </div>
                     <div class="col-2">
-                        <label class="form-label form-label-sm mt-1" for="outputFileTags">Run Tags (separate with
+                        <label class="form-label form-label-sm mt-1" for="outputFileTags" data-i18n="admin.runTagsSeparateWith">Run Tags (separate with
                             ":")</label>
                         <input class="form-control form-control-sm" id="outputFileTags"></input>
                     </div>
                     <div class="col-2">
-                        <label class="form-label form-label-sm" for="outputFileVersion">Version Label</label>
+                        <label class="form-label form-label-sm" for="outputFileVersion" data-i18n="admin.versionLabel">Version Label</label>
                         <input class="form-control form-control-sm" id="outputFileVersion"></input>
                     </div>
                     <div class="col-2">
-                        <label class="form-label form-label-sm" for="outputFileCustomFilters">Custom Filters (key=val:key=val)</label>
+                        <label class="form-label form-label-sm" for="outputFileCustomFilters" data-i18n="admin.customFiltersPlaceholder">Custom Filters (key=val:key=val)</label>
                         <input class="form-control form-control-sm" id="outputFileCustomFilters"></input>
                     </div>
                     <div class="col-2 d-flex">
-                        <button class="btn btn-success btn-sm mt-auto" id="addOutputFile">Add&nbsp;
+                        <button class="btn btn-success btn-sm mt-auto" id="addOutputFile"><span data-i18n="common.add">Add</span>&nbsp;
                             <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"
                                 id="addFileSpinner" hidden></span>
                         </button>
@@ -189,72 +190,72 @@
         </div>
         <div class="card">
             <div class="card-header">
-                <h3>Remove output.xml(s) From Database</h3>
+                <h3 data-i18n="admin.removeOutputXmlSFromDatabase">Remove output.xml(s) From Database</h3>
             </div>
             <div class="card-body">
                 <div class="row">
                     <div class="col-2 d-flex">
-                        <p class="mt-auto">outputs to remove by run_start</p>
+                        <p class="mt-auto" data-i18n="admin.outputsToRemoveByRunStart">Outputs to remove by run_start</p>
                     </div>
                     <div class="col-8">
-                        <label class="form-label form-label-sm" for="removeRunStarts">E.g. "2025-03-13
+                        <label class="form-label form-label-sm" for="removeRunStarts" data-i18n="admin.runStartExample">E.g. "2025-03-13
                             00:29:15.926420,2025-03-23 20:31:03.541062" (, separated)</label>
                         <input class="form-control form-control-sm" id="removeRunStarts"></input>
                     </div>
                 </div>
                 <div class="row">
                     <div class="col-2 d-flex">
-                        <p class="mt-auto">outputs to remove by index</p>
+                        <p class="mt-auto" data-i18n="admin.outputsToRemoveByIndex">Outputs to remove by index</p>
                     </div>
                     <div class="col-8">
-                        <label class="form-label form-label-sm mt-1" for="removeIndexes">E.g. "1:3;9;13", will remove
+                        <label class="form-label form-label-sm mt-1" for="removeIndexes" data-i18n="admin.indexExample">E.g. "1:3;9;13", will remove
                             1,2,3,9,13 (: or ; separated)</label>
                         <input class="form-control form-control-sm" id="removeIndexes"></input>
                     </div>
                 </div>
                 <div class="row">
                     <div class="col-2 d-flex">
-                        <p class="mt-auto">outputs to remove by alias</p>
+                        <p class="mt-auto" data-i18n="admin.outputsToRemoveByAlias">Outputs to remove by alias</p>
                     </div>
                     <div class="col-8">
-                        <label class="form-label form-label-sm mt-1" for="removeAliases">E.g. "alias1,cool_alias_2" (,
+                        <label class="form-label form-label-sm mt-1" for="removeAliases" data-i18n="admin.aliasExample">E.g. "alias1,cool_alias_2" (,
                             separated)</label>
                         <input class="form-control form-control-sm" id="removeAliases"></input>
                     </div>
                 </div>
                 <div class="row">
                     <div class="col-2 d-flex">
-                        <p class="mt-auto">outputs to remove by tag</p>
+                        <p class="mt-auto" data-i18n="admin.outputsToRemoveByTag">Outputs to remove by tag</p>
                     </div>
                     <div class="col-8">
-                        <label class="form-label form-label-sm mt-1" for="removeTags">E.g. "prod,dev,nightly,tag1" (,
+                        <label class="form-label form-label-sm mt-1" for="removeTags" data-i18n="admin.tagExample">E.g. "prod,dev,nightly,tag1" (,
                             separated)</label>
                         <input class="form-control form-control-sm" id="removeTags"></input>
                     </div>
                 </div>
                 <div class="row">
                     <div class="col-2 d-flex">
-                        <p class="mt-auto">outputs to remove by age</p>
+                        <p class="mt-auto" data-i18n="admin.outputsToRemoveByAge">Outputs to remove by age</p>
                     </div>
                     <div class="col-8">
-                        <label class="form-label form-label-sm mt-1" for="removeAge">E.g. "10d" (delete runs older than 10 days),
+                        <label class="form-label form-label-sm mt-1" for="removeAge" data-i18n="admin.ageExample">E.g. "10d" (delete runs older than 10 days),
                             or -10d (delete younger than 10 days). (y)ear/(d)ay/(h)our/(m)inute/(s)econd supported</label>
                         <input class="form-control form-control-sm" id="removeAge"></input>
                     </div>
                 </div>
                 <div class="row">
                     <div class="col-2 d-flex">
-                        <p class="mt-auto">outputs to remove by limit</p>
+                        <p class="mt-auto" data-i18n="admin.outputsToRemoveByLimit">Outputs to remove by limit</p>
                     </div>
                     <div class="col-8">
-                        <label class="form-label form-label-sm mt-1" for="removeLimit">E.g. "10" (number of most recent
+                        <label class="form-label form-label-sm mt-1" for="removeLimit" data-i18n="admin.limitExample">E.g. "10" (number of most recent
                             runs to keep per project, a project being a run name and every "project_" run tag).
                             Combine with the tag field above to keep the N newest runs per project for those tags only
                             (other runs untouched).</label>
                         <input class="form-control form-control-sm" id="removeLimit" type="number" min="1"></input>
                     </div>
                     <div class="col-2 d-flex">
-                        <button class="btn btn-danger btn-sm mt-auto" id="removeOutputs">Remove&nbsp;
+                        <button class="btn btn-danger btn-sm mt-auto" id="removeOutputs"><span data-i18n="common.remove">Remove</span>&nbsp;
                             <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"
                                 id="removeSpinner" hidden></span>
                         </button>
@@ -263,13 +264,13 @@
                 <hr>
                 <div class="row">
                     <div class="col-2 d-flex">
-                        <p class="mt-auto">remove all outputs</p>
+                        <p class="mt-auto" data-i18n="admin.removeAllOutputs">Remove all outputs</p>
                     </div>
                     <div class="col-auto" style="height:67px">
-                        <label class="form-label form-label-sm mt-4">This is irreversible, be very
+                        <label class="form-label form-label-sm mt-4" data-i18n="admin.irreversible">This is irreversible, be very
                             careful when using this option!</label>
-                        <button class="ms-2 btn btn-danger btn-sm mt-auto form-input" id="removeAllOutputs">Remove
-                            All&nbsp;
+                        <button class="ms-2 btn btn-danger btn-sm mt-auto form-input" id="removeAllOutputs"><span data-i18n="common.removeAll">Remove
+                            All</span>&nbsp;
                             <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"
                                 id="removeAllOutputsSpinner" hidden></span>
                         </button>
@@ -279,7 +280,7 @@
         </div>
         <div class="card">
             <div class="card-header">
-                <h3>Runs In The Database</h3>
+                <h3 data-i18n="admin.runsInTheDatabase">Runs In The Database</h3>
             </div>
             <div class="card-body">
                 <div class="row">
@@ -292,31 +293,31 @@
         </div>
         <div class="card">
             <div class="card-header">
-                <h3>Add/Remove log.html In The Server</h3>
+                <h3 data-i18n="admin.addRemoveLogHtml">Add/Remove log.html In The Server</h3>
             </div>
             <div class="card-body">
                 <div class="row">
-                    <p>IMPORTANT! The log_name that is provided should be similar to the output.xml that has been
+                    <p data-i18n="admin.logNameWarning">IMPORTANT! The log_name that is provided should be similar to the output.xml that has been
                         uploaded
                         If you added "output-123.xml" then the log should be "log-123.html", otherwise the database
                         won"t update correctly!</p>
                 </div>
                 <div class="row">
                     <div class="col-2 d-flex">
-                        <p class="mt-4">add log.html (data)</p>
+                        <p class="mt-4" data-i18n="admin.addLogHtmlData">Add log.html (data)</p>
                     </div>
                     <div class="col-5">
-                        <label class="form-label form-label-sm mt-1" for="logData">HTML Data (copy paste the
+                        <label class="form-label form-label-sm mt-1" for="logData" data-i18n="admin.htmlDataPlaceholder">HTML Data (copy paste the
                             log.html
                             here)</label>
                         <textarea class="form-control form-control-sm" id="logData" rows="10"></textarea>
                     </div>
                     <div class="col-3">
-                        <label class="form-label form-label-sm mt-1" for="logName">Log Name</label>
+                        <label class="form-label form-label-sm mt-1" for="logName" data-i18n="admin.logName">Log Name</label>
                         <input class="form-control form-control-sm" id="logName"></input>
                     </div>
                     <div class="col-2">
-                        <button class="btn btn-success btn-sm" style="margin-top:36px" id="addLogData">Add&nbsp;
+                        <button class="btn btn-success btn-sm" style="margin-top:36px" id="addLogData"><span data-i18n="common.add">Add</span>&nbsp;
                             <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"
                                 id="addLogDataSpinner" hidden></span>
                         </button>
@@ -325,14 +326,14 @@
                 <hr>
                 <div class="row">
                     <div class="col-2 d-flex">
-                        <p class="mt-auto">add log.html (file)</p>
+                        <p class="mt-auto" data-i18n="admin.addLogHtmlFile">Add log.html (file)</p>
                     </div>
                     <div class="col-8">
-                        <label class="form-label form-label-sm" for="logFile">Select log.html file</label>
+                        <label class="form-label form-label-sm" for="logFile" data-i18n="admin.selectLogHtmlFile">Select log.html file</label>
                         <input class="form-control form-control-sm" type="file" id="logFile">
                     </div>
                     <div class="col-2 d-flex">
-                        <button class="btn btn-success btn-sm mt-auto" id="addLogFile">Add&nbsp;
+                        <button class="btn btn-success btn-sm mt-auto" id="addLogFile"><span data-i18n="common.add">Add</span>&nbsp;
                             <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"
                                 id="addLogFileSpinner" hidden></span>
                         </button>
@@ -341,15 +342,15 @@
                 <hr>
                 <div class="row">
                     <div class="col-2 d-flex">
-                        <p class="mt-auto">remove log.html by name</p>
+                        <p class="mt-auto" data-i18n="admin.removeLogHtmlByName">Remove log.html by name</p>
                     </div>
                     <div class="col-8">
-                        <label class="form-label form-label-sm mt-1" for="removeLog">E.g.
+                        <label class="form-label form-label-sm mt-1" for="removeLog" data-i18n="admin.logNameExample">E.g.
                             "log-20250219-172535.html"</label>
                         <input class="form-control form-control-sm" id="removeLog"></input>
                     </div>
                     <div class="col-2 d-flex">
-                        <button class="btn btn-danger btn-sm mt-auto" id="removeLogData">Remove&nbsp;
+                        <button class="btn btn-danger btn-sm mt-auto" id="removeLogData"><span data-i18n="common.remove">Remove</span>&nbsp;
                             <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"
                                 id="removeLogDataSpinner" hidden></span>
                         </button>
@@ -358,13 +359,13 @@
                 <hr>
                 <div class="row">
                     <div class="col-2 d-flex">
-                        <p class="mt-auto">remove all logs</p>
+                        <p class="mt-auto" data-i18n="admin.removeAllLogs">Remove all logs</p>
                     </div>
                     <div class="col-auto" style="height:67px">
-                        <label class="form-label form-label-sm mt-4" for="removeAllLogs">This is irreversible, be very
+                        <label class="form-label form-label-sm mt-4" for="removeAllLogs" data-i18n="admin.irreversible">This is irreversible, be very
                             careful when using this option!</label>
-                        <button class="ms-2 btn btn-danger btn-sm mt-auto form-input" id="removeAllLogs">Remove
-                            All&nbsp;
+                        <button class="ms-2 btn btn-danger btn-sm mt-auto form-input" id="removeAllLogs"><span data-i18n="common.removeAll">Remove
+                            All</span>&nbsp;
                             <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"
                                 id="removeAllLogsSpinner" hidden></span>
                         </button>
@@ -374,7 +375,7 @@
         </div>
         <div class="card">
             <div class="card-header">
-                <h3>Logs On The Server</h3>
+                <h3 data-i18n="admin.logsOnTheServer">Logs On The Server</h3>
             </div>
             <div class="card-body">
                 <div class="row">
@@ -392,18 +393,18 @@
         <div class="modal-dialog">
             <div class="modal-content mt-5">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="confirmModalLabel">Please Confirm</h5>
+                    <h5 class="modal-title" id="confirmModalLabel" data-i18n="confirm.pleaseConfirm">Please Confirm</h5>
                     <div>
                         <button type="button" class="btn btn-outline-light btn-sm mt-auto ms-5" data-bs-dismiss="modal"
-                            id="closeConfirm">Close</button>
+                            id="closeConfirm" data-i18n="common.close">Close</button>
                     </div>
                 </div>
-                <div class="modal-body" id="confirmModalMessage">
+                <div class="modal-body" id="confirmModalMessage" data-i18n="confirm.proceed">
                     Are you sure you want to proceed?
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-light btn-sm" id="confirmCancel">Cancel</button>
-                    <button type="button" class="btn btn-outline-light btn-sm" id="confirmOk">Confirm</button>
+                    <button type="button" class="btn btn-outline-light btn-sm" id="confirmCancel" data-i18n="common.cancel">Cancel</button>
+                    <button type="button" class="btn btn-outline-light btn-sm" id="confirmOk" data-i18n="common.confirm">Confirm</button>
                 </div>
             </div>
         </div>
