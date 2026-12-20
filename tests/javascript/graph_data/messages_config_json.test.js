@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
-// message_config is module state, so the .json rules (issue #401) get their own file
+// message_config is module state, so the .json rules get their own file
 vi.mock('@js/variables/settings.js', () => ({
     settings: { show: { aliases: 'run_start' }, switch: { testRerunView: 'reruns' } },
     get_run_label: (item) => item.run_start,
@@ -53,7 +53,6 @@ const data = [
 describe('get_messages_data with .json message config rules', () => {
     it('counts the messages of every rule under its label, a regex matching anywhere in the message', () => {
         const [graphData] = get_messages_data('test', 'bar', data);
-        // Infrastructure down: three different messages over two runs, counted once per run
         expect(graphData.labels).toEqual([
             'Infrastructure down',
             'Timeout 30s waiting for search page',
@@ -66,7 +65,6 @@ describe('get_messages_data with .json message config rules', () => {
 
     it('gives a message the label of the first rule it matches', () => {
         const [, , , messageTests] = get_messages_data('test', 'bar', data);
-        // "Failed to connect ..." also matches the "Failed" rule at the end, the first rule wins
         expect(messageTests['Infrastructure down'].map(test => test.name)).toEqual(['Api', 'Db']);
         expect(messageTests['Any other failure'].map(test => test.name)).toEqual(['Report']);
     });
@@ -74,7 +72,6 @@ describe('get_messages_data with .json message config rules', () => {
     it('needs both the message template and the regex to match when a rule has both', () => {
         const [, , , messageTests] = get_messages_data('test', 'bar', data);
         expect(messageTests['Login timeout'].map(test => test.name)).toEqual(['Login']);
-        // the search timeout matches the template but not the regex, so it keeps its own message
         expect(messageTests['Timeout 30s waiting for search page'].map(test => test.name)).toEqual(['Search']);
     });
 
@@ -89,12 +86,11 @@ describe('get_messages_data with .json message config rules', () => {
             'Login timeout@2',
             'Any other failure@2',
         ]);
-        // the tooltip still shows the real message of the test
         expect(pointMeta['Infrastructure down::1'].message).toBe('Failed to connect to 10.0.0.1 within 5mins');
     });
 
     it('skips a rule with an invalid regex and says so once', async () => {
-        // the rules are built once per page load: start from a fresh module
+        // the rules are cached per page load
         vi.resetModules();
         const messages = await import('@js/graph_data/messages.js');
         const common = await import('@js/common.js');

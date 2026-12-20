@@ -6,17 +6,12 @@ import { convert_timeline_data, group_timeline_values, parse_test_attempts } fro
 import { strip_tz_suffix, add_alert } from "../common.js";
 import { escape_html } from "../escape.js";
 
-// a --messageconfig template: ${placeholder} and * match any text, the rest literally, and it has
-// to match the whole message
 function template_regex(template) {
     const escapeRegex = (str) => str.replace(/([.*+?^=!:${}()|\[\]\/\\])/g, "\\$1");
     const wildcardTemplate = template.replace(/\$\{.*?\}/g, "*");
     return new RegExp("^" + wildcardTemplate.split("*").map(escapeRegex).join(".*") + "$");
 }
 
-// the --messageconfig rules, in order. A .txt line is a template that is also its label, a .json
-// rule has a label and a "message" template and/or a "regex" that is searched anywhere in the
-// message; with both, both have to match (issue #401). A rule with an invalid regex is skipped.
 let messageRules = null;
 function get_message_rules() {
     if (messageRules) return messageRules;
@@ -73,8 +68,6 @@ function get_messages_data(dataType, graphType, filteredData, includeSkipped = f
     const tests = new Map();
     const rows = filteredData.filter(value => value.message && (value.failed === 1 || (includeSkipped && value.skipped === 1)));
     const useMessageConfig = !message_config.includes("placeholder_message_config");
-    // with a message config every message goes to the label of the first rule it matches, a
-    // message without a matching rule keeps its own text as label
     const rules = useMessageConfig ? get_message_rules() : [];
     const labelOfMessage = new Map();
     const ruleIndexOfLabel = new Map();
@@ -83,7 +76,6 @@ function get_messages_data(dataType, graphType, filteredData, includeSkipped = f
             const ruleIndex = rules.findIndex(rule => rule.matches(message));
             const label = ruleIndex === -1 ? message : rules[ruleIndex].label;
             if (ruleIndex !== -1) {
-                // several rules can share a label: the label sorts by its first rule
                 ruleIndexOfLabel.set(label, Math.min(ruleIndexOfLabel.get(label) ?? ruleIndex, ruleIndex));
             }
             labelOfMessage.set(message, label);
@@ -98,15 +90,13 @@ function get_messages_data(dataType, graphType, filteredData, includeSkipped = f
             run_names.set(label, []);
             tests.set(label, []);
         }
-        // the alias and run name lists go along, the tooltips read them per label
         data.get(label).push(value.run_start);
         aliases.get(label).push(value.run_alias);
         run_names.get(label).push(value.run_name);
         tests.get(label).push(value);
     }
     if (useMessageConfig) {
-        // labels with the same count keep their order: messages without a rule first, in the order
-        // they appear, then the rule labels in the order of the rules
+        // same tie order as before #401: unmatched messages first, then rule labels in rule order
         const firstSeen = new Map([...data.keys()].map((label, index) => [label, index]));
         const orderOf = (label) => ruleIndexOfLabel.has(label) ? firstSeen.size + ruleIndexOfLabel.get(label) : firstSeen.get(label);
         const ordered = [...firstSeen.keys()].sort((a, b) => orderOf(a) - orderOf(b));
@@ -166,7 +156,6 @@ function get_messages_data(dataType, graphType, filteredData, includeSkipped = f
         var datasets = [];
         let runAxis = 0;
         const pointMeta = {};
-        // every message sits in the row of its label, the same label as in the bar graph
         const groups = group_timeline_values(rows, labels, value => [get_label(value.message)]);
         for (const runStart of runStarts) {
             for (const label of labels) {

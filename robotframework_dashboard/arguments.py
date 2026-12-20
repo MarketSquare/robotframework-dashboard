@@ -108,9 +108,6 @@ class ArgumentParser:
     MESSAGE_CONFIG_RULE_KEYS = ("label", "message", "regex")
 
     def _load_message_config(self, path: str):
-        """Reads --messageconfig. A .txt file holds one message template per line, the template is
-        also the label. A .json file holds a list of rules: a label plus a message template and/or a
-        regex (issue #401). The dashboard gets the lines or rules as a list."""
         with open(path, encoding="utf-8") as file:
             if not path.lower().endswith(".json"):
                 return [line.strip() for line in file]
