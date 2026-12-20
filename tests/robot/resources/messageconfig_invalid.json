@@ -1,0 +1,4 @@
+[
+    {"label": "Infrastructure down", "regex": "502 Bad Gateway"},
+    {"regex": "unreachable"}
+]

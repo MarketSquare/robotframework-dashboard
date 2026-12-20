@@ -1,0 +1,7 @@
+[
+    {"label": "Infrastructure down", "regex": "502 Bad Gateway|503 Service Unavailable|unreachable|ERR_CONNECTION_RESET"},
+    {"label": "Server error (500)", "message": "Expected status ${expected} but got 500 (request-id ${id})"},
+    {"label": "Element not visible", "regex": "^Element '.*' not visible after \\d+ms$"},
+    {"label": "Element not interactable", "regex": "is (not clickable|not editable|covered by another element)$"},
+    {"label": "Wait timeout", "message": "Timeout ${ms}ms exceeded waiting for '${selector}' to be visible"}
+]

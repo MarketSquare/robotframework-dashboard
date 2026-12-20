@@ -136,10 +136,13 @@ dashboard configuration:
   --forcejsonconfig [BOOL]
                         `boolean` [default: False] Force --jsonconfig to override existing localstorage settings.
   -m PATH, --messageconfig PATH
-                        Path to a file containing test message templates with ${placeholder} syntax.
+                        Path to a file that groups test messages in the Test Messages graph.
+                          • .txt: one message template per line, ${placeholder} and * match any text
+                          • .json: a list of rules with a label and a message template and/or a regex
                         Examples:
-                          • 'The test failed on: ${date}' -> example line
-                          • '-m messages.txt'
+                          • 'The test failed on: ${date}' -> example .txt line
+                          • '{"label": "Infrastructure down", "regex": "Connection refused"}' -> example .json rule
+                          • '-m messages.txt' or '-m messages.json'
 
 server:
   -s [HOST:PORT:USERNAME:PASSWORD], --server [HOST:PORT:USERNAME:PASSWORD]

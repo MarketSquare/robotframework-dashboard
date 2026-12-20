@@ -90,6 +90,14 @@ Validate RobotDashboard m
 Validate RobotDashboard messageconfig
     Validate CLI    command=robotdashboard -d messageconfig.db --messageconfig ./example/messageconfig.txt    expected=messageconfig
 
+Validate RobotDashboard messageconfig json
+    [Documentation]    A .json file with labelled rules is read like the .txt templates (issue #401).
+    Validate CLI    command=robotdashboard -d messageconfig_json.db --messageconfig ./example/messageconfig.json    expected=messageconfig
+
+Validate RobotDashboard messageconfig json invalid
+    [Documentation]    An invalid .json message config stops the CLI and names the rule and the problem.
+    Validate CLI    command=robotdashboard -d messageconfig_json_invalid.db -m ./tests/robot/resources/messageconfig_invalid.json    expected=messageconfig_json_invalid
+
 Validate RobotDashboard messagelength
     Validate CLI    command=robotdashboard -d messagelength.db --messagelength 5000    expected=messagelength
 
