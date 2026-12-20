@@ -45,7 +45,7 @@ The site is **versioned** (`scripts/docs/build-versioned-docs.mjs`, see `dev-wor
 | `docs/listener-integration.md` | Listener Integration | Using `robotdashboardlistener.py` to auto-update the dashboard after every test run |
 | `docs/architecture.md` | Architecture | Pipeline and component diagrams (mermaid) — keep in sync with CLAUDE.md when the pipeline changes |
 | `docs/performance.md` | Performance | Benchmarks, scale data, tips for large databases |
-| `docs/custom-database-class.md` | Custom Database Class | Implementing `AbstractDatabaseProcessor`, `--databaseclass` flag, example MySQL class |
+| `docs/custom-database-class.md` | Custom Database Class | Implementing `AbstractDatabaseProcessor`, `--databaseclass` flag, example MySQL and PostgreSQL classes |
 | `docs/contributions.md` | Contributions | How to contribute, issue/PR guidelines |
 
 ### docs/index.md — Feature Cards and Quick Links
