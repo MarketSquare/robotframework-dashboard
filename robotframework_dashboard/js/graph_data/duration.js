@@ -4,6 +4,7 @@ import { barConfig, lineConfig } from "../variables/chartconfig.js";
 import { compareRunIds } from "../variables/graphs.js";
 import { get_suite_data_exclusion, get_keyword_select_key, get_test_section_predicate, get_run_label_by_run_start } from "./helpers.js";
 import { strip_tz_suffix } from "../common.js";
+import { t } from "../i18n/i18n.js";
 
 // function to prepare the data in the correct format for duration graphs
 function get_duration_graph_data(dataType, graphType, objectDataAttribute, filteredData) {
@@ -70,7 +71,7 @@ function get_duration_graph_data(dataType, graphType, objectDataAttribute, filte
                 labels: combined.map(([label]) => label),
                 runStarts: combined.map(([, , runStart]) => runStart),
                 datasets: [{
-                    label: "All Suites Combined",
+                    label: t("settings.allSuitesCombined"),
                     data: combined.map(([, val]) => val),
                     stack: "Stack 0",
                     ...barConfig,
@@ -105,7 +106,7 @@ function get_duration_graph_data(dataType, graphType, objectDataAttribute, filte
         const sets = new Map();
         for (const value of filteredData) {
             if (!should_include(value)) continue;
-            const name = suiteSelectSuitesCombined && dataType === "suite" ? "All Suites Combined" : value.name;
+            const name = suiteSelectSuitesCombined && dataType === "suite" ? t("settings.allSuitesCombined") : value.name;
             // When not converting timezones, strip any tz offset so x positions are wall-clock
             // based and consistent with what the user sees in run_start labels.
             const rs = strip_tz_suffix(value.run_start);
@@ -117,7 +118,7 @@ function get_duration_graph_data(dataType, graphType, objectDataAttribute, filte
 
         if (dataType === "suite" && suiteSelectSuitesCombined) {
             return [{
-                label: "All Suites Combined",
+                label: t("settings.allSuitesCombined"),
                 fill: false,
                 data: generate_grouped_line_data(sets),
                 ...lineConfig,

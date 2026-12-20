@@ -8,6 +8,7 @@ import {
     populate_filter_profile_select,
     update_profile_select_display,
 } from "../filter/profiles.js";
+import { t } from "../i18n/i18n.js";
 
 function render_merge_profile_settings(profile, side) {
     const rows = filterRows
@@ -18,13 +19,13 @@ function render_merge_profile_settings(profile, side) {
                 <input class="form-check-input merge-setting-check" type="checkbox"
                     id="${checkId}" data-side="${side}" data-key="${def.key}" checked>
                 <label class="form-check-label small" for="${checkId}">
-                    <span class="fw-semibold">${def.label}:</span> ${def.valueHtml(profile)}
+                    <span class="fw-semibold">${t(def.labelKey)}:</span> ${def.valueHtml(profile)}
                 </label>
             </div>`;
         });
     return rows.length
         ? rows.join('')
-        : '<p class="text-muted small mb-0">No settings in this profile.</p>';
+        : `<p class="text-muted small mb-0">${t("mergeProfiles.noSettings")}</p>`;
 }
 
 function get_checked_partial_profile(side, fullProfile) {
@@ -42,11 +43,11 @@ function get_checked_partial_profile(side, fullProfile) {
 
 function render_merge_result_html(result) {
     if (!Object.keys(result).length) {
-        return '<span class="text-muted small">Select profiles and settings above to preview.</span>';
+        return `<span class="text-muted small">${t("mergeProfiles.previewHint")}</span>`;
     }
     const rows = filterRows
         .filter(def => def.present(result))
-        .map(def => `<dt class="col-sm-3 small fw-semibold">${def.label}</dt><dd class="col-sm-9 small mb-1">${def.valueHtml(result)}</dd>`);
+        .map(def => `<dt class="col-sm-3 small fw-semibold">${t(def.labelKey)}</dt><dd class="col-sm-9 small mb-1">${def.valueHtml(result)}</dd>`);
     return `<dl class="row mb-0">${rows.join('')}</dl>`;
 }
 
@@ -69,8 +70,8 @@ function setup_merge_profiles_modal() {
         const names = Object.keys(profiles).sort();
         const leftSelect = document.getElementById("mergeProfileLeft");
         const rightSelect = document.getElementById("mergeProfileRight");
-        leftSelect.innerHTML = '<option value="">-- Select Profile --</option>';
-        rightSelect.innerHTML = '<option value="">-- Select Profile --</option>';
+        leftSelect.innerHTML = `<option value="">${t("mergeProfiles.selectProfile")}</option>`;
+        rightSelect.innerHTML = `<option value="">${t("mergeProfiles.selectProfile")}</option>`;
         names.forEach(name => {
             leftSelect.options.add(new Option(name, name));
             rightSelect.options.add(new Option(name, name));
@@ -118,22 +119,22 @@ function setup_merge_profiles_modal() {
         const rightName = document.getElementById("mergeProfileRight").value;
         const newName = document.getElementById("mergeProfileNewName").value.trim();
         if (!newName) {
-            add_alert("Please enter a name for the merged profile!", "warning");
+            add_alert(t("mergeProfiles.enterName"), "warning");
             return;
         }
         if (!leftName && !rightName) {
-            add_alert("Please select at least one profile!", "warning");
+            add_alert(t("mergeProfiles.selectOneProfile"), "warning");
             return;
         }
         const profileData = lastMergeResult;
         if (!Object.keys(profileData).length) {
-            add_alert("Please select at least one filter setting!", "warning");
+            add_alert(t("mergeProfiles.selectOneSetting"), "warning");
             return;
         }
         save_filter_profile_to_storage(newName, profileData);
         populate_filter_profile_select();
         update_profile_select_display();
-        add_alert(`Filter profile "${escape_html(newName)}" saved!`, "success");
+        add_alert(t("filters.profileSaved", { name: escape_html(newName) }), "success");
         bootstrap.Modal.getInstance(document.getElementById("mergeProfilesModal")).hide();
     });
 }

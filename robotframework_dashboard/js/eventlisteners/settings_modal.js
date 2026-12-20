@@ -11,6 +11,8 @@ import { set_filter_dropdown_visible } from "../filter/controls.js";
 import { update_duration_comparison_for_all_projects } from "../graph_creation/overview.js";
 import { confirm_action } from "./confirm_modal.js";
 import { apply_notes_enabled } from "../notes/ui.js";
+import { language_was_picked, reload_with_new_language } from "../language.js";
+import { t } from "../i18n/i18n.js";
 
 const LOGO_MAX_SIZE = 256;
 
@@ -23,6 +25,11 @@ function setup_settings_modal() {
         settingsOnOpen = JSON.stringify(settings);
     });
     document.getElementById("settingsModal").addEventListener("hidden.bs.modal", function () {
+        // before the unchanged check: picking the default over a ?language= does not change the settings
+        if (language_was_picked()) {
+            reload_with_new_language();
+            return;
+        }
         if (settingsOnOpen !== null && JSON.stringify(settings) === settingsOnOpen) return;
         const scrollY = window.scrollY;
         apply_notes_enabled();
@@ -72,7 +79,7 @@ function setup_settings_modal() {
         container.innerHTML = "";
         const dimNames = Object.keys(collect_custom_filter_dimensions()).sort();
         if (!dimNames.length) {
-            container.innerHTML = `<li class="list-group-item small text-muted">No custom filters in run data.</li>`;
+            container.innerHTML = `<li class="list-group-item small text-muted">${t("settings.noCustomFilters")}</li>`;
             return;
         }
         dimNames.forEach((dimName, dimIndex) => {
@@ -333,22 +340,16 @@ function setup_settings_modal() {
         textArea.setSelectionRange(0, 99999);
         // the clipboard API is missing on a dashboard served over plain http
         if (!navigator.clipboard) {
-            add_alert("Copying is not available here, select the settings in the text area and copy them by hand", "danger");
+            add_alert(t("settings.copyUnavailable"), "danger");
             return;
         }
         navigator.clipboard.writeText(textArea.value)
-            .then(() => add_alert("Copied settings to clipboard!", "success"))
-            .catch(() => add_alert("Could not copy the settings to the clipboard", "danger"));
+            .then(() => add_alert(t("settings.copied"), "success"))
+            .catch(() => add_alert(t("settings.copyFailed"), "danger"));
     }
 
     async function reset_settings_to_default() {
-        const confirmed = await confirm_action(`Are you sure you want to reset all settings?<br><br>
-                    This may override:<br>
-                    - Graph settings<br>
-                    - Custom layouts (e.g., moved or resized graphs)<br>
-                    - Hidden graphs<br><br>
-                    If you only want to update a few small settings it is recommended to update the settings json and re-apply it.
-                `);
+        const confirmed = await confirm_action(t("settings.confirmReset"));
         if (confirmed) {
             localStorage.removeItem("settings");
             location.reload();
@@ -356,12 +357,7 @@ function setup_settings_modal() {
     }
 
     async function apply_settings_from_textarea() {
-        const confirmed = await confirm_action(`Are you sure you want to apply the new settings?<br><br>
-                    This may override:<br>
-                    - Graph settings<br>
-                    - Custom layouts (e.g., moved or resized graphs)<br>
-                    - Hidden graphs
-                `);
+        const confirmed = await confirm_action(t("settings.confirmApply"));
         if (confirmed) {
             try {
                 const input = document.getElementById("settingsTextArea").value;
@@ -370,7 +366,7 @@ function setup_settings_modal() {
                 localStorage.setItem("settings", JSON.stringify(newSettings));
                 location.reload();
             } catch (e) {
-                add_alert("Failed to update json config: " + escape_html(e), "danger")
+                add_alert(t("settings.applyFailed", { error: escape_html(e) }), "danger")
             }
         }
     }

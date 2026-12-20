@@ -1,4 +1,5 @@
 import { inFullscreen } from "./variables/globals.js";
+import { t, t_count, format_decimal } from "./i18n/i18n.js";
 
 // function to get a higher folder path based on the full_path or partial full_path provided
 function get_next_folder_level(currentPath, fullPath) {
@@ -18,7 +19,7 @@ function format_duration(seconds) {
     if (seconds < 60) {
         // keep up to 2 decimals for sub-minute values
         const fixed = seconds.toFixed(2);
-        return `${fixed.replace(/\.?0+$/, "")}s`; // strip trailing zeros
+        return `${format_decimal(fixed.replace(/\.?0+$/, ""))}${t("units.second")}`; // strip trailing zeros
     }
 
     const days = Math.floor(seconds / 86400);
@@ -27,18 +28,18 @@ function format_duration(seconds) {
     const sec = Math.floor(seconds % 60);
 
     let parts = [];
-    if (days > 0) parts.push(`${days}d`);
-    if (hours > 0) parts.push(`${hours}h`);
-    if (minutes > 0) parts.push(`${minutes}m`);
-    if (sec > 0 && days === 0) parts.push(`${sec}s`); // only show seconds if <1d
+    if (days > 0) parts.push(`${days}${t("units.day")}`);
+    if (hours > 0) parts.push(`${hours}${t("units.hour")}`);
+    if (minutes > 0) parts.push(`${minutes}${t("units.minute")}`);
+    if (sec > 0 && days === 0) parts.push(`${sec}${t("units.second")}`); // only show seconds if <1d
     return parts.join(" ");
 }
 
 // returns run card duration class
 function compare_to_average(duration, average, percent) {
-    const t = parseFloat(percent) / 100;
-    return duration < average * (1 - t) ? 'text-passed' :
-        duration > average * (1 + t) ? 'text-failed' : '';
+    const threshold = parseFloat(percent) / 100;
+    return duration < average * (1 - threshold) ? 'text-passed' :
+        duration > average * (1 + threshold) ? 'text-failed' : '';
 }
 
 // function to convert to camelcase
@@ -98,24 +99,24 @@ function parse_run_start(run_start) {
 function format_relative_time(run_start, now = new Date()) {
     const date = parse_run_start(run_start);
     if (!date) return "";
-    const pluralize = (amount, unit) => `${amount} ${unit}${amount === 1 ? "" : "s"}`;
+    const ago = (...parts) => t("time.ago", { time: parts.map(([amount, unit]) => t_count(`time.${unit}`, amount)).join(" ") });
     const totalSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-    if (totalSeconds < 0) return "just now"; // future timestamps (clock skew/timezone mismatch)
-    if (totalSeconds < 60) return `${pluralize(totalSeconds, "second")} ago`;
+    if (totalSeconds < 0) return t("time.justNow"); // future timestamps (clock skew/timezone mismatch)
+    if (totalSeconds < 60) return ago([totalSeconds, "second"]);
     const totalMinutes = Math.floor(totalSeconds / 60);
-    if (totalMinutes < 60) return `${pluralize(totalMinutes, "minute")} ago`;
+    if (totalMinutes < 60) return ago([totalMinutes, "minute"]);
     const totalHours = Math.floor(totalMinutes / 60);
     if (totalHours < 24) {
         const minutes = totalMinutes % 60;
         return minutes
-            ? `${pluralize(totalHours, "hour")} ${pluralize(minutes, "minute")} ago`
-            : `${pluralize(totalHours, "hour")} ago`;
+            ? ago([totalHours, "hour"], [minutes, "minute"])
+            : ago([totalHours, "hour"]);
     }
     const days = Math.floor(totalHours / 24);
     const hours = totalHours % 24;
     return hours
-        ? `${pluralize(days, "day")} ${pluralize(hours, "hour")} ago`
-        : `${pluralize(days, "day")} ago`;
+        ? ago([days, "day"], [hours, "hour"])
+        : ago([days, "day"]);
 }
 
 // function to format a run_start into a readable absolute timestamp (used for tooltips)
@@ -191,7 +192,7 @@ function add_alert(message, category, timeout = 5000) {
     const alertHTML = `<div class="row alert alert-${category} alert-dismissible" role="alert">
                 <div class="col">${message}</div>
                 <div class="col-auto">
-                    <span onclick="close_alert()" type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span onclick="close_alert()" type="button" class="close" data-dismiss="alert" aria-label="${t("common.close")}">
                         <span aria-hidden="true">&times;</span>
                     </span>
                 </div>
@@ -389,8 +390,8 @@ function apply_bg_class(itemEl, bgColor) {
 
 function build_move_controls_html(deleteBtnHtml = '') {
     return `<div class="custom-widget-move-controls">
-                <a class="move-to-first-graph information" data-title="Move to First"></a>
-                <a class="move-to-last-graph information" data-title="Move to Last"></a>
+                <a class="move-to-first-graph information" data-title="${t("controls.moveToFirst")}"></a>
+                <a class="move-to-last-graph information" data-title="${t("controls.moveToLast")}"></a>
                 ${deleteBtnHtml}
             </div>`;
 }
@@ -402,7 +403,7 @@ function fill_color_picker(picker, colors, defaultValue) {
         btn.type          = 'button';
         btn.className     = 'btn btn-outline-light btn-sm stat-color-btn';
         btn.dataset.color = c.value;
-        btn.textContent   = c.label;
+        btn.textContent   = t(c.labelKey);
         if (c.value === defaultValue) btn.classList.add('active');
         btn.addEventListener('click', () => {
             picker.querySelectorAll('.stat-color-btn').forEach(b => b.classList.remove('active'));

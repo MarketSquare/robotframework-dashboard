@@ -2,6 +2,7 @@ import { escape_html } from "../escape.js";
 import { runs, suites } from '../variables/data.js';
 import { filteredSuites, filteredTests } from '../variables/globals.js';
 import { schedule_filter_option_availability_refresh } from './availability.js';
+import { t } from "../i18n/i18n.js";
 
 function get_suite_path_children(parentPath) {
     const isRoot = !parentPath || parentPath === "All";
@@ -30,10 +31,10 @@ function setup_suite_path_navigator(path) {
 
     const breadcrumbEl = document.getElementById("suitePathBreadcrumb");
     if (normalized === "All") {
-        breadcrumbEl.innerHTML = `<span class="text-muted">All</span>`;
+        breadcrumbEl.innerHTML = `<span class="text-muted">${t("common.all")}</span>`;
     } else {
         const parts = normalized.split(".");
-        const segments = [{ label: "All", path: "All" }];
+        const segments = [{ label: t("common.all"), path: "All" }];
         parts.forEach((part, i) => segments.push({ label: part, path: parts.slice(0, i + 1).join(".") }));
         breadcrumbEl.innerHTML = segments.map((seg, i) => {
             const isLast = i === segments.length - 1;
@@ -51,7 +52,7 @@ function setup_suite_path_navigator(path) {
     const childrenEl = document.getElementById("suitePathChildren");
     const children = get_suite_path_children(normalized);
     if (children.length === 0) {
-        childrenEl.innerHTML = '<span class="text-muted fst-italic">No sub-suites</span>';
+        childrenEl.innerHTML = `<span class="text-muted fst-italic">${t("filters.noSubSuites")}</span>`;
     } else {
         childrenEl.innerHTML = children.map(child => {
             const label = child.split(".").pop();
@@ -100,7 +101,7 @@ function filter_suite_path_data() {
 
     const matches = (full_name) => full_name === selectedPath || full_name.startsWith(selectedPath + ".");
     filteredSuites = filteredSuites.filter(s => matches(s.full_name));
-    filteredTests = filteredTests.filter(t => matches(t.full_name));
+    filteredTests = filteredTests.filter(test => matches(test.full_name));
 }
 
 function clear_suite_path_filter() {

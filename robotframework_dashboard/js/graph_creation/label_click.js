@@ -1,6 +1,7 @@
 import { open_message_tests_modal } from "../eventlisteners/message_tests_modal.js";
 import { open_test_messages_modal } from "../eventlisteners/test_messages_modal.js";
 import { get_test_messages } from "../graph_data/test_messages.js";
+import { t } from "../i18n/i18n.js";
 
 // the label on the clickable axis under the pointer, or null
 function get_axis_label_at(chart, event, labelClick) {
@@ -58,7 +59,7 @@ function apply_test_messages_click(config, tests, labelOf, options = {}) {
     // a bar opens them too, its tooltip says so (a timeline point names it when its message is shortened)
     if (config.data.labelClick.axis === "x") {
         const tooltip = (config.options.plugins ??= {}).tooltip ??= {};
-        tooltip.callbacks = { ...tooltip.callbacks, footer: () => "Click to see the full messages" };
+        tooltip.callbacks = { ...tooltip.callbacks, footer: () => t("chart.seeMessages") };
     }
 }
 

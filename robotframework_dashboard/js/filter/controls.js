@@ -75,8 +75,9 @@ function setup_filter_checkbox_subfilter(parentElementId, autoSelectMatches = fa
         if (clearButton) clearButton.hidden = !filterText;
         checkBoxRows.forEach(row => {
             const checkbox = row.querySelector("input.form-check-input");
-            const rowValue = checkbox.value.toLowerCase();
-            const matches = rowValue.includes(filterText);
+            // the value stays English ("All", "None"), the label is what the user reads
+            const label = row.querySelector("label")?.textContent.toLowerCase() ?? "";
+            const matches = checkbox.value.toLowerCase().includes(filterText) || label.includes(filterText);
             row.classList.toggle("d-none", !matches);
             if (autoSelectMatches && filterText && checkbox.value !== "All" && checkbox.checked !== matches) {
                 checkbox.checked = matches;

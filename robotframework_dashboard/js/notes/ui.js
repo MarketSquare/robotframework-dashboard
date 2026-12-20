@@ -31,6 +31,7 @@ import {
 import { update_compare_tests_graph } from "../graph_creation/compare.js";
 import { update_test_table } from "../graph_creation/tables.js";
 import { update_test_notes_graph } from "../graph_creation/notes.js";
+import { t, format_decimal } from "../i18n/i18n.js";
 
 let noteEditorTarget = null;
 let noteMenuCanvas = null;
@@ -109,7 +110,7 @@ function apply_notes_change(change) {
 
 // a Bootstrap dropdown instead of a <select>: a native option can't show the category color in every browser
 function note_category_label(category) {
-    if (!category) return `<span class="note-color-dot note-color-dot-empty"></span><span class="note-category-name">No category</span>`;
+    if (!category) return `<span class="note-color-dot note-color-dot-empty"></span><span class="note-category-name">${t("notes.noCategory")}</span>`;
     return `<span class="note-color-dot" style="--note-color: ${category.color}"></span><span class="note-category-name">${escape_html(category.name)}</span>`;
 }
 
@@ -143,15 +144,15 @@ function open_note_editor(target) {
         message: target.message ?? get_note_test_message(target.run_start, target.full_name),
     };
     const note = get_target_note(noteEditorTarget);
-    const rows = [`<dt>Run</dt><dd>${escape_html(noteEditorTarget.runLabel)}</dd>`];
-    rows.push(`<dt>Test</dt><dd>${escape_html(noteEditorTarget.full_name)}</dd>`);
+    const rows = [`<dt>${t("common.run")}</dt><dd>${escape_html(noteEditorTarget.runLabel)}</dd>`];
+    rows.push(`<dt>${t("common.test")}</dt><dd>${escape_html(noteEditorTarget.full_name)}</dd>`);
     if (noteEditorTarget.message) {
         const message = noteEditorTarget.message;
         const short = message.length > 300 ? `${message.substring(0, 300)}...` : message;
-        rows.push(`<dt>Message</dt><dd class="note-editor-message">${escape_html(short)}</dd>`);
+        rows.push(`<dt>${t("chart.message")}</dt><dd class="note-editor-message">${escape_html(short)}</dd>`);
     }
     document.getElementById("noteEditorTarget").innerHTML = rows.join("");
-    document.getElementById("noteEditorModalLabel").innerText = `${note ? "Edit" : "Add"} Note`;
+    document.getElementById("noteEditorModalLabel").innerText = t(note ? "notes.editNoteTitle" : "notes.addNoteTitle");
     fill_note_editor_categories(note?.category ?? "");
     document.getElementById("noteEditorText").value = note?.text ?? "";
     document.getElementById("noteEditorDelete").hidden = !note;
@@ -194,7 +195,7 @@ function add_category_from_editor() {
     const { saved, result } = apply_notes_change(store => add_note_category(store, nameInput.value, color));
     if (!saved) return;
     if (!result) {
-        add_alert("A category needs a name that is not used yet.", "warning");
+        add_alert(t("notes.categoryNameTaken"), "warning");
         return;
     }
     fill_note_editor_categories(result.id);
@@ -278,9 +279,9 @@ function show_note_context_menu(event, target, chart, elements) {
     noteMenuCanvas.style.pointerEvents = "none";
     const note = get_target_note(target);
     const title = `${target.full_name} (${target.runLabel})`;
-    const options = [["edit", note ? "Edit note" : "Add note"]];
-    if (note) options.push(["delete", "Delete note"]);
-    if (use_logs && typeof chart.options.onClick === "function") options.push(["log", "Open log"]);
+    const options = [["edit", t(note ? "notes.editNote" : "notes.addNote")]];
+    if (note) options.push(["delete", t("notes.deleteThisNote")]);
+    if (use_logs && typeof chart.options.onClick === "function") options.push(["log", t("notes.openLog")]);
     // a plain option list, like the list of a select
     const menu = document.createElement("div");
     menu.id = "noteContextMenu";
@@ -347,7 +348,7 @@ function setup_note_context_menu() {
 
 function format_storage_size(characters) {
     if (characters < 100000) return `${Math.ceil(characters / 1000)} KB`;
-    return `${(characters / 1000000).toFixed(1)} MB`;
+    return `${format_decimal((characters / 1000000).toFixed(1))} MB`;
 }
 
 function get_notes_storage_usage() {
@@ -365,10 +366,12 @@ function update_notes_storage_warning() {
     const show = notesEnabled && !!usage && usage.ratio >= NOTES_STORAGE_WARNING_RATIO && !notesStorageWarningDismissed;
     banner.hidden = !show;
     if (!show) return;
-    document.getElementById("notesStorageWarningText").innerText =
-        `The browser storage for this dashboard is ${Math.round(usage.ratio * 100)}% full ` +
-        `(${format_storage_size(usage.total)} of about ${format_storage_size(usage.limit)}, notes use ${format_storage_size(usage.notes)}). ` +
-        `When it is full, notes and settings can no longer be saved. Export and remove notes you no longer need.`;
+    document.getElementById("notesStorageWarningText").innerText = t("notes.storageWarning", {
+        percent: Math.round(usage.ratio * 100),
+        used: format_storage_size(usage.total),
+        limit: format_storage_size(usage.limit),
+        notes: format_storage_size(usage.notes),
+    });
 }
 
 function setup_notes_storage_warning() {
@@ -400,7 +403,7 @@ function setup_notes() {
     setup_note_context_menu();
     setup_notes_storage_warning();
     if (notesLoadError && notesEnabled) {
-        add_alert(`The stored notes could not be read: ${escape_html(notesLoadError)}. Open the Notes modal to reset them.`, "danger", 15000);
+        add_alert(t("notes.loadErrorReset", { error: escape_html(notesLoadError) }), "danger", 15000);
     }
 }
 

@@ -4,6 +4,7 @@ import { failedBackgroundBorderColor, failedConfig, passedBackgroundBorderColor,
 import { build_date_range, get_run_start_date } from './pipeline.js';
 import { get_runs_for_date_histogram } from './availability.js';
 import { setup_lowest_highest_dates } from './modal_options.js';
+import { t, t_count } from "../i18n/i18n.js";
 
 // Drag to zoom for the date filter: the bars are the runs per time bucket inside the current
 // window, and dragging across them writes the four date/time inputs. Those inputs stay the only
@@ -19,9 +20,9 @@ const MAX_HISTOGRAM_LABELS = 12;
 const MAX_TOOLTIP_RUNS = 6;
 // the three status rows of a run, in the order the run statistics graph lists them
 const TOOLTIP_STATUS_ROWS = [
-    { key: "failed", label: "Failed", color: failedBackgroundBorderColor },
-    { key: "skipped", label: "Skipped", color: skippedBackgroundBorderColor },
-    { key: "passed", label: "Passed", color: passedBackgroundBorderColor },
+    { key: "failed", labelKey: "status.failed", color: failedBackgroundBorderColor },
+    { key: "skipped", labelKey: "status.skipped", color: skippedBackgroundBorderColor },
+    { key: "passed", labelKey: "status.passed", color: passedBackgroundBorderColor },
 ];
 // the default gridline colour of the dashboard is a 10% wash, too faint to count buckets along
 const HISTOGRAM_GRID_COLOR = "rgba(128, 128, 128, 0.35)";
@@ -29,14 +30,14 @@ const HISTOGRAM_GRID_COLOR = "rgba(128, 128, 128, 0.35)";
 // walks the buckets is capped as well
 const BUCKET_LIMIT = 600;
 const BUCKET_UNITS = [
-    { key: "minute", label: "1 minute", ms: MINUTE },
-    { key: "5minutes", label: "5 minutes", ms: 5 * MINUTE },
-    { key: "15minutes", label: "15 minutes", ms: 15 * MINUTE },
-    { key: "hour", label: "1 hour", ms: 60 * MINUTE },
-    { key: "6hours", label: "6 hours", ms: 6 * 60 * MINUTE },
-    { key: "day", label: "1 day", ms: 24 * 60 * MINUTE },
-    { key: "week", label: "1 week", ms: 7 * 24 * 60 * MINUTE },
-    { key: "month", label: "1 month", ms: 30 * 24 * 60 * MINUTE },
+    { key: "minute", unit: "minute", count: 1, ms: MINUTE },
+    { key: "5minutes", unit: "minute", count: 5, ms: 5 * MINUTE },
+    { key: "15minutes", unit: "minute", count: 15, ms: 15 * MINUTE },
+    { key: "hour", unit: "hour", count: 1, ms: 60 * MINUTE },
+    { key: "6hours", unit: "hour", count: 6, ms: 6 * 60 * MINUTE },
+    { key: "day", unit: "day", count: 1, ms: 24 * 60 * MINUTE },
+    { key: "week", unit: "week", count: 1, ms: 7 * 24 * 60 * MINUTE },
+    { key: "month", unit: "month", count: 1, ms: 30 * 24 * 60 * MINUTE },
 ];
 const DAY_MS = 24 * 60 * MINUTE;
 // a drag shorter than this is a click on a single bar instead of a range
@@ -204,7 +205,7 @@ function build_tooltip_content(histogram, dataIndex) {
     if (!bucket) { return null; }
     const runs = bucket.runs.slice(0, MAX_TOOLTIP_RUNS).map(run => ({
         label: `${format_run_time(run.start, histogram.unit)} ${run.name}`,
-        rows: TOOLTIP_STATUS_ROWS.map(row => ({ label: row.label, color: row.color, value: run[row.key] })),
+        rows: TOOLTIP_STATUS_ROWS.map(row => ({ label: t(row.labelKey), color: row.color, value: run[row.key] })),
     }));
     return {
         title: format_bucket_range(bucket),
@@ -247,7 +248,7 @@ function render_tooltip_element(context) {
     element.replaceChildren();
     add_tooltip_line(element, "date-histogram-tooltip-title", content.title);
     if (content.runs.length === 0) {
-        add_tooltip_line(element, "date-histogram-tooltip-empty", "No runs");
+        add_tooltip_line(element, "date-histogram-tooltip-empty", t("histogram.noRuns"));
     }
     for (const run of content.runs) {
         const block = document.createElement("div");
@@ -264,7 +265,7 @@ function render_tooltip_element(context) {
     }
     if (content.hiddenRuns > 0) {
         add_tooltip_line(element, "date-histogram-tooltip-more",
-            `+ ${content.hiddenRuns} more ${content.hiddenRuns === 1 ? "run" : "runs"}`);
+            t_count("histogram.moreRuns", content.hiddenRuns));
     }
     element.hidden = false;
     // the tooltip follows the bar it belongs to, but may not leave the chart on either side
@@ -289,9 +290,9 @@ function build_date_histogram_config(histogram) {
         data: {
             labels: histogram.buckets.map(bucket => format_bucket_label(bucket.start, histogram.unit)),
             datasets: [
-                dataset("Failed", "failed", failedConfig),
-                dataset("Skipped", "skipped", skippedConfig),
-                dataset("Passed", "passed", passedConfig),
+                dataset(t("status.failed"), "failed", failedConfig),
+                dataset(t("status.skipped"), "skipped", skippedConfig),
+                dataset(t("status.passed"), "passed", passedConfig),
             ],
         },
         options: {
@@ -358,20 +359,20 @@ function render_date_histogram() {
     const runList = get_runs_for_date_histogram();
     const histogramWindow = get_histogram_window(runList);
     if (!histogramWindow) {
-        show_histogram_message("No runs match the other filters.");
+        show_histogram_message(t("histogram.noMatch"));
         return;
     }
     const unit = pick_bucket_unit(histogramWindow.to - histogramWindow.from);
     const histogram = build_histogram_buckets(runList, histogramWindow.from, histogramWindow.to, unit);
     if (histogram.total === 0) {
         show_histogram_message(runList.length === 0
-            ? "No runs match the other filters."
-            : "No runs in the selected date range.");
+            ? t("histogram.noMatch")
+            : t("histogram.noRunsInRange"));
         return;
     }
     document.getElementById("dateHistogramEmpty").hidden = true;
     wrapper.hidden = false;
-    document.getElementById("dateHistogramBucket").textContent = `1 bar = ${unit.label}`;
+    document.getElementById("dateHistogramBucket").textContent = t("histogram.bar", { time: t_count(`time.${unit.unit}`, unit.count) });
     if (window.dateHistogramChart) { window.dateHistogramChart.destroy(); }
     // the chart is not kept under the id of its canvas: an element id is a property of window of
     // its own, so window.dateHistogramGraph would be the canvas until the first chart overwrites it

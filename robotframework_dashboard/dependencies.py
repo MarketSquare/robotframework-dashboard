@@ -25,6 +25,26 @@ DEPENDENCIES = {
         "local": "dependencies/chartjs-adapter-date-fns.js",
         "admin_page": False,
     },
+    # month and day names for the time axes, applied in js/language.js (dateFnsLocale in js/i18n/);
+    # every dashboard loads all of them because the language can be changed in the browser
+    "date_fns_locale_fr": {
+        "type": "js",
+        "cdn": "https://cdn.jsdelivr.net/npm/date-fns@4.1.0/locale/fr/cdn.min.js",
+        "local": "dependencies/date-fns-locale-fr.js",
+        "admin_page": False,
+    },
+    "date_fns_locale_de": {
+        "type": "js",
+        "cdn": "https://cdn.jsdelivr.net/npm/date-fns@4.1.0/locale/de/cdn.min.js",
+        "local": "dependencies/date-fns-locale-de.js",
+        "admin_page": False,
+    },
+    "date_fns_locale_nl": {
+        "type": "js",
+        "cdn": "https://cdn.jsdelivr.net/npm/date-fns@4.1.0/locale/nl/cdn.min.js",
+        "local": "dependencies/date-fns-locale-nl.js",
+        "admin_page": False,
+    },
     "boxplot": {
         "type": "js",
         "cdn": "https://cdn.jsdelivr.net/npm/@sgratzl/chartjs-chart-boxplot@4.4.5/build/index.umd.min.js",
@@ -235,10 +255,10 @@ class DependencyProcessor():
 
         files = []
 
-        # only admin files
+        # only admin files and the translations they share with the dashboard
         if self.admin_page and folder == "js":
-            if admin_dir.exists():
-                for p in sorted(admin_dir.rglob(f"*.{folder}")):
+            for shared_dir in (admin_dir, root / "i18n"):
+                for p in sorted(shared_dir.rglob(f"*.{folder}")):
                     files.append(str(relpath(p, base)))
             return files
 

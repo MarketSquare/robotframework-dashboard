@@ -2,6 +2,7 @@ import { settings } from "../variables/settings.js";
 import { heatMapHourAll } from "../variables/globals.js";
 import { open_log_file } from "../log.js";
 import { format_duration } from "../common.js";
+import { t } from "../i18n/i18n.js";
 
 // function to retrieve the required graph config for chartjs, based on the different type of graphs
 function get_graph_config(graphType, graphData, graphTitle, xTitle, yTitle, dataSets = true) {
@@ -258,7 +259,7 @@ function get_graph_config(graphType, graphData, graphTitle, xTitle, yTitle, data
                         },
                         title: {
                             display: true,
-                            text: heatMapHourAll ? "Hour" : "Minute",
+                            text: t(heatMapHourAll ? "chart.hour" : "chart.minute"),
                         },
                     },
                     y: {
@@ -268,7 +269,7 @@ function get_graph_config(graphType, graphData, graphTitle, xTitle, yTitle, data
                         max: 7,
                         offset: false,
                         grid: { display: true, drawTicks: true, tickLength: 8 },
-                        title: { display: true, text: "Day" },
+                        title: { display: true, text: t("chart.day") },
                     },
                 },
                 plugins: {
@@ -313,17 +314,19 @@ function get_graph_config(graphType, graphData, graphTitle, xTitle, yTitle, data
     };
 
     const config = configMap[graphType]?.();
+    // a duration axis is recognized by its title
+    const durationTitle = t("chart.duration");
 
     if (config?.options?.scales) {
-        if (xTitle === "Duration" && config.options.scales.x) {
+        if (xTitle === durationTitle && config.options.scales.x) {
             config.options.scales.x.ticks.callback = (value) => format_duration(value);
         }
-        if (yTitle === "Duration" && config.options.scales.y) {
+        if (yTitle === durationTitle && config.options.scales.y) {
             config.options.scales.y.ticks.callback = (value) => format_duration(value);
         }
     }
 
-    if (xTitle === "Duration" || yTitle === "Duration") {
+    if (xTitle === durationTitle || yTitle === durationTitle) {
         config.options.plugins.tooltip = {
             ...config.options.plugins.tooltip,
             callbacks: {

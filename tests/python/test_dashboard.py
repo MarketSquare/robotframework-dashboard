@@ -441,3 +441,14 @@ def test_generate_dashboard_configs_cannot_end_the_script_tag(tmp_path):
     assert json.loads(script.replace("<\\/", "</")) == json.loads(json_config)
     message_line = content.split("var message_config = ", 1)[1].split("\n", 1)[0]
     assert "</" not in message_line
+
+
+def test_generate_dashboard_language_defaults_to_english(tmp_path):
+    content = _call_generate(tmp_path).read_text(encoding="utf-8")
+    assert 'const default_language = "en"' in content
+    assert "placeholder_language" not in content
+
+
+def test_generate_dashboard_embeds_the_language(tmp_path):
+    content = _call_generate(tmp_path, language="nl").read_text(encoding="utf-8")
+    assert 'const default_language = "nl"' in content

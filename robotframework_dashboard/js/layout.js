@@ -32,6 +32,7 @@ import {
 } from "./customsections.js";
 import { normalize_custom_graphs, render_custom_graphs, setup_custom_graph_buttons } from "./customgraphs/widgets.js";
 import { open_custom_graph_builder, setup_custom_graph_builder } from "./customgraphs/builder.js";
+import { t, translate_element } from "./i18n/i18n.js";
 
 // Layout history state for undo/redo in edit mode
 let layoutHistory = [];
@@ -474,14 +475,16 @@ function setup_grid_graphs(section) {
             html = html.replace("moveToLastHidden", "hidden")
         }
         item.innerHTML = html
+        translate_element(item);
         window[grid].makeWidget(item);
         if (settings.show.unified && section === "Unified") {
-            document.getElementById(`${graphConfig.key}Title`).innerText = graphConfig.label;
+            document.getElementById(`${graphConfig.key}Title`).innerText = t(`graphs.${graphConfig.key}`);
         }
     }
 
     function add_hidden_graph(id) {
         sectionDataHidden.insertAdjacentHTML("beforeend", graphMetadata.find(g => g.label == id).html);
+        translate_element(sectionDataHidden);
     }
 
     if (section !== "Compare") {
@@ -543,6 +546,8 @@ function setup_tables() {
             tableHidden.insertAdjacentHTML('beforeend', html);
         }
     })
+    translate_element(tableGrid);
+    translate_element(tableHidden);
 }
 
 function customize_layout() {
@@ -558,13 +563,13 @@ function customize_layout() {
     layoutHistory = [capture_settings_snapshot()];
     layoutHistoryIndex = 0;
     update_history_buttons();
-    add_alert("You can now change your layout. Don't forget to save!", "info")
+    add_alert(t("alerts.layoutEditing"), "info")
 }
 
 // one settings write for the whole layout instead of one per grid and list
 function save_layout() {
     with_batched_settings_write(save_layout_settings);
-    add_alert("Layout has been updated and saved to settings in local storage!", "success")
+    add_alert(t("alerts.layoutSaved"), "success")
 }
 
 function save_layout_settings() {
@@ -692,7 +697,7 @@ function setup_edit_mode_icons(hidden) {
         document.querySelector('.navbar-nav').classList.add('navbar-disabled');
         document.querySelectorAll('.navbar-disabled').forEach(el => {
             el.classList.add("information")
-            el.setAttribute("data-title", "Save your layout changes first! (Save Icon)");
+            el.setAttribute("data-title", t("alerts.saveLayoutFirst"));
         });
     } else {
         const mainNav = document.getElementById("mainNavItems");

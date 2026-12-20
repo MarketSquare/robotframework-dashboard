@@ -1,6 +1,8 @@
 // notes on test results live in their own localStorage key instead of in the settings:
 // merge_deep strips keys that are missing from the defaults and "Reset settings" removes the settings key.
-// This module has no imports so the graph_data modules (and their unit tests) can read notes.
+// This module only imports the translations so the graph_data modules (and their unit tests) can read notes.
+import { t } from "../i18n/i18n.js";
+
 const NOTES_STORAGE_KEY = "notes";
 const NOTES_VERSION = 1;
 const NOTE_MAX_LENGTH = 2000;
@@ -17,7 +19,7 @@ const NOTE_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 
 let notesStore = empty_notes_store();
 let notesLoadError = "";
-// settings.show.notes, set by notes/ui.js; this module stays free of imports
+// settings.show.notes, set by notes/ui.js so this module does not import the settings
 let notesEnabled = false;
 
 // run_start and test name maps have no prototype, so names such as "constructor" are plain keys
@@ -59,10 +61,10 @@ function sanitize_note(raw, categoryIds) {
 // validates notes read from storage or an import, dropping every entry that does not fit the format
 function sanitize_notes_store(raw) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-        throw new Error("the notes are not a JSON object");
+        throw new Error(t("notes.notAnObject"));
     }
     if (typeof raw.version === "number" && raw.version > NOTES_VERSION) {
-        throw new Error(`the notes were saved by a newer dashboard version (format ${raw.version})`);
+        throw new Error(t("notes.newerVersion", { version: raw.version }));
     }
     const store = empty_notes_store();
     const categoryIds = new Set();
@@ -233,10 +235,10 @@ function format_note_tooltip_lines(store, note) {
     if (!note) return [];
     const lines = [];
     const category = get_note_category(store, note.category);
-    if (category) lines.push(`Category: ${category.name}`);
+    if (category) lines.push(`${t("notes.category")}: ${category.name}`);
     if (note.text) {
         const flat = note.text.replace(/\s+/g, " ");
-        lines.push(`Note: ${flat.length > 120 ? flat.substring(0, 120) + "..." : flat}`);
+        lines.push(`${t("notes.note")}: ${flat.length > 120 ? flat.substring(0, 120) + "..." : flat}`);
     }
     return lines;
 }
@@ -255,7 +257,7 @@ function load_notes() {
     try {
         raw = localStorage.getItem(NOTES_STORAGE_KEY);
     } catch (error) {
-        notesLoadError = `the browser storage is not available (${error.message})`;
+        notesLoadError = t("notes.storageError", { error: error.message });
         return;
     }
     if (raw === null) return;
@@ -269,16 +271,16 @@ function load_notes() {
 // returns an error message, or "" when the notes were saved
 function save_notes() {
     if (notesLoadError) {
-        return `Notes are not saved, the stored notes could not be read: ${notesLoadError}.`;
+        return t("notes.notSavedLoadError", { error: notesLoadError });
     }
     try {
         localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notesStore));
         return "";
     } catch (error) {
         if (error?.name === "QuotaExceededError") {
-            return "Notes are not saved, the browser storage is full. Remove notes in the Notes manager first.";
+            return t("notes.notSavedStorageFull");
         }
-        return `Notes are not saved: ${error.message}`;
+        return t("notes.notSaved", { error: error.message });
     }
 }
 
@@ -296,7 +298,7 @@ function reset_notes_storage() {
     try {
         localStorage.removeItem(NOTES_STORAGE_KEY);
     } catch (error) {
-        return `The notes could not be reset: ${error.message}`;
+        return t("notes.resetFailed", { error: error.message });
     }
     notesStore = empty_notes_store();
     notesLoadError = "";

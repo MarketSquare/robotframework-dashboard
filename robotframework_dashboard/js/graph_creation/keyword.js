@@ -7,17 +7,18 @@ import { get_exceptions_data } from "../graph_data/exceptions.js";
 import { create_chart, update_chart } from "./chart_factory.js";
 import { apply_timeline_run_axis, build_most_failed_config, build_most_time_consuming_config } from "./config_helpers.js";
 import { update_height, get_keyword_select_key, get_run_label_by_run_start, truncate_message } from "../graph_data/helpers.js";
+import { t, t_count } from "../i18n/i18n.js";
 
 function _build_keyword_statistics_config() {
     const data = get_statistics_graph_data("keyword", settings.graphTypes.keywordStatisticsGraphType, filteredKeywords);
     const graphData = data[0]
     var config;
     if (settings.graphTypes.keywordStatisticsGraphType == "line") {
-        config = get_graph_config("line", graphData, "", "Date", "Amount", false);
+        config = get_graph_config("line", graphData, "", t("chart.date"), t("chart.amount"), false);
     } else if (settings.graphTypes.keywordStatisticsGraphType == "amount") {
-        config = get_graph_config("bar", graphData, "", "Run", "Amount");
+        config = get_graph_config("bar", graphData, "", t("common.run"), t("chart.amount"));
     } else if (settings.graphTypes.keywordStatisticsGraphType == "percentages") {
-        config = get_graph_config("bar", graphData, "", "Run", "Percentage");
+        config = get_graph_config("bar", graphData, "", t("common.run"), t("chart.percentage"));
     }
     if (!settings.show.dateLabels) { config.options.scales.x.ticks.display = false }
     return config;
@@ -28,19 +29,19 @@ function _build_keyword_duration_config(graphKey, field, yLabel) {
     var config;
     if (settings.graphTypes[`${graphKey}GraphType`] == "bar") {
         const limit = inFullscreen && inFullscreenGraph.includes(graphKey) ? 100 : 30;
-        config = get_graph_config("bar", graphData, `Max ${limit} Bars`, "Run", yLabel);
+        config = get_graph_config("bar", graphData, t("chart.maxBars", { limit }), t("common.run"), yLabel);
     } else if (settings.graphTypes[`${graphKey}GraphType`] == "line") {
-        config = get_graph_config("line", graphData, "", "Date", yLabel);
+        config = get_graph_config("line", graphData, "", t("chart.date"), yLabel);
     }
     if (!settings.show.dateLabels) { config.options.scales.x.ticks.display = false }
     return config;
 }
 
-function _build_keyword_times_run_config() { return _build_keyword_duration_config("keywordTimesRun", "times_run", "Times Run"); }
-function _build_keyword_total_duration_config() { return _build_keyword_duration_config("keywordTotalDuration", "total_time_s", "Duration"); }
-function _build_keyword_average_duration_config() { return _build_keyword_duration_config("keywordAverageDuration", "average_time_s", "Duration"); }
-function _build_keyword_min_duration_config() { return _build_keyword_duration_config("keywordMinDuration", "min_time_s", "Duration"); }
-function _build_keyword_max_duration_config() { return _build_keyword_duration_config("keywordMaxDuration", "max_time_s", "Duration"); }
+function _build_keyword_times_run_config() { return _build_keyword_duration_config("keywordTimesRun", "times_run", t("graphTitles.timesRun")); }
+function _build_keyword_total_duration_config() { return _build_keyword_duration_config("keywordTotalDuration", "total_time_s", t("chart.duration")); }
+function _build_keyword_average_duration_config() { return _build_keyword_duration_config("keywordAverageDuration", "average_time_s", t("chart.duration")); }
+function _build_keyword_min_duration_config() { return _build_keyword_duration_config("keywordMinDuration", "min_time_s", t("chart.duration")); }
+function _build_keyword_max_duration_config() { return _build_keyword_duration_config("keywordMaxDuration", "max_time_s", t("chart.duration")); }
 
 function _get_keyword_most_filtered_data() {
     if (!settings.switch.sectionFiltersApplyKeyword) return filteredKeywords;
@@ -49,13 +50,13 @@ function _get_keyword_most_filtered_data() {
 }
 
 function _build_keyword_most_failed_config() {
-    return build_most_failed_config("keywordMostFailed", "keyword", "Keyword", _get_keyword_most_filtered_data(), false);
+    return build_most_failed_config("keywordMostFailed", "keyword", t("common.keyword"), _get_keyword_most_filtered_data(), false);
 }
 function _build_keyword_most_time_consuming_config() {
-    return build_most_time_consuming_config("keywordMostTimeConsuming", "keyword", "Keyword", _get_keyword_most_filtered_data(), "onlyLastRunKeyword");
+    return build_most_time_consuming_config("keywordMostTimeConsuming", "keyword", t("common.keyword"), _get_keyword_most_filtered_data(), "onlyLastRunKeyword");
 }
 function _build_keyword_most_used_config() {
-    return build_most_time_consuming_config("keywordMostUsed", "keyword", "Keyword", _get_keyword_most_filtered_data(), "onlyLastRunKeywordMostUsed", "Most Used", true, (info, name) => `${name}: ran ${info.timesRun} times`);
+    return build_most_time_consuming_config("keywordMostUsed", "keyword", t("common.keyword"), _get_keyword_most_filtered_data(), "onlyLastRunKeywordMostUsed", t("graphTitles.mostUsed"), true, (info, name) => `${name}: ${t_count("chart.ranTimes", info.timesRun)}`);
 }
 
 // the exception message is the label of a bar or row, the tooltip title shortens it
@@ -71,7 +72,7 @@ function _build_keyword_exceptions_config() {
     var config;
     const limit = inFullscreen && inFullscreenGraph.includes("keywordExceptions") ? 50 : 10;
     if (settings.graphTypes.keywordExceptionsGraphType == "bar") {
-        config = get_graph_config("bar", graphData, `Top ${limit}`, "Exception", "Count");
+        config = get_graph_config("bar", graphData, t("chart.top", { limit }), t("chart.exception"), t("chart.count"));
         config.options.plugins.legend = { display: false };
         config.options.plugins.tooltip = {
             callbacks: {
@@ -91,12 +92,12 @@ function _build_keyword_exceptions_config() {
             },
             title: {
                 display: settings.show.axisTitles,
-                text: "Exception",
+                text: t("chart.exception"),
             },
         };
         delete config.options.onClick;
     } else if (settings.graphTypes.keywordExceptionsGraphType == "timeline") {
-        config = get_graph_config("timeline", graphData, `Top ${limit}`, "Run", "Exception");
+        config = get_graph_config("timeline", graphData, t("chart.top", { limit }), t("common.run"), t("chart.exception"));
         config.options.plugins.tooltip = {
             callbacks: {
                 title: exception_tooltip_title,
@@ -105,11 +106,11 @@ function _build_keyword_exceptions_config() {
                     const exceptionLabel = context.raw.y;
                     const key = `${exceptionLabel}::${context.raw.x[0]}`;
                     const meta = pointMeta ? pointMeta[key] : null;
-                    if (!meta) return `Run: ${runLabel}`;
+                    if (!meta) return `${t("common.run")}: ${runLabel}`;
                     return [
-                        `Run: ${runLabel}`,
-                        `Count: ${meta.amount}`,
-                        `Message: ${truncate_message(meta.message)}`,
+                        `${t("common.run")}: ${runLabel}`,
+                        `${t("chart.count")}: ${meta.amount}`,
+                        `${t("chart.message")}: ${truncate_message(meta.message)}`,
                     ];
                 },
             },

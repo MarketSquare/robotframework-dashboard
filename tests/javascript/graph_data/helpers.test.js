@@ -250,7 +250,7 @@ describe('get_suite_data_exclusion', () => {
             getElementById: (id) => {
                 reads++;
                 if (id === 'suiteSelectSuites') return { value: suiteSelect, options: options.map(value => ({ value })) };
-                if (id === 'suiteFolder') return { innerText: folder };
+                if (id === 'suiteFolder') return { dataset: { folder } };
                 return null;
             },
         };

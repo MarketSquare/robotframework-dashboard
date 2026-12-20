@@ -2,8 +2,8 @@ import { get_donut_folder_graph_data, get_donut_folder_fail_graph_data } from '.
 import { get_statistics_graph_data } from '../graph_data/statistics.js';
 import { get_duration_graph_data } from '../graph_data/duration.js';
 import { get_graph_config } from '../graph_data/graph_config.js';
-import { build_tooltip_meta, lookup_tooltip_meta, format_status } from '../graph_data/tooltip_helpers.js';
-import { get_suite_data_exclusion } from '../graph_data/helpers.js';
+import { build_tooltip_meta, lookup_tooltip_meta, format_status, format_status_counts } from "../graph_data/tooltip_helpers.js";
+import { get_suite_data_exclusion, set_suite_folder } from "../graph_data/helpers.js";
 import { setup_suites_in_suite_select } from '../filter/section_selects.js';
 import { format_duration } from '../common.js';
 import { dataLabelConfig } from '../variables/chartconfig.js';
@@ -13,20 +13,18 @@ import { create_chart, update_chart } from './chart_factory.js';
 import { build_most_failed_config, build_most_time_consuming_config } from './config_helpers.js';
 import { update_graphs_with_loading } from '../common.js';
 import { update_section_custom_graphs } from '../customgraphs/widgets.js';
+import { t, inline_label } from "../i18n/i18n.js";
 
 function _build_suite_folder_donut_config(folder) {
     const data = get_donut_folder_graph_data("suite", filteredSuites, folder);
     const graphData = data[0]
     const callbackData = data[1]
     const labels = graphData.labels
-    var config = get_graph_config("donut", graphData, "All Folders");
+    var config = get_graph_config("donut", graphData, t("chart.allFolders"));
     config.options.plugins.tooltip.callbacks = {
         label: function (context) {
             const label = labels[context.dataIndex]
-            const passed = callbackData[label].passed
-            const failed = callbackData[label].failed
-            const skipped = callbackData[label].skipped
-            return [`Total: ${context.raw}`, `Passed: ${passed}`, `Failed: ${failed}`, `Skipped: ${skipped}`];
+            return [`${t("chart.total")}: ${context.raw}`, ...format_status_counts(callbackData[label])];
         },
         title: function (tooltipItems) {
             const fullTitle = tooltipItems[0].label;
@@ -61,22 +59,20 @@ function _build_suite_folder_fail_donut_config() {
     const graphData = data[0]
     const callbackData = data[1]
     const labels = graphData.labels
-    if (graphData.labels.length == 0) {
-        graphData.labels = ["No Failed Folders In Last Run"]
+    const noFailedFolders = graphData.labels.length == 0;
+    if (noFailedFolders) {
+        graphData.labels = [t("chart.noFailedFolders")]
         graphData.datasets = [{
             data: [1],
             backgroundColor: ["grey"],
         }]
     }
-    var config = get_graph_config("donut", graphData, "Last Run");
+    var config = get_graph_config("donut", graphData, t("chart.lastRun"));
     config.options.plugins.tooltip.callbacks = {
         label: function (context) {
-            if (context.label == "No Failed Folders In Last Run") { return null }
+            if (noFailedFolders) { return null }
             const label = labels[context.dataIndex]
-            const passed = callbackData[label].passed
-            const failed = callbackData[label].failed
-            const skipped = callbackData[label].skipped
-            return [`Passed: ${passed}`, `Failed: ${failed}`, `Skipped: ${skipped}`];
+            return format_status_counts(callbackData[label]);
         },
         title: function (tooltipItem) {
             return tooltipItem.label;
@@ -124,7 +120,7 @@ function _build_suite_statistics_config() {
     const tooltipMeta = build_tooltip_meta(relevantSuites, 'elapsed_s', isCombined);
     var config;
     if (settings.graphTypes.suiteStatisticsGraphType == "line") {
-        config = get_graph_config("line", graphData, "", "Date", "amount", false);
+        config = get_graph_config("line", graphData, "", t("chart.date"), inline_label(t("chart.amount")), false);
         config.options.plugins.tooltip = {
             callbacks: {
                 title: function (tooltipItem) {
@@ -132,13 +128,13 @@ function _build_suite_statistics_config() {
                 },
                 footer: function(tooltipItems) {
                     const meta = lookup_tooltip_meta(tooltipMeta, tooltipItems);
-                    if (meta) return `Duration: ${format_duration(meta.elapsed_s)}`;
+                    if (meta) return `${t("chart.duration")}: ${format_duration(meta.elapsed_s)}`;
                     return '';
                 }
             }
         }
     } else if (settings.graphTypes.suiteStatisticsGraphType == "amount") {
-        config = get_graph_config("bar", graphData, "", "Run", "Amount Of Tests");
+        config = get_graph_config("bar", graphData, "", t("common.run"), t("chart.amountOfTests"));
         const filter = config.options.plugins.tooltip.filter
         config.options.plugins.tooltip = {
             filter,
@@ -148,13 +144,13 @@ function _build_suite_statistics_config() {
                 },
                 footer: function(tooltipItems) {
                     const meta = lookup_tooltip_meta(tooltipMeta, tooltipItems);
-                    if (meta) return `Duration: ${format_duration(meta.elapsed_s)}`;
+                    if (meta) return `${t("chart.duration")}: ${format_duration(meta.elapsed_s)}`;
                     return '';
                 }
             }
         }
     } else if (settings.graphTypes.suiteStatisticsGraphType == "percentages") {
-        config = get_graph_config("bar", graphData, "", "Run", "Percentage");
+        config = get_graph_config("bar", graphData, "", t("common.run"), t("chart.percentage"));
         const filter = config.options.plugins.tooltip.filter
         config.options.plugins.tooltip = {
             filter,
@@ -164,7 +160,7 @@ function _build_suite_statistics_config() {
                 },
                 footer: function(tooltipItems) {
                     const meta = lookup_tooltip_meta(tooltipMeta, tooltipItems);
-                    if (meta) return `Duration: ${format_duration(meta.elapsed_s)}`;
+                    if (meta) return `${t("chart.duration")}: ${format_duration(meta.elapsed_s)}`;
                     return '';
                 }
             }
@@ -184,9 +180,9 @@ function _build_suite_duration_config() {
     var config;
     if (settings.graphTypes.suiteDurationGraphType == "bar") {
         const limit = inFullscreen && inFullscreenGraph.includes("suiteDuration") ? 100 : 30;
-        config = get_graph_config("bar", graphData, `Max ${limit} Bars`, "Run", "Duration");
+        config = get_graph_config("bar", graphData, t("chart.maxBars", { limit }), t("common.run"), t("chart.duration"));
     } else if (settings.graphTypes.suiteDurationGraphType == "line") {
-        config = get_graph_config("line", graphData, "", "Date", "Duration");
+        config = get_graph_config("line", graphData, "", t("chart.date"), t("chart.duration"));
     }
     config.options.plugins.tooltip.callbacks.footer = function(tooltipItems) {
         const meta = lookup_tooltip_meta(tooltipMeta, tooltipItems);
@@ -208,15 +204,14 @@ function _get_suite_most_filtered_data() {
 }
 
 function _build_suite_most_failed_config() {
-    return build_most_failed_config("suiteMostFailed", "suite", "Suite", _get_suite_most_filtered_data(), false);
+    return build_most_failed_config("suiteMostFailed", "suite", t("common.suite"), _get_suite_most_filtered_data(), false);
 }
 function _build_suite_most_time_consuming_config() {
-    return build_most_time_consuming_config("suiteMostTimeConsuming", "suite", "Suite", _get_suite_most_filtered_data(), "onlyLastRunSuite");
+    return build_most_time_consuming_config("suiteMostTimeConsuming", "suite", t("common.suite"), _get_suite_most_filtered_data(), "onlyLastRunSuite");
 }
 
 function create_suite_folder_donut_graph(folder) {
-    const suiteFolder = document.getElementById("suiteFolder")
-    suiteFolder.innerText = folder == "" || folder == undefined ? "All" : folder;
+    set_suite_folder(folder);
     if (folder || folder == "") { // not first load so update the graphs accordingly as well
         setup_suites_in_suite_select();
         update_suite_folder_fail_donut_graph();
@@ -238,8 +233,7 @@ function create_suite_most_failed_graph() { create_chart("suiteMostFailedGraph",
 function create_suite_most_time_consuming_graph() { create_chart("suiteMostTimeConsumingGraph", _build_suite_most_time_consuming_config); }
 
 function update_suite_folder_donut_graph(folder) {
-    const suiteFolder = document.getElementById("suiteFolder")
-    suiteFolder.innerText = folder == "" || folder == undefined ? "All" : folder;
+    set_suite_folder(folder);
     if (folder || folder == "") {
         setup_suites_in_suite_select();
         update_suite_folder_fail_donut_graph();

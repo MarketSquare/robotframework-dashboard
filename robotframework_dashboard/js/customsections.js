@@ -4,10 +4,11 @@ import { set_local_storage_item } from './localstorage.js';
 import { generate_id, apply_bg_class, fill_color_picker, build_move_controls_html } from './common.js';
 import { STAT_WIDGET_COLORS, STAT_WIDGET_BG_COLORS } from './variables/statwidgetdefs.js';
 import { apply_widget_control_icons } from './theme.js';
+import { t } from "./i18n/i18n.js";
 
 function build_section_divider_html(section, editMode) {
     const deleteBtn = editMode
-        ? `<a class="delete-custom-section information" role="button" aria-label="Remove section" data-title="Remove section" data-section-id="${escape_html(section.id)}"></a>`
+        ? `<a class="delete-custom-section information" role="button" aria-label="${t("widgets.removeSection")}" data-title="${t("widgets.removeSection")}" data-section-id="${escape_html(section.id)}"></a>`
         : '';
     const moveBtns = editMode ? build_move_controls_html(deleteBtn) : '';
     return `<div class="custom-section-divider ${escape_html(section.textColor || 'white-text')}">
@@ -76,7 +77,7 @@ function setup_add_custom_section_modal() {
 
     document.getElementById('addCustomSectionConfirm')?.addEventListener('click', () => {
         const titleInput   = document.getElementById('addCustomSectionTitle');
-        const title        = titleInput?.value.trim() || 'Section';
+        const title        = titleInput?.value.trim() || t("widgets.section");
         const bgColorBtn   = document.querySelector('#addCustomSectionBgColorPicker .stat-color-btn.active');
         const bgColor      = bgColorBtn?.dataset.color || '';
         const textColorBtn = document.querySelector('#addCustomSectionTextColorPicker .stat-color-btn.active');

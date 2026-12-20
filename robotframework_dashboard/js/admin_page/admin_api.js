@@ -1,5 +1,6 @@
 import { add_alert, escape_html, textRender } from "./admin_common.js";
 import { confirm_action } from "./admin_eventlisteners.js";
+import { datatables_language, t } from "../i18n/i18n.js";
 
 let runTable;
 let logTable;
@@ -15,7 +16,7 @@ async function request_json(method, endpoint, body) {
     }
     const response = await fetch(endpoint, options);
     const text = await response.text();
-    if (!response.ok) throw new Error(`Error: ${response.status}, ${text}`);
+    if (!response.ok) throw new Error(t("admin.requestError", { status: response.status, text }));
     return JSON.parse(text);
 }
 
@@ -47,7 +48,7 @@ function add_output_file() {
     const file = fileInput.files[0]
 
     if (!file) {
-        add_alert("Please select a file first", "warning")
+        add_alert(t("admin.selectFile"), "warning")
         document.getElementById("addFileSpinner").hidden = true
         return
     }
@@ -133,7 +134,7 @@ async function remove_outputs() {
         // the server rejects limits below 1 (issue #333); catch it here so the
         // other fields are not cleared for nothing
         if (!(Number(removeLimit) >= 1)) {
-            add_alert("The limit must be a number of at least 1", "warning")
+            add_alert(t("admin.limitTooLow"), "warning")
             return
         }
         data["limit"] = removeLimit
@@ -146,14 +147,12 @@ async function remove_outputs() {
     }
     if (tags.length > 0) { data["tags"] = tags }
     if (Object.keys(data).length == 0) {
-        add_alert("Nothing to remove: fill in at least one of the remove fields first", "warning")
+        add_alert(t("admin.nothingToRemove"), "warning")
         return
     }
     // the confirm modal renders HTML, so keep the user-typed values out of it
     const criteria = Object.keys(data).join(", ")
-    const confirmed = await confirm_action(`Are you sure you want to remove the outputs matching the given ${criteria}?<br><br>
-                This is irreversible!
-                `);
+    const confirmed = await confirm_action(t("admin.confirmRemoveOutputs", { criteria }));
     if (!confirmed) { return }
     document.getElementById("removeSpinner").hidden = false
     document.getElementById("removeRunStarts").value = ""
@@ -167,9 +166,7 @@ async function remove_outputs() {
 }
 
 async function remove_all_outputs() {
-    const confirmed = await confirm_action(`Are you sure you want to remove ALL outputs from the database?<br><br>
-                This is irreversible and will remove all outputs stored in the database!
-                `);
+    const confirmed = await confirm_action(t("admin.confirmRemoveAllOutputs"));
     if (confirmed) {
         try {
             document.getElementById("removeAllOutputsSpinner").hidden = false
@@ -178,7 +175,7 @@ async function remove_all_outputs() {
             });
             send_request("DELETE", "/remove-outputs", body, "removeAllOutputsSpinner")
         } catch (e) {
-            add_alert("Failed to remove all outputs: " + escape_html(e), "danger")
+            add_alert(t("admin.removeOutputsFailed", { error: escape_html(e) }), "danger")
         }
     }
 }
@@ -208,14 +205,15 @@ async function get_outputs() {
     } else {
         runTable = new DataTable("#runTable", {
             columns: [
-                { title: "Run Index" },
-                { title: "Run Start", render: textRender },
-                { title: "Run Name", render: textRender },
-                { title: "Run Alias", render: textRender },
-                { title: "Run Tags", render: textRender },
-                { title: "Custom Filters", render: textRender },
+                { title: t("admin.runIndex") },
+                { title: t("settings.runStart"), render: textRender },
+                { title: t("settings.runName"), render: textRender },
+                { title: t("admin.runAlias"), render: textRender },
+                { title: t("filters.runTags"), render: textRender },
+                { title: t("filters.customFilters"), render: textRender },
             ],
             data: data,
+            language: datatables_language(),
         });
     }
 }
@@ -235,7 +233,7 @@ async function send_request(method, endpoint, body, spinner, notifications = tru
         console.log(response.console)
         if (notifications) {
             if (response.console.includes("ERROR")) {
-                add_alert("SUCCESS: The processing was handled but some errors occurred, see the browser console for more details!", "warning")
+                add_alert(t("admin.processedWithErrors"), "warning")
             } else {
                 add_alert(escape_html(response.message), "success")
             }
@@ -270,10 +268,11 @@ async function get_logs() {
     } else {
         logTable = new DataTable("#logTable", {
             columns: [
-                { title: "Log Index" },
-                { title: "Log Name", render: textRender },
+                { title: t("admin.logIndex") },
+                { title: t("admin.logName"), render: textRender },
             ],
             data: data,
+            language: datatables_language(),
         });
     }
 }
@@ -300,7 +299,7 @@ function add_log_file() {
     const file = fileInput.files[0]
 
     if (!file) {
-        add_alert("Please select a file first", "warning")
+        add_alert(t("admin.selectFile"), "warning")
         document.getElementById("addLogFileSpinner").hidden = true
         return
     }
@@ -323,9 +322,7 @@ function remove_log() {
 }
 
 async function remove_all_logs() {
-    const confirmed = await confirm_action(`Are you sure you want to remove ALL logs from the database?<br><br>
-                This is irreversible and will remove all logs stored in the database!
-                `);
+    const confirmed = await confirm_action(t("admin.confirmRemoveAllLogs"));
     if (confirmed) {
         try {
             document.getElementById("removeAllLogsSpinner").hidden = false
@@ -334,7 +331,7 @@ async function remove_all_logs() {
             });
             send_request("DELETE", "/remove-log", body, "removeAllLogsSpinner")
         } catch (e) {
-            add_alert("Failed to remove all logs: " + escape_html(e), "danger")
+            add_alert(t("admin.removeLogsFailed", { error: escape_html(e) }), "danger")
         }
     }
 }
@@ -365,7 +362,7 @@ async function refresh_admin_tables() {
     document.getElementById("refreshAdminTablesSpinner").hidden = false
     await Promise.all([get_outputs(), get_logs()])
     document.getElementById("refreshAdminTablesSpinner").hidden = true
-    add_alert("Admin page tables refreshed!", "success")
+    add_alert(t("admin.tablesRefreshed"), "success")
 }
 
 export {

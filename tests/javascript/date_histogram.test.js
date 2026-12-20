@@ -17,24 +17,25 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-// the bucket unit of a window, as its label
-function unit_label_for(spanMs) {
-    return pick_bucket_unit(spanMs).label;
+// the bucket unit of a window, like "5 minute"
+function unit_for(spanMs) {
+    const { unit, count } = pick_bucket_unit(spanMs);
+    return `${count} ${unit}`;
 }
 
 describe('pick_bucket_unit', () => {
     it('picks the smallest unit that keeps the window at or below 60 bars', () => {
-        expect(unit_label_for(30 * MINUTE)).toBe('1 minute');
-        expect(unit_label_for(4 * HOUR)).toBe('5 minutes');
-        expect(unit_label_for(12 * HOUR)).toBe('15 minutes');
-        expect(unit_label_for(2 * DAY)).toBe('1 hour');
-        expect(unit_label_for(10 * DAY)).toBe('6 hours');
-        expect(unit_label_for(45 * DAY)).toBe('1 day');
-        expect(unit_label_for(365 * DAY)).toBe('1 week');
+        expect(unit_for(30 * MINUTE)).toBe('1 minute');
+        expect(unit_for(4 * HOUR)).toBe('5 minute');
+        expect(unit_for(12 * HOUR)).toBe('15 minute');
+        expect(unit_for(2 * DAY)).toBe('1 hour');
+        expect(unit_for(10 * DAY)).toBe('6 hour');
+        expect(unit_for(45 * DAY)).toBe('1 day');
+        expect(unit_for(365 * DAY)).toBe('1 week');
     });
 
     it('falls back to the largest unit for a window no unit can cover', () => {
-        expect(unit_label_for(20 * 365 * DAY)).toBe('1 month');
+        expect(unit_for(20 * 365 * DAY)).toBe('1 month');
     });
 });
 

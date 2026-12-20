@@ -41,6 +41,7 @@ import {
 import { apply_url_filters, update_url_from_filters } from "../filter/url.js";
 import { confirm_action } from "./confirm_modal.js";
 import { setup_merge_profiles_modal } from "./merge_profiles.js";
+import { t } from "../i18n/i18n.js";
 
 // every control of the filter modal, so closing it without a change can skip the re-filter
 function capture_filter_modal_state() {
@@ -83,7 +84,7 @@ function setup_filter_modal() {
         clear_all_filters();
         clear_active_profile();
         schedule_date_histogram_refresh();
-        add_alert("Filters have been set to default values!", "success")
+        add_alert(t("filters.resetDone"), "success")
         update_profile_select_display();
     });
     // eventlistener for all runs button
@@ -144,7 +145,7 @@ function setup_filter_modal() {
                 }
                 if (response.success == "1") {
                     console.log(response.console)
-                    add_alert(`${escape_html(response.message)} Reloading dashboard in 3 seconds!`, "success")
+                    add_alert(`${escape_html(response.message)} ${t("alerts.reloading")}`, "success")
                     setTimeout(() => {
                         location.reload();
                     }, 3000);
@@ -193,7 +194,7 @@ function setup_filter_modal() {
     document.getElementById("saveFilterProfile").addEventListener("click", function () {
         const name = document.getElementById("filterProfileName").value.trim();
         if (!name) {
-            add_alert("Please enter a profile name!", "warning");
+            add_alert(t("filters.enterProfileName"), "warning");
             return;
         }
         const profileData = build_profile_from_checks();
@@ -201,7 +202,7 @@ function setup_filter_modal() {
         populate_filter_profile_select();
         exit_profile_edit_mode();
         update_profile_select_display();
-        add_alert(`Filter profile "${escape_html(name)}" saved!`, "success");
+        add_alert(t("filters.profileSaved", { name: escape_html(name) }), "success");
     });
     document.getElementById("filterProfileList").addEventListener("click", async function (event) {
         const applyEl = event.target.closest(".filter-profile-apply");
@@ -210,13 +211,13 @@ function setup_filter_modal() {
             event.preventDefault();
             event.stopPropagation();
             const name = deleteEl.dataset.profile;
-            const confirmed = await confirm_action(`Are you sure you want to delete filter profile "${escape_html(name)}"?`);
+            const confirmed = await confirm_action(t("filters.confirmDeleteProfile", { name: escape_html(name) }));
             if (confirmed) {
                 delete_filter_profile(name);
                 clear_active_profile();
                 populate_filter_profile_select();
                 update_profile_select_display();
-                add_alert(`Filter profile "${escape_html(name)}" deleted!`, "success");
+                add_alert(t("filters.profileDeleted", { name: escape_html(name) }), "success");
             }
             return;
         }
@@ -228,7 +229,7 @@ function setup_filter_modal() {
             if (profile) {
                 apply_filter_profile(profile, name);
                 schedule_date_histogram_refresh();
-                add_alert(`Filter profile "${escape_html(name)}" applied`, "success");
+                add_alert(t("filters.profileApplied", { name: escape_html(name) }), "success");
                 update_profile_select_display();
                 populate_filter_profile_select();
                 update_filters_button_indicator();
@@ -238,7 +239,7 @@ function setup_filter_modal() {
     document.getElementById("updateFilterProfile").addEventListener("click", function () {
         update_active_profile();
         populate_filter_profile_select();
-        add_alert(`Filter profile updated!`, "success");
+        add_alert(t("filters.profileUpdated"), "success");
     });
     setup_merge_profiles_modal();
     document.getElementById("runs").addEventListener("change", function () {

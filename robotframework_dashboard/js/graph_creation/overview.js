@@ -42,6 +42,7 @@ import { runs, use_logs } from '../variables/data.js';
 import { get_rerun_summary } from '../graph_data/helpers.js';
 import { get_hidden_custom_filters, get_transformed_data } from '../filter/pipeline.js';
 import { clear_all_filters, update_filter_active_indicator } from '../filter/controls.js';
+import { t, t_count, format_decimal, inline_label } from "../i18n/i18n.js";
 
 // rerun summary (rebot --merge attempt history) per run. The run cards get their run_start from
 // the filtered runs, which the milliseconds/timezone settings reformat (and convert to the viewer's
@@ -159,6 +160,7 @@ function generate_overview_card_html(
     customFilters = null,
 ) {
     const normalizedProjectVersion = projectVersion ?? "None";
+    const shownProjectVersion = normalizedProjectVersion === "None" ? t("common.none") : normalizedProjectVersion;
     // ensure overview stats and project bar card ids unique
     const projectNameForElementId = isForOverview ? `${sectionPrefix}${projectName}` : projectName;
     const showRunNumber = !(isForOverview && isTotalStats);
@@ -166,11 +168,11 @@ function generate_overview_card_html(
     let smallVersionHtml = `
         <div id="${escape_html(projectName)}RunCardVersion${idPostfix}"
         class="run-card-small-version"
-        title="Click to filter for project and version"
+        title="${t("overview.filterVersion")}"
         data-projectVersion="${escape_html(normalizedProjectVersion)}"
         data-js-target="apply-version-filter">
-            <div class="text-muted">Version:</div>
-            <div>${escape_html(normalizedProjectVersion)}</div>
+            <div class="text-muted">${t("overview.version")}:</div>
+            <div>${escape_html(shownProjectVersion)}</div>
         </div>`;
     if (isTotalStats) {
         smallVersionHtml = '';
@@ -183,7 +185,7 @@ function generate_overview_card_html(
         const customFilterRows = Object.keys(parsedCustomFilters).sort()
             .filter(key => !hiddenCustomFilters.includes(key))
             .map(key => `
-                <div class="run-card-custom-filter" title="Custom filter attribute">
+                <div class="run-card-custom-filter" title="${t("overview.customFilter")}">
                     <span class="text-muted">${escape_html(key)}:</span> ${escape_html(parsedCustomFilters[key])}
                 </div>
             `).join('');
@@ -209,17 +211,17 @@ function generate_overview_card_html(
         if (originalProjectName.startsWith('project_')) {
             // Tagged projects: display name with inline version
             cardTitle = `
-                <h5 class="card-title mb-0 fw-semibold">${escape_html(stats[5])}, <span class="text-muted">Version:</span> ${escape_html(normalizedProjectVersion)}</h5>
+                <h5 class="card-title mb-0 fw-semibold">${escape_html(stats[5])}, <span class="text-muted">${t("overview.version")}:</span> ${escape_html(shownProjectVersion)}</h5>
             `;
         } else if (projectHasVersions || projectEverHasVersions) {
             // Non-tagged projects with versions: interactive version title
             cardTitle = `
                 <div class="mx-auto run-card-version-title"
-                title="Click to filter for project and version"
+                title="${t("overview.filterVersion")}"
                 data-js-target="apply-version-filter">
-                    <h5 class="card-title mb-0 d-inline text-muted">Version:</h5>
+                    <h5 class="card-title mb-0 d-inline text-muted">${t("overview.version")}:</h5>
                     <h5 class="card-title mb-0 d-inline fw-semibold">
-                        ${escape_html(normalizedProjectVersion)}
+                        ${escape_html(shownProjectVersion)}
                     </h5>
                 </div>
             `;
@@ -231,19 +233,19 @@ function generate_overview_card_html(
         }
         smallVersionHtml = '';
     }
-    const totalStatsHeader = isTotalStats ? `<div>Run Stats</div>` : '';
-    const totalStatsAverage = isTotalStats ? `<div>Average Run Duration</div>` : '';
+    const totalStatsHeader = isTotalStats ? `<div>${t("overview.runStats")}</div>` : '';
+    const totalStatsAverage = isTotalStats ? `<div>${t("overview.averageRunDuration")}</div>` : '';
     // opened by the delegated listener of setup_overview_log_links, the path stays data
     const logLinkHtml = log_name ? `<a href="#" class="run-card-log-link" data-log-path="${escape_html(log_path)}">${escape_html(log_name)}</a>` : '';
     // relative run time (e.g. "3 hours 20 minutes ago") with the exact datetime as tooltip
     const relativeRunTime = isTotalStats ? '' : format_relative_time(runStart);
     const runTimeHtml = relativeRunTime
-        ? `<div class="run-card-run-time information" data-title="Run executed at ${format_run_start_exact(runStart)}">${relativeRunTime}</div>`
+        ? `<div class="run-card-run-time information" data-title="${t("overview.executedAt", { time: format_run_start_exact(runStart) })}">${relativeRunTime}</div>`
         : '';
     // tests re-executed with robot --rerunfailed (rebot --merge history), shown like the other status lines
     const reruns = isTotalStats ? { reran: 0 } : get_rerun_summary_for_run(runStart);
     const rerunLineHtml = reruns.reran > 0
-        ? `<div class="blue-text text-nowrap information" data-title="${reruns.reran} tests were re-executed after failing, ${reruns.recovered} of them passed on a rerun">Rerun: ${reruns.reran} (fixed ${reruns.recovered})</div>`
+        ? `<div class="blue-text text-nowrap information" data-title="${t("overview.rerunsInfo", { reran: reruns.reran, recovered: reruns.recovered })}">${t("overview.reruns", { reran: reruns.reran, recovered: reruns.recovered })}</div>`
         : '';
     return `
     <div class="col-4 overview-card" id="${escape_html(projectNameForElementId)}Card${idPostfix}" data-project-version="${escape_html(normalizedProjectVersion)}"
@@ -263,16 +265,16 @@ function generate_overview_card_html(
                     <div class="col-3 d-flex align-items-center">
                         <div>
                             ${totalStatsHeader}
-                            <div class="green-text">Passed: ${stats[0]}</div>
-                            <div class="red-text">Failed: ${stats[1]}</div>
-                            <div class="yellow-text">Skipped: ${stats[2]}</div>
+                            <div class="green-text">${t("status.passed")}: ${stats[0]}</div>
+                            <div class="red-text">${t("status.failed")}: ${stats[1]}</div>
+                            <div class="yellow-text">${t("status.skipped")}: ${stats[2]}</div>
                             ${rerunLineHtml}
                         </div>
                     </div>
                     <div class="col-5 d-flex align-items-center" style="overflow:auto;">
                         <div>
                             ${totalStatsAverage}
-                            <div class="${compares}" id="${escape_html(projectNameForElementId)}RunCardCompares${idPostfix}" title="${isTotalStats ? 'Average duration across runs' : 'Run duration'}">
+                            <div class="${compares}" id="${escape_html(projectNameForElementId)}RunCardCompares${idPostfix}" title="${t(isTotalStats ? "overview.averageDuration" : "overview.runDuration")}">
                                 <span class="clock-icon">
                                     ${svg}
                                 </span>
@@ -280,7 +282,7 @@ function generate_overview_card_html(
                                     ${rounded_duration}
                                 </i>
                             </div>
-                            <div>Passed Runs: ${passed_runs}%</div>
+                            <div>${t("stats.run.passedRuns")}: ${format_decimal(passed_runs)}%</div>
                             ${smallVersionHtml}
                             ${customFiltersHtml}
                             ${logLinkHtml}
@@ -313,26 +315,25 @@ function _update_overview_heading(containerId, titleId, titleText) {
     const overviewCardsContainer = document.getElementById(containerId);
     if (!overviewCardsContainer) return;
     const amountOfProjectsShown = overviewCardsContainer.querySelectorAll(".overview-card").length;
-    const pluralPostFix = amountOfProjectsShown !== 1 ? 's' : '';
     document.getElementById(titleId).innerHTML = titleText;
     const subTitleEl = document.getElementById(titleId.replace('Title', 'SubTitle'));
-    if (subTitleEl) subTitleEl.innerHTML = `showing ${amountOfProjectsShown} project${pluralPostFix}`;
+    if (subTitleEl) subTitleEl.innerHTML = t_count("overview.showingProjects", amountOfProjectsShown);
 }
 
 function create_overview_latest_runs_section() {
     const filtersHtml = `
         <div class="col-auto me-1 sort-filter" id="overviewLatestSortFilterContainer">
             <div class="btn-group">
-                <label class="form-label mb-0 information info-label" for="overviewLatestSectionOrder" id="overviewLatestSortInfo">Sort <span class="info-icon-small ms-1"></span></label>
+                <label class="form-label mb-0 information info-label" for="overviewLatestSectionOrder" id="overviewLatestSortInfo">${t("overview.sort")} <span class="info-icon-small ms-1"></span></label>
             </div>
             <div class="btn-group">
                 <select class="form-select form-select-sm section-order-filter"
                     id="overviewLatestSectionOrder">
-                    <option value="newest" selected>Most Recent</option>
-                    <option value="oldest">Oldest</option>
-                    <option value="most failed">Most Failed</option>
-                    <option value="most skipped">Most Skipped</option>
-                    <option value="most passed">Most Passed</option>
+                    <option value="newest" selected>${t("overview.newest")}</option>
+                    <option value="oldest">${t("overview.oldest")}</option>
+                    <option value="most failed">${t("overview.mostFailed")}</option>
+                    <option value="most skipped">${t("overview.mostSkipped")}</option>
+                    <option value="most passed">${t("overview.mostPassed")}</option>
                 </select>
             </div>
         </div>
@@ -358,16 +359,17 @@ function create_overview_total_stats_section() {
     update_overview_total_heading();
 }
 
+function project_totals_text(totalRuns, passRate) {
+    return t("overview.projectTotals", { total: totalRuns, passRate: format_decimal(passRate) });
+}
+
 // create project bar (the collapsables below overview statistic) in overview
 function create_project_bar(projectName, projectRuns, totalRunsAmount, passRate) {
-    // added here instead of adding to informationMap, since the dynamic IDs don't work with the map
+    // added here instead of in variables/information.js, since the dynamic IDs don't work with the map
     const displayProjectName = (!settings.show.prefixes && projectName.startsWith('project_'))
         ? projectName.replace(/^project_/, '')
         : projectName;
-    const projectInformation = `Shows all runs for '${displayProjectName}'.
-- Click a card to filter to that project and open the dashboard.
-- Click the version element in a card to also filter by that version.
-See Settings > Overview for more options.`;
+    const projectInformation = t("overview.projectInformation", { project: displayProjectName });
 
     const projectCard = `
     <div class="card mb-3 overview-bar overview-project-card" id="${escape_html(projectName)}Section">
@@ -383,20 +385,20 @@ See Settings > Overview for more options.`;
                             <h4 class="d-inline">${escape_html(displayProjectName)}</h4>
                             <span class="info-icon-small ms-1"></span>
                         </span>
-                        <h6>Total Runs: ${totalRunsAmount} | Passed Runs: ${passRate}%</h6>
+                        <h6>${project_totals_text(totalRunsAmount, passRate)}</h6>
                     </div>
                     <div class="d-flex flex-wrap align-items-start col align-items-center">
                         <div class="col-auto me-1 sort-filter">
                             <div class="btn-group">
-                                <label class="form-label mb-0 information info-label" for="${escape_html(projectName)}SectionOrder" data-title="Sort runs by: Most Recent, Oldest, Most Failed, Most Skipped, or Most Passed.">Sort <span class="info-icon-small ms-1"></span></label>
+                                <label class="form-label mb-0 information info-label" for="${escape_html(projectName)}SectionOrder" data-title="${t("overview.sortRunsInfo")}">${t("overview.sort")} <span class="info-icon-small ms-1"></span></label>
                             </div>
                             <div class="btn-group">
                                 <select class="form-select form-select-sm section-order-filter" id="${escape_html(projectName)}SectionOrder">
-                                    <option value="newest" selected>Most Recent</option>
-                                    <option value="oldest">Oldest</option>
-                                    <option value="most failed">Most Failed</option>
-                                    <option value="most skipped">Most Skipped</option>
-                                    <option value="most passed">Most Passed</option>
+                                    <option value="newest" selected>${t("overview.newest")}</option>
+                                    <option value="oldest">${t("overview.oldest")}</option>
+                                    <option value="most failed">${t("overview.mostFailed")}</option>
+                                    <option value="most skipped">${t("overview.mostSkipped")}</option>
+                                    <option value="most passed">${t("overview.mostPassed")}</option>
                                 </select>
                             </div>
                         </div>
@@ -696,10 +698,10 @@ function create_overview_run_donut(run, chartElementPostfix, projectName) {
             chartData.datasets[0].borderColor.push(border);
         }
     };
-    pushIf('passed', passed, passedBackgroundColor, passedBackgroundBorderColor);
-    pushIf('skipped', skipped, skippedBackgroundColor, skippedBackgroundBorderColor);
-    pushIf('failed', failed, failedBackgroundColor, failedBackgroundBorderColor);
-    const config = get_graph_config('donut', chartData, 'Run Status');
+    pushIf(inline_label(t("status.passed")), passed, passedBackgroundColor, passedBackgroundBorderColor);
+    pushIf(inline_label(t("status.skipped")), skipped, skippedBackgroundColor, skippedBackgroundBorderColor);
+    pushIf(inline_label(t("status.failed")), failed, failedBackgroundColor, failedBackgroundBorderColor);
+    const config = get_graph_config('donut', chartData, t("chart.runStatus"));
     delete config.options.plugins.datalabels;
     config.options.plugins.legend.display = false;
     // the run cards can hold hundreds of donuts of which only a few are on screen, so a donut
@@ -743,11 +745,11 @@ function destroy_overview_donuts(container) {
 }
 
 function update_overview_latest_heading() {
-    _update_overview_heading("overviewLatestRunCardsContainer", "overviewLatestTitle", "Latest Runs");
+    _update_overview_heading("overviewLatestRunCardsContainer", "overviewLatestTitle", t("overview.latestRuns"));
 }
 
 function update_overview_total_heading() {
-    _update_overview_heading("overviewTotalRunCardsContainer", "overviewTotalTitle", "Total Statistics");
+    _update_overview_heading("overviewTotalRunCardsContainer", "overviewTotalTitle", t("overview.totalStatistics"));
 }
 
 function update_overview_sections_visibility() {
@@ -786,7 +788,7 @@ function update_grouped_data_for_filter() {
                 const totalRunsAmount = projectRuns.length;
                 const passedRunsAmount = projectRuns.filter(run => get_run_status(run) === "passed").length;
                 const passRate = ((passedRunsAmount / totalRunsAmount) * 100).toFixed(2);
-                subtitleEl.textContent = `Total Runs: ${totalRunsAmount} | Passed Runs: ${passRate}%`;
+                subtitleEl.textContent = project_totals_text(totalRunsAmount, passRate);
             }
             create_project_cards_container(projectName, projectRuns);
         }

@@ -7,24 +7,27 @@ import {
     get_custom_graph_aggs,
     get_custom_graph_agg,
     get_custom_graph_agg_fields,
+    get_custom_graph_label,
+    get_custom_graph_source_label,
 } from "./fields.js";
+import { t, inline_label } from "../i18n/i18n.js";
 
 const CUSTOM_GRAPH_SPEC_VERSION = 1;
 const CUSTOM_GRAPH_SECTIONS = ["run", "suite", "test", "keyword", "unified"];
 const CUSTOM_GRAPH_VIZ_TYPES = [
-    { key: "line", label: "Line" },
-    { key: "bar", label: "Bar" },
-    { key: "stacked_bar", label: "Stacked bar" },
-    { key: "hbar", label: "Horizontal bar" },
-    { key: "donut", label: "Donut" },
-    { key: "heatmap", label: "Heatmap" },
-    { key: "table", label: "Table" },
+    { key: "line", labelKey: "graphViz.line" },
+    { key: "bar", labelKey: "graphViz.bar" },
+    { key: "stacked_bar", labelKey: "graphViz.stackedBar" },
+    { key: "hbar", labelKey: "graphViz.horizontalBar" },
+    { key: "donut", labelKey: "graphViz.donut" },
+    { key: "heatmap", labelKey: "graphViz.heatmap" },
+    { key: "table", labelKey: "graphViz.table" },
 ];
 const CUSTOM_GRAPH_ORDERS = [
-    { key: "auto", label: "Automatic" },
-    { key: "value_desc", label: "Highest value first" },
-    { key: "value_asc", label: "Lowest value first" },
-    { key: "label", label: "Alphabetical" },
+    { key: "auto", labelKey: "graphOrders.automatic" },
+    { key: "value_desc", labelKey: "graphOrders.highestValueFirst" },
+    { key: "value_asc", labelKey: "graphOrders.lowestValueFirst" },
+    { key: "label", labelKey: "graphOrders.alphabetical" },
 ];
 const CUSTOM_GRAPH_PERCENT_VIZ_TYPES = ["bar", "stacked_bar", "hbar"];
 const CUSTOM_GRAPH_MAX_TITLE = 60;
@@ -62,9 +65,9 @@ function has_custom_graph_repeated_risky_group(pattern) {
 
 // returns the problem with a "matches regex" filter value, or "" when it can be used
 function get_custom_graph_regex_problem(pattern) {
-    if (pattern.length > CUSTOM_GRAPH_MAX_REGEX) return `regular expressions can be at most ${CUSTOM_GRAPH_MAX_REGEX} characters`;
-    if (has_custom_graph_repeated_risky_group(pattern)) return `"${pattern}" repeats a group that already repeats or has alternatives (like (a+)+ or (a|b)*), which can freeze the dashboard`;
-    try { new RegExp(pattern); } catch { return `"${pattern}" is not a valid regular expression`; }
+    if (pattern.length > CUSTOM_GRAPH_MAX_REGEX) return t("graphErrors.regexLength", { max: CUSTOM_GRAPH_MAX_REGEX });
+    if (has_custom_graph_repeated_risky_group(pattern)) return t("graphErrors.regexRisky", { pattern });
+    try { new RegExp(pattern); } catch { return t("graphErrors.regexInvalid", { pattern }); }
     return "";
 }
 
@@ -83,7 +86,7 @@ function create_default_custom_graph_spec(section = "run") {
         v: CUSTOM_GRAPH_SPEC_VERSION,
         id: "",
         section,
-        title: "Custom graph",
+        title: t("customGraph.defaultTitle"),
         source: "tests",
         where: [],
         x: { field: "run" },
@@ -97,17 +100,17 @@ function create_default_custom_graph_spec(section = "run") {
     };
 }
 
-function validate_custom_graph_group(raw, source, label, errors) {
+function validate_custom_graph_group(raw, source, part, errors) {
     if (!raw || typeof raw !== "object" || !raw.field) return null;
     const field = get_custom_graph_field(source, raw.field);
     if (!is_custom_graph_groupable(field)) {
-        errors.push(`${label}: "${raw.field}" is not a field that can be grouped on for ${source}`);
+        errors.push(t("graphErrors.notGroupable", { part, field: raw.field, source: inline_label(get_custom_graph_source_label(source)) }));
         return { field: String(raw.field) };
     }
     const group = { field: field.key };
     if (field.type === "kv") {
         group.key = String(raw.key ?? "").trim();
-        if (!group.key) errors.push(`${label}: choose which ${field.label.toLowerCase()} key to group on`);
+        if (!group.key) errors.push(t("graphErrors.groupKey", { part, field: inline_label(get_custom_graph_label(field)) }));
     }
     if (field.type === "datetime") {
         group.bucket = CUSTOM_GRAPH_DATE_BUCKETS.some(bucket => bucket.key === raw.bucket) ? raw.bucket : "day";
@@ -123,19 +126,19 @@ function validate_custom_graph_condition(raw, source, errors) {
     };
     const field = get_custom_graph_field(source, condition.field);
     if (!field || get_custom_graph_ops(field.type).length === 0) {
-        errors.push(`Filter: "${condition.field}" is not a field that can be filtered on for ${source}`);
+        errors.push(t("graphErrors.notFilterable", { field: condition.field, source: inline_label(get_custom_graph_source_label(source)) }));
         return condition;
     }
     if (!get_custom_graph_ops(field.type).some(op => op.key === condition.op)) {
-        errors.push(`Filter: "${condition.op}" is not a valid operator for ${field.label.toLowerCase()}`);
+        errors.push(t("graphErrors.operator", { op: condition.op, field: inline_label(get_custom_graph_label(field)) }));
     }
     if (field.type === "kv") {
         condition.key = String(raw.key ?? "").trim();
-        if (!condition.key) errors.push(`Filter: choose which ${field.label.toLowerCase()} key to filter on`);
+        if (!condition.key) errors.push(t("graphErrors.filterKey", { field: inline_label(get_custom_graph_label(field)) }));
     }
     if (condition.op === "matches" && condition.value.trim() !== "") {
         const problem = get_custom_graph_regex_problem(condition.value.trim());
-        if (problem) errors.push(`Filter: ${problem}`);
+        if (problem) errors.push(t("graphErrors.filter", { problem }));
     }
     return condition;
 }
@@ -146,11 +149,11 @@ function validate_custom_graph_spec(raw) {
     const errors = [];
     const defaults = create_default_custom_graph_spec();
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-        return { spec: defaults, errors: ["The graph definition is not an object"] };
+        return { spec: defaults, errors: [t("graphErrors.notAnObject")] };
     }
     // a newer spec version may mean something else by the same keys, so it is not reinterpreted
     if (Number(raw.v) > CUSTOM_GRAPH_SPEC_VERSION) {
-        return { spec: defaults, errors: ["This graph was made with a newer version of the dashboard"] };
+        return { spec: defaults, errors: [t("graphErrors.newerVersion")] };
     }
     const spec = {
         v: CUSTOM_GRAPH_SPEC_VERSION,
@@ -169,44 +172,44 @@ function validate_custom_graph_spec(raw) {
         useSectionFilters: raw.useSectionFilters === true,
     };
     if (!CUSTOM_GRAPH_SOURCES.some(source => source.key === raw.source)) {
-        errors.push(`Data: "${raw.source}" is not a known source`);
+        errors.push(t("graphErrors.source", { source: raw.source }));
         spec.source = defaults.source;
         return { spec, errors };
     }
 
     spec.where = (Array.isArray(raw.where) ? raw.where : [])
         .map(condition => validate_custom_graph_condition(condition, spec.source, errors));
-    spec.x = validate_custom_graph_group(raw.x, spec.source, "X axis", errors);
-    spec.series = validate_custom_graph_group(raw.series, spec.source, "Split by", errors);
+    spec.x = validate_custom_graph_group(raw.x, spec.source, t("customGraph.xAxis"), errors);
+    spec.series = validate_custom_graph_group(raw.series, spec.source, t("customGraph.splitBy"), errors);
     if (spec.x && spec.series && spec.x.field === spec.series.field && spec.x.key === spec.series.key) {
-        errors.push("Split by: choose a different field than the X axis");
+        errors.push(t("graphErrors.sameField"));
     }
 
     const agg = get_custom_graph_agg(raw.metric?.agg);
     const statusGrouped = is_custom_graph_status_grouped(spec);
     if (!agg || !get_custom_graph_aggs(spec.source).includes(agg)) {
-        errors.push(`Metric: "${raw.metric?.agg}" is not available for ${spec.source}`);
+        errors.push(t("graphErrors.metric", { metric: raw.metric?.agg, source: inline_label(get_custom_graph_source_label(spec.source)) }));
     } else if (!get_custom_graph_aggs(spec.source, statusGrouped).includes(agg)) {
-        errors.push(`Metric: ${spec.source} grouped by status can only show count, passed, failed or skipped`);
+        errors.push(t("graphErrors.statusMetric", { source: inline_label(get_custom_graph_source_label(spec.source)) }));
     } else {
         spec.metric = { agg: agg.key };
         if (agg.needs) {
             const field = get_custom_graph_agg_fields(spec.source, agg.key).find(item => item.key === raw.metric.field);
             spec.metric.field = field ? field.key : String(raw.metric.field ?? "");
-            if (!field) errors.push(`Metric: choose a field to calculate the ${agg.label.toLowerCase()} of`);
+            if (!field) errors.push(t("graphErrors.metricField", { metric: inline_label(get_custom_graph_label(agg)) }));
         }
         if (agg.key === "pass_rate") spec.metric.ignoreSkips = raw.metric.ignoreSkips === true;
     }
 
     const vizType = CUSTOM_GRAPH_VIZ_TYPES.find(viz => viz.key === raw.viz?.type);
-    if (!vizType) errors.push(`Chart: "${raw.viz?.type}" is not a known chart type`);
+    if (!vizType) errors.push(t("graphErrors.chart", { chart: raw.viz?.type }));
     spec.viz = { type: vizType ? vizType.key : "bar", percent: false };
     spec.viz.percent = raw.viz?.percent === true && custom_graph_supports_percent(spec);
     if (spec.viz.type === "donut" && spec.series) {
-        errors.push("Chart: a donut shows a single series, remove the split by");
+        errors.push(t("graphErrors.donut"));
     }
     if (spec.viz.type === "heatmap" && (!spec.x || !spec.series)) {
-        errors.push("Chart: a heatmap needs an X axis (columns) and a split by (rows)");
+        errors.push(t("graphErrors.heatmap"));
     }
     return { spec, errors };
 }

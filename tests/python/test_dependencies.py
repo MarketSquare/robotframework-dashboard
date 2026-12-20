@@ -66,9 +66,25 @@ def test_gather_files_css_not_empty():
 def test_gather_files_admin_js_excludes_non_admin():
     dp_admin = DependencyProcessor(admin_page=True)
     files = dp_admin._gather_files("js")
-    # Admin page JS files come only from the admin_page subfolder
+    # admin page JS files come only from the admin_page subfolder and the shared translations
     for f in files:
-        assert "admin_page" in f
+        assert "admin_page" in f or "i18n" in f
+    assert any("i18n" in f for f in files)
+
+
+def test_admin_js_block_contains_the_translations():
+    block = DependencyProcessor(admin_page=True).get_js_block()
+    assert "function translate_element(" in block
+    assert '"admin.title": "Beheerpagina"' in block
+
+
+def test_date_fns_locales_are_dashboard_only_dependencies():
+    dashboard = DependencyProcessor().get_dependencies_block(offline=False)
+    admin = DependencyProcessor(admin_page=True).get_dependencies_block(offline=False)
+    for code in ("fr", "de", "nl"):
+        url = f"https://cdn.jsdelivr.net/npm/date-fns@4.1.0/locale/{code}/cdn.min.js"
+        assert url in dashboard
+        assert url not in admin
 
 
 def test_gather_files_non_admin_excludes_admin_page_files():

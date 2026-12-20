@@ -11,10 +11,10 @@ usage: robotdashboard [-v] [-h] [-o [PATH ...]] [-f [PATH ...]]
                       [-z OFFSET] [--messagelength INT] [-d PATH]
                       [-r [QUERY ...]] [--logremoved [TYPES_PATH]] [-c PATH]
                       [--novacuum [BOOL]] [-g [BOOL]] [-l [BOOL]] [-n NAME]
-                      [-t TITLE] [-q INT] [--offlinedependencies [BOOL]]
-                      [-u [BOOL]] [--logurl URL] [-j PATH]
-                      [--forcejsonconfig [BOOL]] [-m PATH]
-                      [-s [HOST:PORT:USERNAME:PASSWORD]]
+                      [-t TITLE] [-q INT] [--language LANG]
+                      [--offlinedependencies [BOOL]] [-u [BOOL]]
+                      [--logurl URL] [-j PATH] [--forcejsonconfig [BOOL]]
+                      [-m PATH] [-s [HOST:PORT:USERNAME:PASSWORD]]
                       [--noautoupdate [BOOL]] [--ssl-certfile PATH]
                       [--ssl-keyfile PATH]
 
@@ -115,6 +115,12 @@ dashboard:
                           • Higher values slow initial load
                         Examples:
                           • '-q 25'
+  --language LANG       Default language of the dashboard and the admin page (default: en).
+                          • Available: en, fr, de, nl
+                          • Every user can pick another language in the settings
+                          • A region code uses its base language ('fr-BE' -> 'fr')
+                        Examples:
+                          • '--language fr'
   --offlinedependencies [BOOL]
                         `boolean` [default: False] Embed JS/CSS locally instead of loading from CDN.
 

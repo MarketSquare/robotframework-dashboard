@@ -4,6 +4,7 @@ import { overviewSections } from "./variables/graphs.js";
 import { graphMetadata } from "./variables/graphmetadata.js";
 import { settings } from "./variables/settings.js";
 import { force_json_config, json_config, runs } from "./variables/data.js";
+import { t } from "./i18n/i18n.js";
 
 // function to setup localstorage on first load
 function setup_local_storage() {
@@ -22,6 +23,8 @@ function setup_local_storage() {
         if (force_json_config && hasJsonConfig) {
             // 1) Force use provided json_config when requested
             resolvedSettings = mergeWithDefaults(json_config);
+            // picking a language reloads the page, so a forced config that sets none keeps the picked one
+            if (json_config.language === undefined) resolvedSettings.language = stored_language(storedSettings);
         } else if (storedSettings) {
             // 2) Prefer existing localStorage when not forcing a config
             const parsedSettings = JSON.parse(storedSettings);
@@ -37,13 +40,22 @@ function setup_local_storage() {
             resolvedSettings = settings;
         }
     } catch (e) {
-        add_alert(`Failed to resolve settings: ${escape_html(e)}. Resetting settings to defaults.`, "danger");
+        add_alert(t("alerts.settingsFailed", { error: escape_html(e) }), "danger");
         resolvedSettings = settings;
     }
 
     settings = resolvedSettings;
     sanitize_graph_types(settings.graphTypes);
     write_settings();
+}
+
+function stored_language(storedSettings) {
+    try {
+        const language = JSON.parse(storedSettings)?.language;
+        return typeof language === "string" ? language : "";
+    } catch {
+        return "";
+    }
 }
 
 // a graph type that is not one of the graph's view options (an old or hand-edited json config) would leave
@@ -63,8 +75,8 @@ function write_settings() {
     try {
         localStorage.setItem('settings', JSON.stringify(settings));
     } catch (error) {
-        const reason = error?.name === "QuotaExceededError" ? "the browser storage is full" : "the browser storage is not available";
-        add_alert(`Settings are not saved, ${reason}.`, "danger");
+        const messageKey = error?.name === "QuotaExceededError" ? "alerts.settingsStorageFull" : "alerts.settingsStorageUnavailable";
+        add_alert(t(messageKey), "danger");
     }
 }
 

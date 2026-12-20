@@ -2,6 +2,7 @@ import { escape_html } from "../escape.js";
 import { use_logs } from "../variables/data.js";
 import { open_test_log } from "../log.js";
 import { get_run_label_by_run_start } from "../graph_data/helpers.js";
+import { t, t_count } from "../i18n/i18n.js";
 
 // the runs the modal shows, a click on a run opens its log at the test
 let shownRuns = [];
@@ -20,7 +21,7 @@ function attempt_lines(attempts) {
     const items = attempts.map((attempt, index) => `<li>
             <div class="small">${index + 1}. ${status_badge(attempt.status)}</div>
             ${attempt.message ? full_message(attempt.message) : ""}</li>`).join("");
-    return `<div class="small mt-2">Attempts: ${attempts.map(attempt => escape_html(attempt.status)).join(" → ")}</div>
+    return `<div class="small mt-2">${t("chart.attempts")}: ${attempts.map(attempt => escape_html(attempt.status)).join(" → ")}</div>
         <ol class="test-message-attempts">${items}</ol>`;
 }
 
@@ -31,13 +32,12 @@ function open_test_messages_modal(label, runs) {
     // a message clipped when it was stored (--messagelength) ends in an ellipsis
     const clipped = runs.some(run => [run.message, ...run.attempts.map(attempt => attempt.message)].some(message => message?.endsWith("…")));
     document.getElementById("testMessagesSummary").textContent = runs.length === 0
-        ? "No messages for this test in the shown runs"
-        : `${runs.length} ${runs.length === 1 ? "run" : "runs"} with a message, newest first`
-            + (clipped ? ". A message ending in … was longer than the stored length (--messagelength)" : "");
+        ? t("messages.noMessages")
+        : t_count("messages.runsWithMessage", runs.length) + (clipped ? `. ${t("messages.clipped")}` : "");
     document.getElementById("testMessagesList").innerHTML = runs.map((run, index) => {
         const runLabel = escape_html(get_run_label_by_run_start(run.runStart));
         const name = use_logs
-            ? `<a class="test-message-log" href="#" data-index="${index}" title="Open the log of this run at this test">${runLabel}</a>`
+            ? `<a class="test-message-log" href="#" data-index="${index}" title="${t("messages.openTestLog")}">${runLabel}</a>`
             : `<span>${runLabel}</span>`;
         // without suite paths one label can be several tests, the full name tells them apart
         return `<li class="list-group-item" title="${escape_html(run.fullName ?? "")}">

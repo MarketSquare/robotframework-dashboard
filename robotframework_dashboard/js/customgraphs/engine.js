@@ -1,6 +1,7 @@
 import { strip_tz_suffix, parse_test_tags, parse_metadata_items, parse_custom_filters } from "../common.js";
-import { get_custom_graph_field, get_custom_graph_agg, CUSTOM_GRAPH_STATUS_LABELS } from "./fields.js";
+import { get_custom_graph_field, get_custom_graph_agg, get_custom_graph_label, get_custom_graph_status_label } from "./fields.js";
 import { get_custom_graph_regex_problem } from "./spec.js";
+import { t, inline_label } from "../i18n/i18n.js";
 
 const CUSTOM_GRAPH_MAX_SERIES = 10;
 // a heatmap draws its series as rows, so it can show many more of them than lines or bars
@@ -9,10 +10,10 @@ const CUSTOM_GRAPH_STATUS_ORDER = ["passed", "failed", "skipped"];
 // group keys for rows without a value; they start with a character no real value has, so a test
 // tagged "(no tags)" never lands in the group of untagged tests
 const CUSTOM_GRAPH_EMPTY_KEYS = { empty: "\u0000empty", none: "\u0000none", noTags: "\u0000notags" };
-const CUSTOM_GRAPH_EMPTY_LABELS = {
-    [CUSTOM_GRAPH_EMPTY_KEYS.empty]: "(empty)",
-    [CUSTOM_GRAPH_EMPTY_KEYS.none]: "(none)",
-    [CUSTOM_GRAPH_EMPTY_KEYS.noTags]: "(no tags)",
+const CUSTOM_GRAPH_EMPTY_LABEL_KEYS = {
+    [CUSTOM_GRAPH_EMPTY_KEYS.empty]: "customGraph.empty",
+    [CUSTOM_GRAPH_EMPTY_KEYS.none]: "customGraph.noValue",
+    [CUSTOM_GRAPH_EMPTY_KEYS.noTags]: "customGraph.noTags",
 };
 
 // keyed by the source array: the filter pipeline hands over new arrays on every filter change,
@@ -24,7 +25,7 @@ function is_custom_graph_sum_agg(aggKey) {
 }
 
 function get_custom_graph_key_label(key) {
-    return CUSTOM_GRAPH_EMPTY_LABELS[key] ?? key;
+    return Object.hasOwn(CUSTOM_GRAPH_EMPTY_LABEL_KEYS, key) ? t(CUSTOM_GRAPH_EMPTY_LABEL_KEYS[key]) : key;
 }
 
 // metadata items are "Key: value" strings, split on the first colon so a value can hold one too
@@ -360,9 +361,10 @@ function get_custom_graph_value_type(spec) {
 function get_custom_graph_metric_label(spec) {
     const agg = get_custom_graph_agg(spec.metric.agg);
     if (!agg) return "";
-    if (!agg.needs) return agg.label;
+    const metric = get_custom_graph_label(agg);
+    if (!agg.needs) return metric;
     const field = get_custom_graph_field(spec.source, spec.metric.field);
-    return field ? `${agg.label} ${field.label.toLowerCase()}` : agg.label;
+    return field ? t("customGraph.metricOfField", { metric, field: inline_label(get_custom_graph_label(field)) }) : metric;
 }
 
 function get_custom_graph_x_kind(spec) {
@@ -484,7 +486,7 @@ function run_custom_graph_query(spec, data, options = {}) {
         key: seriesKey,
         label: !seriesField
             ? get_custom_graph_metric_label(spec)
-            : seriesField.type === "status" ? CUSTOM_GRAPH_STATUS_LABELS[seriesKey] : get_custom_graph_key_label(seriesKey),
+            : seriesField.type === "status" ? get_custom_graph_status_label(seriesKey) : get_custom_graph_key_label(seriesKey),
         status: seriesField?.type === "status" ? seriesKey : null,
         values: xKeys.map(xKey => values.get(xKey)?.get(seriesKey) ?? emptyValue),
     }));
@@ -503,8 +505,8 @@ function run_custom_graph_query(spec, data, options = {}) {
         x: xKeys,
         xLabels: xKeys.map(xKey => {
             if (xKind === "run") return runLabels.get(xKey) ?? xKey;
-            if (xKind === "none") return "All";
-            if (xField?.type === "status") return CUSTOM_GRAPH_STATUS_LABELS[xKey] ?? xKey;
+            if (xKind === "none") return t("common.all");
+            if (xField?.type === "status") return get_custom_graph_status_label(xKey);
             return get_custom_graph_key_label(xKey);
         }),
         series,

@@ -1,4 +1,5 @@
 import { escape_html } from '../escape.js';
+import { t } from "../i18n/i18n.js";
 // UI defaults
 const CARDS_PER_ROW = 3;
 
@@ -53,70 +54,70 @@ let lastMergeResult = {};
 const filterRows = [
     {
         key: 'runs',
-        label: 'Run',
+        labelKey: 'common.run',
         fields: ['runs'],
         present: p => p.runs !== undefined,
         valueHtml: p => escape_html(p.runs),
     },
     {
         key: 'runTags',
-        label: 'Run Tags',
+        labelKey: 'filters.runTags',
         fields: ['runTags', 'tagMode'],
         present: p => p.runTags !== undefined,
         valueHtml: p => {
-            const checked = (p.runTags || []).filter(t => t.checked).map(t => escape_html(t.id));
+            const checked = (p.runTags || []).filter(tag => tag.checked).map(tag => escape_html(tag.id));
             const mode = p.tagMode ?? (p.useOrTags ? 'OR' : 'AND');
-            return (checked.length ? checked.join(', ') : '<em>none</em>') + ` <em>(${mode})</em>`;
+            return (checked.length ? checked.join(', ') : `<em>${t("filters.none")}</em>`) + ` <em>(${mode})</em>`;
         },
     },
     {
         key: 'projectVersions',
-        label: 'Versions',
+        labelKey: 'filters.versions',
         fields: ['projectVersions'],
         present: p => p.projectVersions !== undefined,
         valueHtml: p => {
             const checked = (p.projectVersions || []).filter(v => v.checked).map(v => escape_html(v.value));
-            return checked.length ? checked.join(', ') : '<em>none</em>';
+            return checked.length ? checked.join(', ') : `<em>${t("filters.none")}</em>`;
         },
     },
     {
         key: 'fromDate',
-        label: 'From',
+        labelKey: 'filters.from',
         fields: ['fromDate', 'fromTime'],
         present: p => p.fromDate !== undefined || p.fromTime !== undefined,
         valueHtml: p => escape_html(`${p.fromDate || ''} ${p.fromTime || ''}`.trim()),
     },
     {
         key: 'toDate',
-        label: 'To',
+        labelKey: 'filters.to',
         fields: ['toDate', 'toTime'],
         present: p => p.toDate !== undefined || p.toTime !== undefined,
         valueHtml: p => escape_html(`${p.toDate || ''} ${p.toTime || ''}`.trim()),
     },
     {
         key: 'metadata',
-        label: 'Metadata',
+        labelKey: 'filters.metadata',
         fields: ['metadata'],
         present: p => p.metadata !== undefined,
         valueHtml: p => escape_html(p.metadata),
     },
     {
         key: 'amount',
-        label: 'Amount',
+        labelKey: 'filters.amount',
         fields: ['amount'],
         present: p => p.amount !== undefined,
         valueHtml: p => escape_html(String(p.amount)),
     },
     {
         key: 'suitePath',
-        label: 'Suite Path',
+        labelKey: 'filters.suitePath',
         fields: ['suitePath'],
         present: p => p.suitePath !== undefined,
-        valueHtml: p => escape_html(String(p.suitePath || 'All')),
+        valueHtml: p => escape_html(!p.suitePath || p.suitePath === 'All' ? t("common.all") : String(p.suitePath)),
     },
     {
         key: 'customFilters',
-        label: 'Custom Filters',
+        labelKey: 'filters.customFilters',
         fields: ['customFilters', 'customFilterModes'],
         present: p => p.customFilters !== undefined && Object.keys(p.customFilters || {}).length > 0,
         valueHtml: p => {
@@ -124,9 +125,9 @@ const filterRows = [
             const parts = Object.entries(p.customFilters || {}).map(([dim, items]) => {
                 const checked = (items || []).filter(v => v.checked).map(v => escape_html(v.value));
                 const mode = modes[dim] || 'OR';
-                return `${escape_html(dim)}: ${checked.length ? checked.join('|') : '<em>none</em>'} <em>(${mode})</em>`;
+                return `${escape_html(dim)}: ${checked.length ? checked.join('|') : `<em>${t("filters.none")}</em>`} <em>(${mode})</em>`;
             });
-            return parts.length ? parts.join(', ') : '<em>none</em>';
+            return parts.length ? parts.join(', ') : `<em>${t("filters.none")}</em>`;
         },
     },
 ];

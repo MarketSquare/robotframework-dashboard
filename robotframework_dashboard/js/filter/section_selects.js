@@ -3,14 +3,15 @@ import { compareRunIds } from '../variables/graphs.js';
 import { set_local_storage_item } from '../localstorage.js';
 import { filteredKeywords, filteredRuns, filteredSuites, filteredTests } from '../variables/globals.js';
 import { parse_test_tags } from '../common.js';
-import { get_keyword_select_key, is_test_in_suite } from '../graph_data/helpers.js';
+import { get_keyword_select_key, get_suite_folder, is_test_in_suite } from '../graph_data/helpers.js';
+import { t } from "../i18n/i18n.js";
 
 // function to update the available runs in the selects
 function setup_runs_in_compare_selects() {
     const selects = compareRunIds.map(id => document.getElementById(id));
     selects.forEach(select => select.innerHTML = "")
     selects.forEach(select => {
-        select.options.add(new Option("None", "None"));
+        select.options.add(new Option(t("common.none"), "None"));
         // the value is the run_start: with run name labels several runs share a label
         filteredRuns.forEach(run => select.options.add(new Option(get_run_label(run), run.run_start)));
     });
@@ -22,7 +23,7 @@ function setup_runs_in_compare_selects() {
 function setup_suites_in_suite_select() {
     const suiteSelectSuites = document.getElementById("suiteSelectSuites");
     const toggleSuitesSelectionInSuiteStats = document.getElementById("toggleSuitesSelectionInSuiteStats");
-    const suiteFolder = document.getElementById("suiteFolder").innerText;
+    const suiteFolder = get_suite_folder();
     suiteSelectSuites.innerHTML = "";
     toggleSuitesSelectionInSuiteStats.innerHTML = "";
     var suiteNames = new Set()
@@ -37,10 +38,10 @@ function setup_suites_in_suite_select() {
         }
     }
     suiteNames = [...suiteNames].sort()
-    suiteSelectSuites.options.add(new Option("All Suites Separate", "All Suites Separate"));
-    suiteSelectSuites.options.add(new Option("All Suites Combined", "All Suites Combined"));
-    toggleSuitesSelectionInSuiteStats.options.add(new Option("All Suites Separate", "All Suites Separate"));
-    toggleSuitesSelectionInSuiteStats.options.add(new Option("All Suites Combined", "All Suites Combined"));
+    suiteSelectSuites.options.add(new Option(t("settings.allSuitesSeparate"), "All Suites Separate"));
+    suiteSelectSuites.options.add(new Option(t("settings.allSuitesCombined"), "All Suites Combined"));
+    toggleSuitesSelectionInSuiteStats.options.add(new Option(t("settings.allSuitesSeparate"), "All Suites Separate"));
+    toggleSuitesSelectionInSuiteStats.options.add(new Option(t("settings.allSuitesCombined"), "All Suites Combined"));
     suiteNames.forEach(suiteName => {
         suiteSelectSuites.options.add(new Option(suiteName, suiteName));
         toggleSuitesSelectionInSuiteStats.options.add(new Option(suiteName, suiteName));
@@ -75,8 +76,8 @@ function setup_suites_in_test_select() {
     const suiteNames = settings.switch.suitePathsTestSection
         ? [...new Set(filteredSuites.map(suite => suite.full_name))].sort()
         : [...new Set(filteredSuites.map(suite => suite.name))].sort();
-    suiteSelectTests.options.add(new Option("All", "All"));
-    suitesSelectionInTestStats.options.add(new Option("All", "All"));
+    suiteSelectTests.options.add(new Option(t("common.all"), "All"));
+    suitesSelectionInTestStats.options.add(new Option(t("common.all"), "All"));
     suiteNames.forEach(suiteName => {
         suiteSelectTests.options.add(new Option(suiteName, suiteName));
         suitesSelectionInTestStats.options.add(new Option(suiteName, suiteName));
@@ -114,7 +115,7 @@ function setup_tests_in_select() {
             testNames.add(test.name);
         }
     }
-    testSelect.options.add(new Option("All", "All"));
+    testSelect.options.add(new Option(t("common.all"), "All"));
     [...testNames].sort().forEach(testName => testSelect.options.add(new Option(testName, testName)));
 }
 
@@ -130,7 +131,7 @@ function setup_testtags_in_select() {
         }
         return tags;
     }, []))].filter(Boolean);
-    testTagsSelect.options.add(new Option("All", "All"));
+    testTagsSelect.options.add(new Option(t("common.all"), "All"));
     testTags.forEach(tag => testTagsSelect.options.add(new Option(tag, tag)));
 }
 

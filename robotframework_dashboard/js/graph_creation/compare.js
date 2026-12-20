@@ -7,10 +7,11 @@ import { create_chart, update_chart } from "./chart_factory.js";
 import { apply_timeline_defaults } from "./config_helpers.js";
 import { apply_test_messages_click } from "./label_click.js";
 import { set_chart_note_target, timeline_test_note_target } from "../notes/chart_notes.js";
+import { t } from "../i18n/i18n.js";
 
 function _build_compare_statistics_config() {
     const graphData = get_compare_statistics_graph_data(filteredRuns);
-    const config = get_graph_config("bar", graphData, "", "Run", "Amount");
+    const config = get_graph_config("bar", graphData, "", t("common.run"), t("chart.amount"));
     config.options.scales.y.stacked = false;
     return config;
 }
@@ -25,7 +26,7 @@ function _build_compare_tests_config() {
     const graphData = data[0]
     const runStarts = data[1]
     const testMetaMap = data[2]
-    var config = get_graph_config("timeline", graphData, "", "Run", "Test");
+    var config = get_graph_config("timeline", graphData, "", t("common.run"), t("common.test"));
     apply_timeline_defaults(config, runStarts, testMetaMap, "test");
     apply_test_messages_click(config, get_test_statistics_rows(filteredTests), get_test_label);
     set_chart_note_target("compareTestsGraph", timeline_test_note_target(testMetaMap, runStarts.map(get_run_label_by_run_start)));

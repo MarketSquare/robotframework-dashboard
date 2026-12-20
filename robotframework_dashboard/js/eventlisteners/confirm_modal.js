@@ -1,4 +1,7 @@
-function confirm_action(message = "Are you sure?") {
+import { t } from "../i18n/i18n.js";
+
+// message is html, its line breaks are kept
+function confirm_action(message = t("confirm.proceed")) {
     return new Promise((resolve) => {
         const modalEl = document.getElementById("confirmModal");
         // the modal the confirmation was asked from stays open below it
@@ -8,7 +11,7 @@ function confirm_action(message = "Are you sure?") {
         const okBtn = document.getElementById("confirmOk");
 
         openModals.forEach(modal => modal.classList.add("dimmed"));
-        modalBody.innerHTML = message;
+        modalBody.innerHTML = message.replaceAll("\n", "<br>");
 
         const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
         const onCancel = () => {

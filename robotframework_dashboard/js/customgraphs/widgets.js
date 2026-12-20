@@ -17,6 +17,7 @@ import {
 import { CUSTOM_GRAPH_SECTIONS, validate_custom_graph_spec } from "./spec.js";
 import { run_custom_graph_query } from "./engine.js";
 import { build_custom_graph_chart_config, build_custom_graph_table_html } from "./viz.js";
+import { t } from "../i18n/i18n.js";
 
 // graphs switched to their data table with the "show data" button, for this page load only
 const customGraphDataView = new Set();
@@ -147,11 +148,11 @@ function draw_custom_graph_into(body, rawSpec, chartId, { forceCreate = false, s
         });
     } catch (error) {
         console.error("Custom graph could not be calculated", error);
-        show_custom_graph_message(body, chartId, "This graph could not be calculated");
+        show_custom_graph_message(body, chartId, t("customGraph.failed"));
         return;
     }
     if (result.x.length === 0 || result.series.length === 0) {
-        show_custom_graph_message(body, chartId, "No data for the current filters");
+        show_custom_graph_message(body, chartId, t("customGraph.noData"));
         return;
     }
     if (showTable || spec.viz.type === "table") {
@@ -229,15 +230,15 @@ function toggle_custom_graph_fullscreen(id, entering) {
 function build_custom_graph_html(graph, editMode) {
     const id = escape_html(graph.id);
     const controls = editMode
-        ? `<a class="edit-custom-graph information" data-title="Edit graph" data-graph-id="${id}"></a>
-           <a class="duplicate-custom-graph information" data-title="Duplicate graph" data-graph-id="${id}"></a>
-           <a class="copy-custom-graph information" data-title="Copy graph definition" data-graph-id="${id}"></a>
-           <a class="move-to-first-graph information" data-title="Move to First"></a>
-           <a class="move-to-last-graph information" data-title="Move to Last"></a>
-           <a class="delete-custom-graph information" data-title="Remove graph" data-graph-id="${id}"></a>`
-        : `<a class="data-custom-graph information" data-title="Show data / graph" data-graph-id="${id}"></a>
-           <a class="fullscreen-graph information" id="customGraph-${id}-Fullscreen" data-title="Fullscreen" data-graph-id="${id}"></a>
-           <a class="close-graph information" id="customGraph-${id}-Close" data-title="Close" data-graph-id="${id}" hidden></a>`;
+        ? `<a class="edit-custom-graph information" data-title="${t("customGraph.editGraph")}" data-graph-id="${id}"></a>
+           <a class="duplicate-custom-graph information" data-title="${t("customGraph.duplicateGraph")}" data-graph-id="${id}"></a>
+           <a class="copy-custom-graph information" data-title="${t("customGraph.copyDefinition")}" data-graph-id="${id}"></a>
+           <a class="move-to-first-graph information" data-title="${t("controls.moveToFirst")}"></a>
+           <a class="move-to-last-graph information" data-title="${t("controls.moveToLast")}"></a>
+           <a class="delete-custom-graph information" data-title="${t("customGraph.removeGraph")}" data-graph-id="${id}"></a>`
+        : `<a class="data-custom-graph information" data-title="${t("customGraph.showData")}" data-graph-id="${id}"></a>
+           <a class="fullscreen-graph information" id="customGraph-${id}-Fullscreen" data-title="${t("controls.fullscreen")}" data-graph-id="${id}"></a>
+           <a class="close-graph information" id="customGraph-${id}-Close" data-title="${t("common.close")}" data-graph-id="${id}" hidden></a>`;
     return `<div class="graph-header">
                 <h6 id="customGraph-${id}-title">${escape_html(graph.title)}</h6>
                 <div class="graph-controls custom-graph-controls">${controls}</div>
@@ -315,7 +316,7 @@ function save_custom_graph(spec, sectionKey, editingId = null) {
 function duplicate_custom_graph(id) {
     const source = get_custom_graphs().find(graph => graph.id === id);
     if (!source) return;
-    const title = `${source.title} (copy)`.slice(0, 60);
+    const title = t("customGraph.copyTitle", { title: source.title }).slice(0, 60);
     save_custom_graph({ ...structuredClone(source), title }, source.section);
 }
 
@@ -334,12 +335,12 @@ function copy_custom_graph_definition(id) {
     const { id: _id, section: _section, ...definition } = validate_custom_graph_spec(graph).spec;
     const text = JSON.stringify(definition, null, 2);
     if (!navigator.clipboard) {
-        add_alert("Copying is not available here; the JSON tab of the edit dialog shows the graph definition", "danger");
+        add_alert(t("customGraph.copyUnavailable"), "danger");
         return;
     }
     navigator.clipboard.writeText(text)
-        .then(() => add_alert("Graph definition copied to the clipboard", "success"))
-        .catch(() => add_alert("Could not copy the graph definition", "danger"));
+        .then(() => add_alert(t("customGraph.copied"), "success"))
+        .catch(() => add_alert(t("customGraph.copyFailed"), "danger"));
 }
 
 // one delegated listener for every tile button, so tiles added or re-rendered later need no wiring.

@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Optional
 from contextlib import contextmanager
 from .arguments import LogRemovedConfig
+from .languages import DEFAULT_LANGUAGE
 
 class RobotDashboard:
     """Class that provides all functionality that robotdashboard has to offer
@@ -38,6 +39,7 @@ class RobotDashboard:
         custom_filters: str = "",
         log_removed: Optional[LogRemovedConfig] = None,
         message_length: int = DEFAULT_MESSAGE_LENGTH,
+        language: str = DEFAULT_LANGUAGE,
     ):
         """Sets the parameters provided in the command line"""
         self.database_path = database_path
@@ -63,6 +65,7 @@ class RobotDashboard:
         self.custom_filters = custom_filters
         self.log_removed = log_removed
         self.message_length = message_length
+        self.language = language
 
     def initialize_database(self, suppress=True):
         """Function that initializes the database if it does not exist
@@ -266,6 +269,7 @@ class RobotDashboard:
                 self.offline_dependencies,
                 self.force_json_config,
                 self.no_autoupdate,
+                self.language,
             )
             end = time()
             console += self._print_console(

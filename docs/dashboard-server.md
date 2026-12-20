@@ -104,6 +104,8 @@ The built-in server exposes several HTTP endpoints to manage and serve dashboard
 | `/remove-log` | Remove previously uploaded log files or provide 'all=true' for all logs, callable, **requires auth** |
 | `/refresh-dashboard` | Manually trigger regeneration of the dashboard HTML. Only needed when `--noautoupdate` is active, callable, **requires auth** |
 
+The admin page opens in the language set with `--language` (see [Basic CLI](/basic-command-line-interface-cli#set-the-default-language)), or in the language picked in the dashboard's settings by the same browser. API responses are always in English.
+
 All API endpoints are documented and described in the server’s own OpenAPI schema, accessible via the admin interface under “Swagger API Docs” or "Redoc API Docs", after starting the server.
 
 ## Security: Basic Auth (Optional)

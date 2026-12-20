@@ -17,6 +17,7 @@ import {
     filteredTests
 } from '../variables/globals.js';
 import { create_chart, update_chart } from './chart_factory.js';
+import { t } from "../i18n/i18n.js";
 
 function _build_run_statistics_config() {
     const data = get_statistics_graph_data("run", settings.graphTypes.runStatisticsGraphType, filteredRuns);
@@ -24,17 +25,17 @@ function _build_run_statistics_config() {
     const tooltipMeta = build_tooltip_meta(filteredRuns);
     var config;
     if (settings.graphTypes.runStatisticsGraphType == "line") {
-        config = get_graph_config("line", graphData, "", "Date", "Amount", false);
+        config = get_graph_config("line", graphData, "", t("chart.date"), t("chart.amount"), false);
     } else if (settings.graphTypes.runStatisticsGraphType == "amount") {
-        config = get_graph_config("bar", graphData, "", "Run", "Amount Of Tests");
+        config = get_graph_config("bar", graphData, "", t("common.run"), t("chart.amountOfTests"));
     } else if (settings.graphTypes.runStatisticsGraphType == "percentages") {
-        config = get_graph_config("bar", graphData, "", "Run", "Percentage");
+        config = get_graph_config("bar", graphData, "", t("common.run"), t("chart.percentage"));
     }
     config.options.plugins.tooltip = config.options.plugins.tooltip || {};
     config.options.plugins.tooltip.callbacks = config.options.plugins.tooltip.callbacks || {};
     config.options.plugins.tooltip.callbacks.footer = function(tooltipItems) {
         const meta = lookup_tooltip_meta(tooltipMeta, tooltipItems);
-        if (meta) return `Duration: ${format_duration(meta.elapsed_s)}`;
+        if (meta) return `${t("chart.duration")}: ${format_duration(meta.elapsed_s)}`;
         return '';
     };
     if (!settings.show.dateLabels) { config.options.scales.x.ticks.display = false }
@@ -45,7 +46,7 @@ function _build_run_donut_config() {
     const data = get_donut_graph_data("run", filteredRuns);
     const graphData = data[0]
     const callbackData = data[1]
-    var config = get_graph_config("donut", graphData, `Last Run Status`);
+    var config = get_graph_config("donut", graphData, t("chart.lastRunStatus"));
     config.options.onClick = (event, chartElement) => {
         if (chartElement.length) {
             open_log_file(event, chartElement, callbackData)
@@ -65,7 +66,7 @@ function _build_run_donut_config() {
 function _build_run_donut_total_config() {
     const data = get_donut_total_graph_data("run", filteredRuns);
     const graphData = data[0]
-    var config = get_graph_config("donut", graphData, `Total Status`);
+    var config = get_graph_config("donut", graphData, t("chart.totalStatus"));
     delete config.options.onClick;
     return config;
 }
@@ -76,9 +77,9 @@ function _build_run_duration_config() {
     var config;
     if (settings.graphTypes.runDurationGraphType == "bar") {
         const limit = inFullscreen && inFullscreenGraph.includes("runDuration") ? 100 : 30;
-        config = get_graph_config("bar", graphData, `Max ${limit} Bars`, "Run", "Duration");
+        config = get_graph_config("bar", graphData, t("chart.maxBars", { limit }), t("common.run"), t("chart.duration"));
     } else if (settings.graphTypes.runDurationGraphType == "line") {
-        config = get_graph_config("line", graphData, "", "Date", "Duration");
+        config = get_graph_config("line", graphData, "", t("chart.date"), t("chart.duration"));
     }
     config.options.plugins.tooltip.callbacks.footer = function(tooltipItems) {
         const meta = lookup_tooltip_meta(tooltipMeta, tooltipItems);
@@ -93,18 +94,15 @@ function _build_run_heatmap_config() {
     const data = get_heatmap_graph_data(filteredTests);
     const graphData = data[0]
     const callbackData = data[1]
-    var config = get_graph_config("heatmap", graphData, "", "Hour", "Day");
+    var config = get_graph_config("heatmap", graphData, "", t("chart.hour"), t("chart.day"));
     delete config.options.onClick;
     config.options.plugins.tooltip = {
         callbacks: {
             title: () => null,
             label: ctx => {
                 const { x, y, v } = ctx.raw;
-                if (heatMapHourAll) {
-                    return `Day: ${callbackData[Math.floor(y - 0.5)]}, Hour: ${Math.floor(x - 0.5)}, Amount: ${v}`;
-                } else {
-                    return `Day: ${callbackData[Math.floor(y - 0.5)]}, Minute: ${Math.floor(x - 0.5)}, Amount: ${v}`;
-                }
+                const unit = t(heatMapHourAll ? "chart.hour" : "chart.minute");
+                return `${t("chart.day")}: ${callbackData[Math.floor(y - 0.5)]}, ${unit}: ${Math.floor(x - 0.5)}, ${t("chart.amount")}: ${v}`;
             }
         }
     }

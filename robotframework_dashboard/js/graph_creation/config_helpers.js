@@ -10,6 +10,8 @@ import { format_duration } from "../common.js";
 import { settings } from "../variables/settings.js";
 import { inFullscreen, inFullscreenGraph } from "../variables/globals.js";
 import { set_chart_note_target, timeline_test_note_target, test_note_lines } from "../notes/chart_notes.js";
+import { t } from "../i18n/i18n.js";
+import { format_status_counts } from "../graph_data/tooltip_helpers.js";
 
 // the run axis of a timeline graph: one column per run, labelled by labelFn(column index).
 // TimelineScale (main.js) centres each label between its tick and the next one.
@@ -27,7 +29,7 @@ function apply_timeline_run_axis(config, runStarts, { labelFn = null, logClick =
         },
         title: {
             display: settings.show.axisTitles,
-            text: "Run",
+            text: t("common.run"),
         },
         type: "timelineScale",
     };
@@ -44,25 +46,22 @@ function apply_timeline_run_axis(config, runStarts, { labelFn = null, logClick =
     config.data.runStarts = runStarts;
 }
 
-// the last tooltip line of a test whose message the tooltip shortens
-const TEST_MESSAGES_HINT = "Click the test name for the full message";
-
 // tooltip lines of one timeline point; "message" is the test messages graph, which shows no
 // attempts or notes
 function get_timeline_point_lines(meta, dataType) {
     const isTest = dataType === "test" || dataType === "message";
     const lines = [];
     if (isTest) {
-        lines.push(`Status: ${meta.status}`);
+        lines.push(`${t("common.status")}: ${meta.status}`);
     } else if (dataType === "suite") {
-        lines.push(`Passed: ${meta.passed}, Failed: ${meta.failed}, Skipped: ${meta.skipped}`);
+        lines.push(format_status_counts(meta).join(", "));
     }
-    lines.push(`Duration: ${format_duration(parseFloat(meta.elapsed_s))}`);
-    if (isTest && meta.message) lines.push(`Message: ${truncate_message(meta.message)}`);
+    lines.push(`${t("chart.duration")}: ${format_duration(parseFloat(meta.elapsed_s))}`);
+    if (isTest && meta.message) lines.push(`${t("chart.message")}: ${truncate_message(meta.message)}`);
     if (dataType === "test") {
         lines.push(...format_attempt_lines(meta.attempts));
         lines.push(...test_note_lines(meta));
-        if (has_shortened_message(meta)) lines.push(TEST_MESSAGES_HINT);
+        if (has_shortened_message(meta)) lines.push(t("chart.fullMessageHint"));
     }
     return lines;
 }
@@ -76,8 +75,8 @@ function apply_timeline_defaults(config, runStarts, pointMeta = null, dataType =
                 if (!pointMeta) return runLabel;
                 const pointLabel = context.raw.y || context.dataset.label;
                 const meta = pointMeta[`${pointLabel}::${context.raw.x[0]}`];
-                if (!meta) return `Run: ${runLabel}`;
-                return [`Run: ${runLabel}`, ...get_timeline_point_lines(meta, dataType)];
+                if (!meta) return `${t("common.run")}: ${runLabel}`;
+                return [`${t("common.run")}: ${runLabel}`, ...get_timeline_point_lines(meta, dataType)];
             },
         },
     };
@@ -94,7 +93,7 @@ function build_most_failed_config(graphKey, dataType, dataLabel, filteredData, i
     set_chart_note_target(`${graphKey}Graph`, null);
     var config;
     if (graphType == "bar") {
-        config = get_graph_config("bar", graphData, `Top ${limit}`, dataLabel, "Fails");
+        config = get_graph_config("bar", graphData, t("chart.top", { limit }), dataLabel, t("chart.fails"));
         config.options.plugins.legend = { display: false };
         config.options.plugins.tooltip = {
             callbacks: {
@@ -105,7 +104,7 @@ function build_most_failed_config(graphKey, dataType, dataLabel, filteredData, i
         };
         delete config.options.onClick;
     } else if (graphType == "timeline") {
-        config = get_graph_config("timeline", graphData, `Top ${limit}`, "Run", dataLabel);
+        config = get_graph_config("timeline", graphData, t("chart.top", { limit }), t("common.run"), dataLabel);
         apply_timeline_defaults(config, callbackData, pointMeta, dataType);
         config.options.scales.y.ticks.autoSkip = false;
         if (dataType === "test") set_chart_note_target(`${graphKey}Graph`, timeline_test_note_target(pointMeta, callbackData.map(get_run_label_by_run_start)));
@@ -125,11 +124,11 @@ function build_most_flaky_config(graphKey, dataType, filteredData, ignoreSkipsVa
     set_chart_note_target(`${graphKey}Graph`, null);
     var config;
     if (graphType == "bar") {
-        config = get_graph_config("bar", graphData, `Top ${limit}`, "Test", "Status Flips");
+        config = get_graph_config("bar", graphData, t("chart.top", { limit }), t("common.test"), t("chart.statusFlips"));
         config.options.plugins.legend = false;
         delete config.options.onClick;
     } else if (graphType == "timeline") {
-        config = get_graph_config("timeline", graphData, `Top ${limit}`, "Run", "Test");
+        config = get_graph_config("timeline", graphData, t("chart.top", { limit }), t("common.run"), t("common.test"));
         apply_timeline_defaults(config, callbackData, pointMeta, dataType);
         config.options.scales.y.ticks.autoSkip = false;
         set_chart_note_target(`${graphKey}Graph`, timeline_test_note_target(pointMeta, callbackData.map(get_run_label_by_run_start)));
@@ -139,7 +138,7 @@ function build_most_flaky_config(graphKey, dataType, filteredData, ignoreSkipsVa
     return config;
 }
 
-function build_most_time_consuming_config(graphKey, dataType, dataLabel, filteredData, checkboxId, barYLabel = "Most Time Consuming", isMostUsed = false, formatDetail = null) {
+function build_most_time_consuming_config(graphKey, dataType, dataLabel, filteredData, checkboxId, barYLabel = t("graphTitles.mostTimeConsuming"), isMostUsed = false, formatDetail = null) {
     const onlyLastRun = document.getElementById(checkboxId).checked;
     const graphType = settings.graphTypes[`${graphKey}GraphType`];
     const data = get_most_time_consuming_or_most_used_data(dataType, graphType, filteredData, onlyLastRun, isMostUsed);
@@ -149,7 +148,7 @@ function build_most_time_consuming_config(graphKey, dataType, dataLabel, filtere
     const detailFormatter = formatDetail || ((info, displayName) => `${displayName}: ${format_duration(info.duration)}`);
     var config;
     if (graphType == "bar") {
-        config = get_graph_config("bar", graphData, `Top ${limit}`, dataLabel, barYLabel);
+        config = get_graph_config("bar", graphData, t("chart.top", { limit }), dataLabel, barYLabel);
         config.options.plugins.legend = { display: false };
         config.options.plugins.tooltip = {
             callbacks: {
@@ -161,7 +160,7 @@ function build_most_time_consuming_config(graphKey, dataType, dataLabel, filtere
                     return runStarts.map((runStart, idx) => {
                         const info = cb.details[key][runStart];
                         const displayName = namesToShow[idx];
-                        if (!info) return `${displayName}: (no data)`;
+                        if (!info) return `${displayName}: (${t("chart.noData")})`;
                         return detailFormatter(info, displayName);
                     });
                 }
@@ -169,7 +168,7 @@ function build_most_time_consuming_config(graphKey, dataType, dataLabel, filtere
         };
         delete config.options.onClick;
     } else if (graphType == "timeline") {
-        config = get_graph_config("timeline", graphData, `Top ${limit}`, "Run", dataLabel);
+        config = get_graph_config("timeline", graphData, t("chart.top", { limit }), t("common.run"), dataLabel);
         config.options.plugins.tooltip = {
             callbacks: {
                 label: function (context) {
@@ -178,13 +177,13 @@ function build_most_time_consuming_config(graphKey, dataType, dataLabel, filtere
                     const runStart = callbackData.runs[runIndex];
                     const info = callbackData.details[key][runStart];
                     const displayName = callbackData.aliases[runIndex];
-                    if (!info) return `${displayName}: (no data)`;
+                    if (!info) return `${displayName}: (${t("chart.noData")})`;
                     const lines = [
-                        `Run: ${displayName}`,
-                        `Duration: ${format_duration(info.duration)}`,
+                        `${t("common.run")}: ${displayName}`,
+                        `${t("chart.duration")}: ${format_duration(info.duration)}`,
                     ];
                     if (info.passed !== undefined) {
-                        lines.push(`Passed: ${info.passed}, Failed: ${info.failed}, Skipped: ${info.skipped}`);
+                        lines.push(format_status_counts(info).join(", "));
                     }
                     return lines;
                 }
@@ -198,7 +197,6 @@ function build_most_time_consuming_config(graphKey, dataType, dataLabel, filtere
 }
 
 export {
-    TEST_MESSAGES_HINT,
     apply_timeline_defaults,
     apply_timeline_run_axis,
     build_most_failed_config,

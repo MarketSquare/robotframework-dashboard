@@ -215,6 +215,22 @@ robotdashboard --quantity 50
 - A project is a run name and every `project_` run tag, see the [Amount filter](/filtering#_8-amount-per-project).
 - Default: value in the dashboard is 20. This can be changed in the filters.
 
+### Set the default language
+```bash
+robotdashboard --language fr
+robotdashboard --language nl-BE
+```
+- Optional: `--language` sets the language the dashboard and the server's admin page open in. Default: `en`.
+- Available languages: `en` (English), `fr` (Français), `de` (Deutsch) and `nl` (Nederlands).
+- A region code uses its base language (`fr-BE` -> `fr`, `nl-BE` -> `nl`).
+- Every user can pick another language in the settings, see [Settings - Language](/settings#language).
+- A language that is not available yet stops the command before anything is processed, with a link to request it:
+```
+  ERROR: language 'it' is not available yet. Available languages: en, fr, de, nl.
+  Request it at https://github.com/MarketSquare/robotframework-dashboard/issues/new?title=%5BTranslation%5D%20Add%20Italian%20(it)
+  Mention the language and its code (e.g. "Italian (it)") and if you can review the translated texts.
+```
+
 ### Use local JS and CSS dependencies
 ```bash
 robotdashboard --offlinedependencies  

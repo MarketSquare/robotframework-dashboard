@@ -1,8 +1,9 @@
 import { barConfig } from "../variables/chartconfig.js";
 import { heatMapHourAll } from "../variables/globals.js";
+import { t, weekday_names } from "../i18n/i18n.js";
 
 function get_heatmap_graph_data(filteredData) {
-    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const days = weekday_names();
     const type = document.getElementById("heatMapTestType").value; // All, Passed, Failed, Skipped
     const hour = document.getElementById("heatMapHour").value;
     const counts = new Map();
@@ -41,7 +42,7 @@ function get_heatmap_graph_data(filteredData) {
     const maxV = Math.max(...data.map(d => d.v));
     const graphData = {
         datasets: [{
-            label: 'Test Execution Heatmap',
+            label: t("chart.testExecutions"),
             data: data,
             backgroundColor(ctx) {
                 const v = ctx.dataset.data[ctx.dataIndex].v;
