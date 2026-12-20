@@ -32,7 +32,7 @@ function setup_language() {
         translate_element(document);
         apply_chart_language(LANGUAGES[language]);
     }
-    setup_language_select(urlLanguage);
+    setup_language_select(urlLanguage, unavailable === null ? null : language);
 }
 
 function show_unavailable_language_alert(code) {
@@ -52,8 +52,9 @@ function apply_chart_language(language) {
 }
 
 // "" follows the language the dashboard was generated with; the select shows the language on screen,
-// so a language from the url can be changed back to the default
-function setup_language_select(urlLanguage) {
+// so a language from the url can be changed back to the default. fallbackLanguage is the language
+// shown instead of an unavailable one, so picking the stored language still fires a change
+function setup_language_select(urlLanguage, fallbackLanguage = null) {
     const select = document.getElementById("languageSelect");
     if (!select) return;
     const generatedName = LANGUAGES[resolve_language(generated_language()) ?? DEFAULT_LANGUAGE].name;
@@ -62,7 +63,7 @@ function setup_language_select(urlLanguage) {
     for (const [code, language] of Object.entries(LANGUAGES)) {
         select.add(new Option(language.name, code));
     }
-    select.value = resolve_language(urlLanguage) ?? resolve_language(settings.language) ?? "";
+    select.value = fallbackLanguage ?? resolve_language(urlLanguage) ?? resolve_language(settings.language) ?? "";
     // a forced config would set its language again on the reload
     if (force_json_config && typeof json_config !== "string" && json_config.language !== undefined) {
         select.disabled = true;

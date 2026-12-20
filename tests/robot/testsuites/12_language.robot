@@ -75,6 +75,25 @@ Unavailable Language Shows English With A Request Link
     Browser.Get Text    id=alertContainer    *=    language 'it' is not available yet. Available languages: en, fr, de, nl.
     Get Attribute    css=#alertContainer a    href    *=    title=%5BTranslation%5D%20Add%20Italian%20(it)
 
+Unavailable Language In The Url Shows The Language On Screen In The Settings
+    Open Dashboard
+    Pick Language    fr
+    Open Dashboard With Query    language=it
+    Dashboard Language Should Be    en
+    Get Selected Options    id=languageSelect    value    ==    en
+    Pick Language    fr
+    Dashboard Language Should Be    fr
+
+Filter Search Finds The Translated Labels
+    Open Dashboard
+    Open Dashboard With Query    language=fr
+    Open Filter Dialog
+    Click    selector=id=selectProjectVersion
+    Fill Text    selector=id=projectVersionCheckBoxesFilter    txt=aucun
+    Get Element States    css=#projectVersionList li:has(input[value="None"])    contains    visible
+    Get Element States    css=#projectVersionList li:has(input[value="All"])    contains    hidden
+    Get Checkbox State    id=projectVersionInputItemNone    ==    checked
+
 Language Picked In The Settings Survives A Forced JSON Config Without A Language
     Generate Shared Dashboard Variant    forced    --forcejsonconfig
     Open Dashboard
