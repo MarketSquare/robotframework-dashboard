@@ -64,7 +64,7 @@ features:
     details: Host the dashboard for multi-user access, programmatic updates, and remote server integration.
     link: /dashboard-server.md
   - title: 🗄️ Custom Database Class
-    details: Extend or replace the default database backend to suit your storage needs, including SQLite, MySQL, or custom implementations.
+    details: Extend or replace the default database backend to suit your storage needs, including SQLite, MySQL, PostgreSQL, or custom implementations.
     link: /custom-database-class.md
   - title: 🔔 Listener Integration
     details: Use a listener to automatically push test results to the dashboard for every executed run, integrating seamlessly into CI/CD pipelines.

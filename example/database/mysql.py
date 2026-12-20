@@ -135,10 +135,11 @@ class DatabaseProcessor(AbstractDatabaseProcessor):
         cursor.execute(SELECT_RUN_STARTS_FROM_RUNS)
         run_starts = [row["run_start"] for row in cursor.fetchall()]
         cursor.close()
-        # startswith handles TZ-aware run_starts in the database ("... 00:21:34.123456+02:00")
-        # when the incoming run_start has no timezone suffix ("... 00:21:34.123456")
-        run_start_str = str(run_start)
-        return any(rs == run_start_str or rs.startswith(run_start_str) for rs in run_starts)
+        # the stored run_start can carry a "+02:00" offset the incoming one does not have; an exact
+        # match without it, not a prefix match: str(datetime) drops ".000000", so "10:00:00" is a
+        # prefix of every run from that second
+        run_start = self._without_timezone_offset(str(run_start))
+        return any(self._without_timezone_offset(rs) == run_start for rs in run_starts)
 
     def insert_output_data(
         self,
@@ -151,6 +152,8 @@ class DatabaseProcessor(AbstractDatabaseProcessor):
         timezone: str = "",
     ):
         """This function inserts the data of an output file into the database"""
+        # one transaction: a failure must not leave a run row behind, run_start_exists would then
+        # reject the output as a duplicate on every later attempt
         try:
             self._insert_runs(output_data["runs"], tags, run_alias, path, project_version, custom_filters, timezone)
             self._insert_suites(output_data["suites"], run_alias, timezone)
@@ -158,9 +161,9 @@ class DatabaseProcessor(AbstractDatabaseProcessor):
             self._insert_keywords(output_data["keywords"], run_alias, timezone)
             self._insert_exceptions(output_data.get("exceptions", []), run_alias, timezone)
             self.connection.commit()
-        except Exception as error:
+        except Exception:
             self.connection.rollback()
-            print(f"   ERROR: something went wrong with the database: {error}")
+            raise
 
     def _insert_runs(self, runs: list, tags: list, run_alias: str, path, project_version, custom_filters, timezone):
         """Helper function to insert the run data with the run tags"""
@@ -248,6 +251,11 @@ class DatabaseProcessor(AbstractDatabaseProcessor):
         suffix = run_start[-6:]
         return (suffix[0] in ("+", "-") and suffix[3] == ":" and suffix[1:3].isdigit() and suffix[4:6].isdigit())
 
+    @classmethod
+    def _without_timezone_offset(cls, run_start: str):
+        """Helper function to strip a trailing +HH:MM or -HH:MM offset from a run_start string"""
+        return run_start[:-6] if cls._has_timezone_offset(run_start) else run_start
+
     def _fetch_all(self, query: str, params: tuple = ()):
         cursor = self._cursor()
         cursor.execute(query, params)
@@ -262,6 +270,8 @@ class DatabaseProcessor(AbstractDatabaseProcessor):
         local_tz = self._get_local_timezone_offset()
         alias_counter = 1
         run_name_counter = 1
+        # the labels handed out so far; a set because a lookup in aliases.values() is O(runs)
+        used_aliases, used_names = set(), set()
         for row in self._fetch_all(SELECT_FROM_RUNS):
             # runs stored before aliases existed, or duplicate aliases, get a numbered one
             if row["run_alias"] is None or row["run_alias"] == "":
@@ -269,16 +279,17 @@ class DatabaseProcessor(AbstractDatabaseProcessor):
                 aliases[row["run_start"]] = alias
                 row["run_alias"] = alias
                 alias_counter += 1
-            elif row["run_alias"] in aliases.values():
+            elif row["run_alias"] in used_aliases:
                 alias = f"{row['run_alias']} {alias_counter}"
                 aliases[row["run_start"]] = alias
                 row["run_alias"] = alias
                 alias_counter += 1
             else:
                 aliases[row["run_start"]] = row["run_alias"]
+            used_aliases.add(row["run_alias"])
             # deduplicated run_name for display (separate from name, same pattern as aliases)
             run_name = row["name"] or ""
-            if run_name in name_labels.values():
+            if run_name in used_names:
                 dedup_name = f"{run_name} {run_name_counter}"
                 name_labels[row["run_start"]] = dedup_name
                 row["run_name"] = dedup_name
@@ -286,6 +297,7 @@ class DatabaseProcessor(AbstractDatabaseProcessor):
             else:
                 name_labels[row["run_start"]] = run_name
                 row["run_name"] = run_name
+            used_names.add(row["run_name"])
             if row["path"] is None:
                 row["path"] = ""
             # runs stored without a timezone get the local one
@@ -393,7 +405,7 @@ class DatabaseProcessor(AbstractDatabaseProcessor):
                     console += self._remove_by_alias(run, run_starts, run_aliases)
                 elif "limit=" in run:
                     # before "tag=": a scoped combo ("limit=10;tag=x") also contains "tag="
-                    console += self._remove_by_limit(run, run_starts, run_tags)
+                    console += self._remove_by_limit(run, run_starts, run_tags, run_names)
                 elif "tag=" in run:
                     console += self._remove_by_tag(run, run_starts, run_tags)
                 elif "age=" in run:
@@ -448,7 +460,7 @@ class DatabaseProcessor(AbstractDatabaseProcessor):
         tag = run.replace("tag=", "")
         removed = 0
         for index, run_tag in enumerate(run_tags):
-            if tag in run_tag:
+            if tag in self._split_run_tags(run_tag):
                 self._remove_run(run_starts[index])
                 message = f"  Removed run from the database: tag={tag}, run_start={run_starts[index]}"
                 print(message)
@@ -460,25 +472,56 @@ class DatabaseProcessor(AbstractDatabaseProcessor):
             console += message + "\n"
         return console
 
-    def _remove_by_limit(self, run: str, run_starts: list, run_tags: list = None):
-        """Keep the N newest runs; with tag filters ('limit=10;tag=nightly') only runs with one of
-        those tags are counted and removed, other runs are left untouched."""
+    @staticmethod
+    def _split_run_tags(run_tags: str):
+        """Helper function to split the comma-joined run tags, so a tag only matches itself"""
+        return (run_tags or "").split(",")
+
+    @staticmethod
+    def _get_run_projects(index: int, run_names: list = None, run_tags: list = None):
+        """A run belongs to a project for every 'project_' run tag and always to the project of
+        its run name, mirroring the grouping of the dashboard overview page"""
+        projects = [f"tag:{tag}" for tag in ((run_tags[index] if run_tags else "") or "").split(",")
+                    if tag.lower().startswith("project_")]
+        if run_names:
+            projects.append(f"name:{run_names[index]}")
+        return projects or ["name:"]
+
+    def _remove_by_limit(self, run: str, run_starts: list, run_tags: list = None, run_names: list = None):
+        """Keep the N newest runs per project (a run name and every 'project_' run tag); with tag
+        filters ('limit=10;tag=nightly') only runs with one of those tags are counted and removed,
+        other runs are left untouched."""
         console = ""
         parts = run.split(";")
         limit = int(parts[0].replace("limit=", ""))
+        # a limit below 1 would remove every run; removing everything is a separate, explicit action
+        if limit < 1:
+            message = f"  ERROR: no runs were removed as the provided limit ({limit}) must be at least 1"
+            print(message)
+            return message + "\n"
         tag_filters = [part.replace("tag=", "") for part in parts[1:] if part.startswith("tag=")]
-        # run_starts are ordered oldest -> newest, so keeping the N newest means dropping the leading ones
         if tag_filters and run_tags is not None:
-            candidates = [index for index, run_tag in enumerate(run_tags) if any(tag in run_tag for tag in tag_filters)]
+            candidates = [index for index, run_tag in enumerate(run_tags)
+                          if any(tag in self._split_run_tags(run_tag) for tag in tag_filters)]
             scope = f" with tag(s) {', '.join(tag_filters)}"
         else:
             candidates = list(range(len(run_starts)))
             scope = ""
-        if limit >= len(candidates):
-            message = f"  WARNING: no runs were removed as the provided limit ({limit}) is higher than the total number of runs{scope} ({len(candidates)})"
+        # group the candidates per project; run_starts are ordered oldest -> newest, so the last
+        # entries of every group are the newest runs of that project
+        candidates_by_project = {}
+        for index in candidates:
+            for project in self._get_run_projects(index, run_names, run_tags):
+                candidates_by_project.setdefault(project, []).append(index)
+        kept = set()
+        for project_indexes in candidates_by_project.values():
+            kept.update(project_indexes[-limit:])
+        removals = [index for index in candidates if index not in kept]
+        if not removals:
+            message = f"  WARNING: no runs were removed as the provided limit ({limit}) is higher than the number of runs{scope} of every project ({len(candidates)} run(s) in {len(candidates_by_project)} project(s))"
             print(message)
             return message + "\n"
-        for index in candidates[: len(candidates) - limit]:
+        for index in removals:
             self._remove_run(run_starts[index])
             message = f"  Removed run from the database: index={index}, run_start={run_starts[index]}"
             print(message)
@@ -499,15 +542,18 @@ class DatabaseProcessor(AbstractDatabaseProcessor):
             try:
                 run_dt = datetime.fromisoformat(run_start)
                 if run_dt.tzinfo is None:
-                    run_dt = run_dt.replace(tzinfo=timezone.utc)
+                    # a run_start without offset is local time, as in get_data
+                    run_dt = run_dt.astimezone()
                 if (mod == "+" and run_dt < cutoff) or (mod == "-" and run_dt > cutoff):
                     targets.append(run_start)
             except ValueError as error:
-                print(f"    WARNING: Skipping invalid timestamp: '{run_start}' ({error})")
+                message = f"    WARNING: Skipping invalid timestamp: '{run_start}' ({error})"
+                print(message)
+                console += message + "\n"
         if not targets:
             message = f"  WARNING: no runs were removed as no runs were within range {clean_query}"
             print(message)
-            return message + "\n"
+            return console + message + "\n"
         for run_start in targets:
             self._remove_run(run_start)
             message = f"  Removed run from the database: run_start={run_start}"
@@ -551,27 +597,41 @@ class DatabaseProcessor(AbstractDatabaseProcessor):
 
     def parse_time_range(self, range_str: str):
         """'+10d', '-4h', '1y' -> (modifier, timedelta); a year counts as 365 days"""
-        match = re.match(r"([+-])?(\d+)([smhdy])", range_str)
+        # fullmatch: a prefix match read "6mo" as 6 minutes
+        match = re.fullmatch(r"([+-])?(\d+)([smhdy])", range_str.strip())
         if not match:
-            raise ValueError("Invalid format. Use e.g., 10d, +5h, -1y")
+            raise ValueError(
+                f"Invalid age '{range_str}'. Use a number and one of the units s, m, h, d, y, e.g. 10d, +5h, -1y"
+            )
         modifier, value, unit = match.groups()
         value = int(value)
         units = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days", "y": "days"}
         delta_kwargs = {units[unit]: value * (365 if unit == "y" else 1)}
         return modifier or "+", timedelta(**delta_kwargs)
 
+    @staticmethod
+    def _output_name_from_log_name(log_name: str):
+        """log-XYZ.html -> output-XYZ.xml for the prefix and extension only, a 'log' elsewhere in
+        the name stays"""
+        output_name = f"output{log_name[3:]}" if log_name.startswith("log") else log_name
+        if output_name.lower().endswith(".html"):
+            output_name = output_name[:-5] + ".xml"
+        return output_name
+
     def update_output_path(self, log_path: str):
         """Function to update the output_path using the log path that the server has used"""
         console = ""
         log_name = Path(log_path).name
-        output_name = log_name.replace("log", "output").replace(".html", ".xml")
-        for entry in self._fetch_all(SELECT_FROM_RUNS):
-            if output_name in (entry["path"] or "") or log_name in (entry["path"] or ""):
+        output_name = self._output_name_from_log_name(log_name)
+        # newest first: the listener uploads a log right after its output, and default names
+        # (output.xml/log.html) are shared by every run
+        for entry in reversed(self._fetch_all(SELECT_FROM_RUNS)):
+            if Path(entry["path"] or "").name in (output_name, log_name):
                 cursor = self.connection.cursor()
                 cursor.execute(UPDATE_RUN_PATH, (log_path, entry["run_start"]))
                 cursor.close()
                 self.connection.commit()
-                console = f"Executed query: {UPDATE_RUN_PATH} with ({log_path}, {entry['run_start']})\n"
+                console = f"Executed query: {UPDATE_RUN_PATH} with {(log_path, entry['run_start'])}\n"
                 break
         if console == "":
             console = f"ERROR: There was no output with the name {output_name} or {log_name} in any of the existing outputs in the database!\n"

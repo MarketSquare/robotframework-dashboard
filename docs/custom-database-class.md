@@ -18,6 +18,7 @@ The project includes several reference implementations. These demonstrate how to
 - [abstractdb.py](https://github.com/marketsquare/robotframework-dashboard/blob/main/example/database/abstractdb.py): base abstract class to extend
 - [sqlite3.py](https://github.com/marketsquare/robotframework-dashboard/blob/main/example/database/sqlite3.py): reference copy of the built-in SQLite implementation (`robotframework_dashboard/database.py`), the best starting point for your own class
 - [mysql.py](https://github.com/marketsquare/robotframework-dashboard/blob/main/example/database/mysql.py): example MySQL implementation
+- [postgresql.py](https://github.com/marketsquare/robotframework-dashboard/blob/main/example/database/postgresql.py): example PostgreSQL implementation (psycopg 3, `pip install "psycopg[binary]"`), connection set through the `ROBOTDASHBOARD_POSTGRES_*` environment variables
 
 These files define the required structure and show how each method should behave. If you create your own custom database implementation, you are encouraged to submit it via pull request or github issue so it can be added to the example folder to help others.
 
@@ -259,3 +260,4 @@ If not implemented, the default returns `{}`: no log files will be automatically
   - [abstractdb.py](https://github.com/marketsquare/robotframework-dashboard/blob/main/example/database/abstractdb.py): base abstract class to extend
   - [sqlite3.py](https://github.com/marketsquare/robotframework-dashboard/blob/main/example/database/sqlite3.py): reference copy of the built-in SQLite implementation (`robotframework_dashboard/database.py`), the best starting point for your own class
   - [mysql.py](https://github.com/marketsquare/robotframework-dashboard/blob/main/example/database/mysql.py): example MySQL implementation
+  - [postgresql.py](https://github.com/marketsquare/robotframework-dashboard/blob/main/example/database/postgresql.py): example PostgreSQL implementation
