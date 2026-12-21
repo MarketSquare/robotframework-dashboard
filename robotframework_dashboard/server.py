@@ -1,16 +1,15 @@
 from fastapi_offline import FastAPIOffline
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.responses import HTMLResponse, FileResponse, RedirectResponse
-from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from uvicorn import run
 
 from html import escape
 from os.path import join, abspath, dirname
 from pathlib import Path
-from typing import List, Optional
-from secrets import compare_digest
+from typing import List, Optional, Tuple
 
+from .auth import Access, Login, PlainSecret, UploadToken, User
 from .robotdashboard import RobotDashboard
 from .dependencies import DependencyProcessor
 
@@ -24,6 +23,7 @@ from .server_models import (
     RemoveOutputs,
     ResponseMessage,
 )
+from .server_auth import RouteAccess
 from .server_paths import is_log_resource, is_within, log_path_from_run_path, normalize_basepath
 from .server_routes_logs import register_log_routes
 from .server_routes_outputs import register_output_routes
@@ -67,6 +67,8 @@ class ApiServer:
         ssl_keyfile: str = None,
         basepath: str = "",
         team: Optional[Team] = None,
+        protect_dashboard: bool = False,
+        upload_tokens: Tuple[UploadToken, ...] = (),
     ):
         """Init function that starts up the fastapi app and initializes all the vars and endpoints"""
         # the docs pages are registered in _setup_docs_routes with relative urls, so they work under any prefix
@@ -78,7 +80,6 @@ class ApiServer:
             redoc_url=None,
             servers=[{"url": ".", "description": "This server"}],
         )
-        self.security = HTTPBasic(auto_error=False)
         self.robotdashboard: RobotDashboard
         self.server_host = server_host
         self.server_port = server_port
@@ -89,6 +90,18 @@ class ApiServer:
         self.ssl_certfile = ssl_certfile
         self.ssl_keyfile = ssl_keyfile
         self.team = team
+        if team:
+            if server_user or server_pass:
+                raise ValueError("a team has its own logins, use the logins of the team instead of a server user")
+            access = team.access
+        else:
+            has_user = server_user and server_pass
+            access = Access(
+                users=(User(server_user, PlainSecret(server_pass)),) if has_user else (),
+                upload_tokens=tuple(upload_tokens),
+                protect_reads=protect_dashboard,
+            )
+        self.route_access = RouteAccess(access, realm=team.name if team else "Robot Framework Dashboard")
         self.dashboard_file = team_dashboard_file(team) if team else DASHBOARD_FILE
         self.log_dir = join(LOG_FOLDER, team.name) if team else LOG_FOLDER
         self.latest_log_dir = None
@@ -106,7 +119,7 @@ class ApiServer:
         openapi_url = self.app.openapi_url.lstrip("/")
         static_url = "static-offline-docs"
 
-        @self.app.get("/docs", include_in_schema=False)
+        @self.app.get("/docs", include_in_schema=False, dependencies=self.route_access.read_dependencies)
         async def swagger_page() -> HTMLResponse:
             return get_swagger_ui_html(
                 openapi_url=openapi_url,
@@ -116,7 +129,7 @@ class ApiServer:
                 swagger_favicon_url=f"{static_url}/favicon.png",
             )
 
-        @self.app.get("/redoc", include_in_schema=False)
+        @self.app.get("/redoc", include_in_schema=False, dependencies=self.route_access.read_dependencies)
         async def redoc_page() -> HTMLResponse:
             return get_redoc_html(
                 openapi_url=openapi_url,
@@ -166,49 +179,16 @@ class ApiServer:
         admin_html = admin_html.replace('"placeholder_version"', __version__)
         return admin_html
 
-    def _authenticate(self, credentials: Optional[HTTPBasicCredentials]):
-        if not self.server_user or not self.server_pass:
-            return "anonymous"
-        if credentials is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Not authenticated",
-                headers={"WWW-Authenticate": "Basic"},
-            )
-        correct_username = compare_digest(credentials.username.encode("utf-8"), self.server_user.encode("utf-8"))
-        correct_password = compare_digest(credentials.password.encode("utf-8"), self.server_pass.encode("utf-8"))
-        if not (correct_username and correct_password):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid authentication credentials",
-                headers={"WWW-Authenticate": "Basic"},
-            )
-        return credentials.username
-
     def _setup_routes(self):
         """Register the HTML serving routes, then hand the output and log routes to their own modules"""
 
-        def authenticate(
-            credentials: Optional[HTTPBasicCredentials] = Depends(self.security),
-        ):
-            return self._authenticate(credentials)
-
-        if not self.server_user or not self.server_pass:
-
-            @self.app.get("/admin", response_class=HTMLResponse, include_in_schema=False)
-            async def admin_page():
-                """Admin page endpoint function"""
-                return self._get_admin_page()
-
-        else:
-
-            @self.app.get("/admin", response_class=HTMLResponse, include_in_schema=False)
-            async def admin_page(username: str = Depends(authenticate)):
-                """Admin page endpoint function"""
-                return self._get_admin_page()
+        @self.app.get("/admin", response_class=HTMLResponse, include_in_schema=False)
+        def admin_page(login: Login = Depends(self.route_access.write)):
+            """Admin page endpoint function"""
+            return self._get_admin_page()
 
         @self.app.get(
-            "/", response_class=HTMLResponse, include_in_schema=False
+            "/", response_class=HTMLResponse, include_in_schema=False, dependencies=self.route_access.read_dependencies
         )
         async def dashboard_page():
             """Serve robotdashboard HTML endpoint function"""
@@ -217,7 +197,7 @@ class ApiServer:
             return robot_dashboard_html
 
         @self.app.post("/refresh-dashboard")
-        async def refresh_dashboard(username: str = Depends(authenticate)) -> ResponseMessage:
+        async def refresh_dashboard(login: Login = Depends(self.route_access.write)) -> ResponseMessage:
             """Manually trigger regeneration of the dashboard HTML"""
             console = "no console output"
             try:
@@ -233,7 +213,9 @@ class ApiServer:
             return response
 
         # stays next to the catch-all route below: it is the only place latest_log_dir is set
-        @self.app.get("/log", response_class=HTMLResponse, include_in_schema=False)
+        @self.app.get(
+            "/log", response_class=HTMLResponse, include_in_schema=False, dependencies=self.route_access.read_dependencies
+        )
         async def log_page(path: str):
             """Serve log HTML and store the log directory for resources.
             Only logs the server knows about are served: files in the log folder or the log next to a stored output."""
@@ -256,15 +238,17 @@ class ApiServer:
             """
             return HTMLResponse(content=log_html, status_code=404)
 
-        register_output_routes(self, authenticate)
-        register_log_routes(self, authenticate)
+        register_output_routes(self, self.route_access)
+        register_log_routes(self, self.route_access)
 
     def _setup_catch_all_route(self):
         """Catch-all route for any resource after all other routes
         This will try to resolve based on screenshots that are relative to the log files
         If it doesn't find any matching file nothing will happen"""
 
-        @self.app.get("/{full_path:path}", include_in_schema=False)
+        @self.app.get(
+            "/{full_path:path}", include_in_schema=False, dependencies=self.route_access.read_dependencies
+        )
         async def catch_all(full_path: str):
             if self.latest_log_dir is None:
                 raise HTTPException(404, "No log file opened yet")

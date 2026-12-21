@@ -44,6 +44,7 @@ Key behaviours:
 | `output` | — | Required when using pabot with a custom `-o` output filename |
 | `user` | — | Username for basic authentication |
 | `password` | — | Password for basic authentication |
+| `token` | — | Upload token (`Authorization: Bearer`), wins over `user`/`password` |
 
 ---
 

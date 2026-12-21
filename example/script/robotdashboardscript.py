@@ -34,6 +34,7 @@ from requests.exceptions import ConnectionError
 #   --customfilters key=val:key=val        Custom filter key=value pairs, colon-separated (default: none)
 #   --user          admin                  Username for basic authentication (default: none)
 #   --password      secret                 Password for basic authentication (default: none)
+#   --token         ...                    Upload token of the server, used instead of user and password (default: none)
 
 
 def _parse_args():
@@ -109,6 +110,11 @@ def _parse_args():
         default=None,
         help="Password for basic authentication (optional).",
     )
+    parser.add_argument(
+        "--token",
+        default=None,
+        help="Upload token of the server, used instead of user and password (optional).",
+    )
     return parser.parse_args()
 
 
@@ -120,6 +126,16 @@ def _parse_ssl_verify(sslverify: str):
     if lower == "false":
         return False
     return sslverify  # treat as path to CA bundle
+
+
+def _token_auth(token: str):
+    """An 'auth' for requests that sends the upload token"""
+
+    def add_header(request):
+        request.headers["Authorization"] = f"Bearer {token}"
+        return request
+
+    return add_header
 
 
 def _base_url(protocol, host, port, basepath=""):
@@ -255,6 +271,8 @@ def main():
     ssl_verify = _parse_ssl_verify(args.sslverify)
     limit = int(args.limit)
     auth = (args.user, args.password) if args.user and args.password else None
+    if args.token:
+        auth = _token_auth(args.token)
 
     if not exists(args.output):
         _print_pusher(f"ERROR output file '{args.output}' not found")

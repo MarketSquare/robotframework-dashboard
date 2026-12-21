@@ -1,5 +1,7 @@
 import argparse
+import sys
 from datetime import datetime
+from getpass import getpass
 from sys import exit
 from re import split, fullmatch
 from json import loads
@@ -8,6 +10,7 @@ from os.path import join, exists
 from typing import NamedTuple
 from .version import __version__
 from .processors import DEFAULT_MESSAGE_LENGTH
+from .auth import ADMIN, PlainSecret, UploadToken, User, configured_hash, hash_secret
 from .server_paths import normalize_basepath
 from .teams import TEAM_PLACEHOLDER, load_teams
 
@@ -139,7 +142,7 @@ class ArgumentParser:
                 self._message_config_error(path, f"rule {number} needs a 'message' template or a 'regex' to match")
         return rules
 
-    def _load_teams(self, arguments, outputs, outputfolderpaths, remove_runs):
+    def _load_teams(self, arguments, outputs, outputfolderpaths, remove_runs, server_user, server_pass):
         """Read the --teams file and check the options that only make sense for one database"""
         if not arguments.server:
             self._teams_error("was provided without '--server', a dashboard per team only exists in server mode")
@@ -156,9 +159,47 @@ class ArgumentParser:
                 )
             arguments.databasepath = f"robot_results_{TEAM_PLACEHOLDER}.db"
         try:
-            return load_teams(arguments.teams)
+            # the login of --server works for every team, so it is the admin of all of them
+            admin = User(server_user, PlainSecret(server_pass), ADMIN) if server_user and server_pass else None
+            return load_teams(arguments.teams, admin)
         except ValueError as error:
             self._teams_error(f"'{arguments.teams}' {error}")
+
+    def _load_upload_tokens(self, arguments, protect_dashboard, has_credentials):
+        """Read --uploadtoken, and check that the options which only work with a login have one"""
+        if not protect_dashboard and not arguments.uploadtoken:
+            return ()
+        flag = "--protectdashboard" if protect_dashboard else "--uploadtoken"
+        if arguments.teams:
+            self._login_error(flag, "can't be combined with '--teams', use 'protect_reads' and 'upload_tokens' in the teams file")
+        if not arguments.server:
+            self._login_error(flag, "was provided without '--server'")
+        if not has_credentials:
+            self._login_error(flag, "needs a username and password in '--server host:port:username:password'")
+        try:
+            return tuple(
+                UploadToken(f"token {number}", configured_hash(value))
+                for number, value in enumerate(arguments.uploadtoken or [], start=1)
+            )
+        except ValueError as error:
+            self._login_error("--uploadtoken", error)
+
+    @staticmethod
+    def _login_error(flag: str, problem):
+        print(f"  ERROR: {flag} {problem}")
+        exit(1)
+
+    def _print_hashed_password(self):
+        """Asks for the password instead of taking it as an argument, which would stay in the shell history"""
+        if sys.stdin.isatty():
+            password = getpass("  Password or token: ")
+            if password != getpass("  Repeat: "):
+                self._login_error("--hashpassword", "the two values are not the same")
+        else:
+            password = sys.stdin.readline().rstrip("\r\n")
+        if not password or not password.isascii():
+            self._login_error("--hashpassword", "a password or token can't be empty and can only contain ASCII characters")
+        print(hash_secret(password))
 
     @staticmethod
     def _teams_error(problem: str):
@@ -685,12 +726,44 @@ class ArgumentParser:
             dest="teams",
             default=None,
         )
+        server_group.add_argument(
+            "--protectdashboard",
+            metavar="BOOL",
+            help=(
+                "`boolean` [default: False] Also require the login of '--server' to view the dashboard and logs.\n"
+                "  • With '--teams' this is 'protect_reads' per team in the teams file\n"
+            ),
+            nargs="?",
+            const=True,
+            default=False,
+        )
+        server_group.add_argument(
+            "--uploadtoken",
+            metavar="HASH",
+            action="append",
+            help=(
+                "Hash of a token that can only add and remove outputs and logs, for the listener ('token=').\n"
+                "  • Can be repeated; 'env:NAME' reads the hash from an environment variable\n"
+                "  • With '--teams' these are the 'upload_tokens' per team in the teams file\n"
+                "Examples:\n"
+                "  • '--uploadtoken env:DASHBOARD_TOKEN_HASH'\n"
+            ),
+            default=None,
+        )
+        server_group.add_argument(
+            "--hashpassword",
+            action="store_true",
+            help="Ask for a password or token, print its hash for '--teams' or '--uploadtoken', and exit.\n",
+        )
         return parser.parse_args()
 
     def _process_arguments(self, arguments):
         """handles the version execution"""
         if arguments.version:
             print(__version__)
+            exit(0)
+        if arguments.hashpassword:
+            self._print_hashed_password()
             exit(0)
 
         # handles possible tags on all provided --outputpath
@@ -736,6 +809,7 @@ class ArgumentParser:
         )
         no_vacuum = self._normalize_bool(arguments.novacuum, "novacuum")
         no_autoupdate = self._normalize_bool(arguments.noautoupdate, "noautoupdate")
+        protect_dashboard = self._normalize_bool(arguments.protectdashboard, "protectdashboard")
 
         # generates the datetime used in the file dashboard name and the html title
         generation_datetime = datetime.now()
@@ -861,7 +935,8 @@ class ArgumentParser:
 
         teams = []
         if arguments.teams:
-            teams = self._load_teams(arguments, outputs, outputfolderpaths, remove_runs)
+            teams = self._load_teams(arguments, outputs, outputfolderpaths, remove_runs, server_user, server_pass)
+        upload_tokens = self._load_upload_tokens(arguments, protect_dashboard, bool(server_user and server_pass))
 
         # validates argument combinations
         self._check_argument_errors(arguments, outputs, outputfolderpaths, force_json_config, database_class)
@@ -899,6 +974,8 @@ class ArgumentParser:
             "ssl_keyfile": ssl_keyfile,
             "basepath": basepath,
             "teams": teams,
+            "protect_dashboard": protect_dashboard,
+            "upload_tokens": upload_tokens,
             "log_url": arguments.logurl,
             "log_removed": log_removed,
             "message_length": message_length,

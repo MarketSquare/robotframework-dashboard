@@ -50,6 +50,7 @@ from pathlib import Path
 #   customfilters=key=val:key=val          - Custom filter key=value pairs (colon-separated)
 #   user=admin                             - Username for basic authentication (default: none)
 #   password=secret                        - Password for basic authentication (default: none)
+#   token=...                              - Upload token of the server, used instead of user and password (default: none)
 #
 # Features:
 #   - Output files are gzip-compressed and sent to /add-output-file
@@ -74,6 +75,7 @@ class robotdashboardlistener:
         user: str = None,
         password: str = None,
         basepath: str = None,  # sub-path the server is reachable under, e.g. /dashboards behind a proxy
+        token: str = None,  # upload token, used instead of user and password
     ):
         self.host = host
         self.port = port
@@ -87,6 +89,7 @@ class robotdashboardlistener:
         self.output = output if output != None else "output.xml"
         self.customfilters = customfilters
         self.auth = (user, password) if user and password else None
+        self.token = token
         # set by Robot Framework through output_file/log_file/end_suite, which are not called
         # when the output or log is disabled (--output NONE, --log NONE)
         self.path: str = None
@@ -133,10 +136,12 @@ class robotdashboardlistener:
         headers = {}
         if content_type:
             headers["Content-Type"] = content_type
-        if self.auth:
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+        elif self.auth:
             user, password = self.auth
-            token = b64encode(f"{user}:{password}".encode("utf-8")).decode("ascii")
-            headers["Authorization"] = f"Basic {token}"
+            credentials = b64encode(f"{user}:{password}".encode("utf-8")).decode("ascii")
+            headers["Authorization"] = f"Basic {credentials}"
         return headers
 
     @staticmethod

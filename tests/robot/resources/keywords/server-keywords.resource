@@ -60,7 +60,11 @@ Start Dashboard Server
     New Context    colorScheme=dark    viewport={"width": 1920, "height": 2000}
     New Page
     Wait Until Keyword Succeeds    30s    500ms    Go To    url=${SERVER_URL}/get-outputs
-    Server Should Respond
+    VAR    ${headers}    ${None}
+    IF    ${auth}
+        ${headers}    Basic Auth Header
+    END
+    Server Should Respond    ${headers}
 
 Use Team
     [Documentation]    Points every keyword of this file at the endpoints of one team of a --teams server.
@@ -93,8 +97,43 @@ Stop Dashboard Server
     Log    ${stdout}
 
 Server Should Respond
-    ${response}    Http    ${SERVER_URL}/get-outputs
+    [Arguments]    ${headers}=${None}
+    ${response}    Server Request    GET    /get-outputs    headers=${headers}
     Should Be Equal As Integers    ${response}[status]    200
+
+Hash Secret
+    [Documentation]    The hash of a password or upload token, made with the command of the docs.
+    [Arguments]    ${secret}
+    ${result}    Run Process    echo ${secret} | robotdashboard --hashpassword    shell=True
+    Should Be Equal As Integers    ${result.rc}    0
+    RETURN    ${result.stdout.strip()}
+
+Start Dashboard Server With Team Logins
+    [Documentation]    Team A only shows its dashboard after a login and has a reader 'viewer', a writer 'lead'
+    ...    and an upload token 'token-a'. Team B is open for reading and has its own writer 'lead'.
+    ...    The admin of the server is ${SERVER_USER}. The passwords are 'viewer-secret', 'lead-secret' and
+    ...    'other-secret' (lead of team B).
+    ${viewer}    Hash Secret    viewer-secret
+    ${lead_a}    Hash Secret    lead-secret
+    ${lead_b}    Hash Secret    other-secret
+    ${token}    Hash Secret    token-a
+    ${teams}    Evaluate
+    ...    json.dumps({"teams": {"team-b": {"users": [{"name": "lead", "password_hash": $lead_b, "role": "writer"}]}, "team-a": {"title": "Team A", "protect_reads": True, "users": [{"name": "viewer", "password_hash": $viewer, "role": "reader"}, {"name": "lead", "password_hash": $lead_a, "role": "writer"}], "upload_tokens": [{"name": "ci", "token_hash": $token}]}}})
+    ...    modules=json
+    Start Dashboard Server    auth=True    teams=${teams}
+
+Log In The Browser As
+    [Documentation]    Replaces the browser page by one that answers the login prompt of the server.
+    [Arguments]    ${user}    ${password}
+    Close Context
+    # the Browser library fills in $user and $password itself, so they don't end up in the log
+    New Context    colorScheme=dark    viewport={"width": 1920, "height": 2000}
+    ...    httpCredentials={"username": "$user", "password": "$password"}
+    New Page
+
+Server Should Answer ${status} To ${method} ${path} With ${headers}
+    ${response}    Server Request    ${method}    ${path}    headers=${headers}
+    Should Be Equal As Integers    ${response}[status]    ${status}
 
 Basic Auth Header
     [Arguments]    ${user}=${SERVER_USER}    ${password}=${SERVER_PASS}

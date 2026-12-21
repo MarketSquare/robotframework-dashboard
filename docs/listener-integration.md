@@ -105,6 +105,12 @@ robot --listener robotframework_dashboard.robotdashboardlistener:protocol=https:
 robot --listener robotframework_dashboard.robotdashboardlistener:user=admin:password=secret tests.robot  
 ```
 
+**With an upload token** (see [Upload Tokens](/dashboard-server.md#upload-tokens))
+
+```bash
+robot --listener robotframework_dashboard.robotdashboardlistener:token=$DASHBOARD_TOKEN tests.robot
+```
+
 **Using the standalone file copy instead** (same arguments, just point at a path):
 
 ```bash
@@ -130,6 +136,7 @@ The listener supports the following arguments:
 | `customfilters` | Custom filter key=value pairs (colon-separated, e.g. `key=val:key2=val2`) — creates filterable dropdowns in the dashboard per key |
 | `user` | Username for basic authentication (optional) |
 | `password` | Password for basic authentication (optional) |
+| `token` | [Upload token](/dashboard-server.md#upload-tokens) of the server, used instead of `user` and `password` (optional) |
 
 **Example with all options**
 
@@ -322,6 +329,7 @@ The arguments mirror those of `robotdashboardlistener.py`:
 | `--customfilters` | Custom filter key=value pairs (colon-separated, e.g. `key=val:key2=val2`) — creates filterable dropdowns in the dashboard per key |
 | `--user` | Username for basic authentication (optional) |
 | `--password` | Password for basic authentication (optional) |
+| `--token` | [Upload token](/dashboard-server.md#upload-tokens) of the server, used instead of `--user` and `--password` (optional) |
 
 **Example with all options**
 
