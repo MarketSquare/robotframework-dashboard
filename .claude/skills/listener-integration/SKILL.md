@@ -37,6 +37,7 @@ Key behaviours:
 | `uploadlog` | `false` | Set to `true` to also upload `log.html` |
 | `host` | `127.0.0.1` | Dashboard server hostname |
 | `port` | `8543` | Dashboard server port. Pass `port=` (empty) to omit it from the URL entirely |
+| `basepath` | — | Sub-path the server is reached under (`/dashboards` behind a reverse proxy); appended in `_base_url()`. The push script has `--basepath` |
 | `protocol` | `http` | `http` or `https` |
 | `sslverify` | `true` | SSL verification: `true`, `false`, or path to CA bundle |
 | `limit` | — | Keep only the N most recent runs; older ones auto-deleted |

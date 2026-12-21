@@ -56,7 +56,7 @@ function open_log_from_path(path) {
     if (server) { // server url
         // the suite/test anchor of update_log_path_with_id stays outside the encoded query value
         const anchor = path.match(/#s\d[\w-]*$/)?.[0] ?? "";
-        fileUrl = `/log?path=${encodeURIComponent(path.slice(0, path.length - anchor.length))}${anchor}`
+        fileUrl = `log?path=${encodeURIComponent(path.slice(0, path.length - anchor.length))}${anchor}`
     } else if (/^[A-Za-z]:/.test(path) || path.startsWith("/")) { // absolute path
         if (window.location.href.includes("file:///")) { // local machine url
             fileUrl = `file:///${path}`

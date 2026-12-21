@@ -100,6 +100,13 @@ Validate RobotDashboard messagelength
 Validate RobotDashboard messagelength invalid
     Validate CLI    command=robotdashboard -d messagelength_invalid.db --messagelength=-1    expected=messagelength_invalid
 
+Validate RobotDashboard basepath
+    [Documentation]    Without --server nothing is served, so --basepath only warns.
+    Validate CLI    command=robotdashboard -d basepath.db --basepath /dashboards    expected=basepath
+
+Validate RobotDashboard basepath invalid
+    Validate CLI    command=robotdashboard -d basepath_invalid.db --server --basepath /tools/../dashboards    expected=basepath_invalid
+
 Validate RobotDashboard q
     Validate CLI    command=robotdashboard -d q.db -q 25    expected=quantity
 

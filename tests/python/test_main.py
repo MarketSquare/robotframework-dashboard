@@ -80,6 +80,17 @@ def test_main_with_server_starts_api_server():
     mock_server.run.assert_called_once()
 
 
+def test_main_with_server_passes_the_basepath():
+    mock_args = _make_mock_args(start_server=True, basepath="/dashboards")
+    with patch("robotframework_dashboard.main.ArgumentParser") as MockParser:
+        MockParser.return_value.get_arguments.return_value = mock_args
+        with patch("robotframework_dashboard.main.RobotDashboard"):
+            import robotframework_dashboard.server as server_module
+            with patch.object(server_module, "ApiServer") as MockApiServer:
+                main()
+    assert MockApiServer.call_args.args[-1] == "/dashboards"
+
+
 def test_main_with_server_missing_deps_exits(capsys):
     """main() with start_server=True but missing server deps prints error and exits."""
     mock_args = _make_mock_args(start_server=True)

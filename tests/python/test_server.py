@@ -13,7 +13,7 @@ from unittest.mock import MagicMock
 from fastapi.testclient import TestClient
 
 from robotframework_dashboard.server import ApiServer, ResponseMessage
-from robotframework_dashboard.server_paths import is_within, log_path_from_run_path, safe_file_name
+from robotframework_dashboard.server_paths import is_within, log_path_from_run_path, normalize_basepath, safe_file_name
 
 OUTPUTS_DIR = Path(__file__).parent.parent / "robot" / "resources" / "outputs"
 SAMPLE_XML = sorted(OUTPUTS_DIR.glob("output-*.xml"))[0]
@@ -24,6 +24,7 @@ def _make_server(
     server_user: str = "",
     server_pass: str = "",
     no_autoupdate: bool = True,
+    basepath: str = "",
 ) -> ApiServer:
     """Return an ApiServer with an attached MagicMock RobotDashboard."""
     server = ApiServer(
@@ -33,6 +34,7 @@ def _make_server(
         server_pass=server_pass,
         offline_dependencies=False,
         no_autoupdate=no_autoupdate,
+        basepath=basepath,
     )
     mock_rd = MagicMock()
     mock_rd.get_runs.return_value = ([], [], [], [], [])
@@ -46,7 +48,7 @@ def _make_server(
 
 
 def _client(server: ApiServer) -> TestClient:
-    return TestClient(server.app, raise_server_exceptions=False)
+    return TestClient(server.asgi_app, raise_server_exceptions=False)
 
 
 def test_init_sets_expected_attributes():
@@ -1383,3 +1385,129 @@ def test_remove_log_all_skips_folders(tmp_path):
 def test_is_error_message(console, expected):
     from robotframework_dashboard.server_paths import is_error_message
     assert is_error_message(console) is expected
+
+
+# --- base path (#403) ---
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        (None, ""),
+        ("", ""),
+        ("/", ""),
+        ("  ", ""),
+        ("dashboards", "/dashboards"),
+        ("/dashboards", "/dashboards"),
+        ("/dashboards/", "/dashboards"),
+        (" /tools/dashboards/ ", "/tools/dashboards"),
+        ("team-a_1.x", "/team-a_1.x"),
+    ],
+)
+def test_normalize_basepath(value, expected):
+    assert normalize_basepath(value) == expected
+
+
+@pytest.mark.parametrize(
+    "value", ["/a//b", "/a/../b", "/./a", "/a?b", "/a#b", "/a b", "/a%2Fb", "/a\\b", "/a\tb"]
+)
+def test_normalize_basepath_rejects_values_that_are_no_plain_prefix(value):
+    with pytest.raises(ValueError):
+        normalize_basepath(value)
+
+
+def test_no_basepath_serves_the_app_itself():
+    server = _make_server()
+    assert server.basepath == ""
+    assert server.asgi_app is server.app
+
+
+def test_basepath_is_normalized_on_the_server():
+    assert _make_server(basepath="dashboards/").basepath == "/dashboards"
+
+
+def test_basepath_serves_every_route_below_the_prefix(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "robot_dashboard.html").write_text("<html>dashboard</html>", encoding="utf-8")
+    client = _client(_make_server(basepath="/tools/dashboards"))
+    assert client.get("/tools/dashboards/").text == "<html>dashboard</html>"
+    assert client.get("/tools/dashboards/admin").status_code == 200
+    assert client.get("/tools/dashboards/get-outputs").json() == []
+    assert client.post("/tools/dashboards/refresh-dashboard").json()["success"] == "1"
+    assert client.get("/tools/dashboards/docs").status_code == 200
+    assert client.get("/tools/dashboards/redoc").status_code == 200
+    assert client.get("/tools/dashboards/openapi.json").status_code == 200
+    assert client.get("/tools/dashboards/static-offline-docs/swagger-ui.css").status_code == 200
+    # nothing is served outside the prefix
+    assert client.get("/admin").status_code == 404
+    assert client.get("/get-outputs").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "path, location",
+    [
+        ("/dashboards", "/dashboards/"),
+        ("/dashboards?language=nl", "/dashboards/?language=nl"),
+        ("/", "/dashboards/"),
+        ("/?runs=a", "/dashboards/?runs=a"),
+    ],
+)
+def test_basepath_redirects_to_the_prefix_with_a_trailing_slash(path, location):
+    """Relative links only resolve below the prefix with the trailing slash; the redirect holds just a
+    path, so a proxy that terminates https doesn't get an http:// location back"""
+    client = _client(_make_server(basepath="/dashboards"))
+    response = client.get(path, follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == location
+
+
+def test_basepath_serves_logs_and_their_resources_below_the_prefix(tmp_path):
+    log_dir = tmp_path / "logs"
+    log_dir.mkdir()
+    log_file = log_dir / "log-abc.html"
+    log_file.write_text("<html>log</html>", encoding="utf-8")
+    (log_dir / "screenshot.png").write_bytes(b"\x89PNG")
+    server = _make_server(basepath="/dashboards")
+    server.log_dir = str(log_dir)
+    client = _client(server)
+    assert client.get(f"/dashboards/log?path={log_file}").text == "<html>log</html>"
+    assert client.get("/dashboards/screenshot.png").content == b"\x89PNG"
+    assert client.get("/screenshot.png").status_code == 404
+
+
+def test_basepath_keeps_basic_auth_on_the_admin_page():
+    client = _client(_make_server(server_user="u", server_pass="p", basepath="/dashboards"))
+    assert client.get("/dashboards/admin").status_code == 401
+    assert client.get("/dashboards/admin", auth=("u", "p")).status_code == 200
+
+
+@pytest.mark.parametrize("basepath", ["", "/dashboards"])
+def test_docs_pages_use_urls_relative_to_the_page(basepath):
+    """Behind a proxy that strips the prefix the server doesn't know it, so the docs pages can't
+    build absolute urls: everything they load is relative to the page itself"""
+    client = _client(_make_server(basepath=basepath))
+    swagger = client.get(f"{basepath}/docs").text
+    assert "url: 'openapi.json'" in swagger
+    assert 'href="static-offline-docs/swagger-ui.css"' in swagger
+    assert '<script src="static-offline-docs/swagger-ui-bundle.js"></script>' in swagger
+    redoc = client.get(f"{basepath}/redoc").text
+    assert 'spec-url="openapi.json"' in redoc
+    assert 'src="static-offline-docs/redoc.standalone.js"' in redoc
+
+
+def test_openapi_server_url_is_relative_so_try_it_out_keeps_the_sub_path():
+    servers = _client(_make_server()).get("/openapi.json").json()["servers"]
+    assert servers == [{"url": ".", "description": "This server"}]
+
+
+def test_openapi_lists_the_basepath_first_under_a_prefix():
+    servers = _client(_make_server(basepath="/dashboards")).get("/dashboards/openapi.json").json()["servers"]
+    assert servers[0] == {"url": "/dashboards"}
+
+
+def test_admin_page_links_are_relative():
+    html = _make_server()._get_admin_page()
+    assert 'href="docs"' in html
+    assert 'href="redoc"' in html
+    assert 'id="openDashboard" href="./"' in html
+    assert 'href="/' not in html

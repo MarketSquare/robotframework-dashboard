@@ -20,6 +20,14 @@ The route modules are plain functions that take the `ApiServer` instance (they r
 
 ---
 
+## Sub-paths: relative URLs and `--basepath` (#403)
+
+- **Every URL the dashboard, admin page and docs pages use is relative** (`admin`, `log?path=…`, `add-outputs`, `docs`, `./`, Swagger's `openapi.json` + `static-offline-docs/…`, OpenAPI `servers=[{"url": "."}]`). That alone makes the server work behind a proxy that strips a prefix. Never add a leading `/` to a link or `fetch()` in `js/` or the templates.
+- `/docs` and `/redoc` are our own routes in `_setup_docs_routes` (FastAPIOffline's build absolute URLs from `root_path`).
+- `--basepath /x` (proxies that keep the prefix): routes stay on `self.app`; `_mount_under_basepath` mounts it on an outer app (`self.asgi_app`, what `run()` serves) and redirects `/x` and `/` to `/x/` with a path-only `Location` (no scheme/host, so TLS-terminating proxies get no `http://` back). Unit tests use `TestClient(server.asgi_app)`.
+- `server_paths.normalize_basepath` → `/a/b` or `''`; rejects `.`/`..`/empty segments and `?#%\` whitespace.
+- Robot: `Start Dashboard Server    basepath=/x` (then `${SERVER_URL}` ends in the prefix, `${SERVER_ROOT}` doesn't); `Start Strip Prefix Proxy    /x` runs `tests/robot/resources/scripts/strip_prefix_proxy.py` in front.
+
 ## Starting the Server
 
 ```bash

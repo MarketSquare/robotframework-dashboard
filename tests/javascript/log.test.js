@@ -111,12 +111,13 @@ describe('open_log_file', () => {
 });
 
 describe('open_log_from_path in server mode', () => {
+    // relative, so the log opens below the sub-path the server is reached on (--basepath or a proxy)
     it('encodes the path and keeps the suite or test anchor', () => {
         dataMock.server = true;
         open_log_from_path('/results/run 1/log&build+2%.html#s1-s2-t3');
-        expect(window.open).toHaveBeenCalledWith('/log?path=%2Fresults%2Frun%201%2Flog%26build%2B2%25.html#s1-s2-t3', '_blank');
+        expect(window.open).toHaveBeenCalledWith('log?path=%2Fresults%2Frun%201%2Flog%26build%2B2%25.html#s1-s2-t3', '_blank');
         open_log_from_path('C:\\results\\log.html');
-        expect(window.open).toHaveBeenLastCalledWith('/log?path=C%3A%5Cresults%5Clog.html', '_blank');
+        expect(window.open).toHaveBeenLastCalledWith('log?path=C%3A%5Cresults%5Clog.html', '_blank');
         dataMock.server = false;
     });
 });

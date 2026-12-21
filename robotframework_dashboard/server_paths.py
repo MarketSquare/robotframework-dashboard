@@ -71,3 +71,18 @@ def decompress_upload(data: bytes, limit: int = MAX_DECOMPRESSED_UPLOAD_BYTES) -
 def is_error_message(console: str) -> bool:
     """update_output_path reports a failure as a console line that starts with ERROR"""
     return console.lstrip().startswith("ERROR")
+
+
+def normalize_basepath(basepath: str) -> str:
+    """Return the --basepath as '/a/b' (leading slash, no trailing slash), or '' for the root of the host.
+    Raise ValueError for a value that can't be a plain url path prefix."""
+    given = (basepath or "").strip()
+    segments = given.strip("/").split("/")
+    if segments == [""]:
+        return ""
+    for segment in segments:
+        if segment in ("", ".", ".."):
+            raise ValueError(f"'{given}' has an empty, '.' or '..' part, use a plain path like '/dashboards'")
+        if any(character in segment for character in "?#%\\ \t") or not segment.isprintable():
+            raise ValueError(f"'{given}' contains a character a url path prefix can't hold, use a plain path like '/dashboards'")
+    return "/" + "/".join(segments)

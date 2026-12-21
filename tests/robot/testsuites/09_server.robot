@@ -122,3 +122,65 @@ Listener Uploads Output And Log To The Server
     Should Be Equal As Integers    ${run}[passed]    1
     Should Be Equal As Integers    ${run}[failed]    1
     Should Be Equal    ${run}[version]    2.0
+
+Server Under A Base Path Serves Everything Below The Prefix
+    [Documentation]    --basepath is for proxies that keep the prefix: every route moves below it, the bare
+    ...    prefix and the root redirect to it with a trailing slash, and the links between pages stay below it.
+    [Setup]    Start Dashboard Server    basepath=/tools/dashboards
+    ${response}    Server Request    GET    /
+    Should Be Equal As Integers    ${response}[status]    200
+    Should Contain    ${response}[body]    <title>Robot Framework Dashboard</title>
+    ${response}    Http    ${SERVER_ROOT}/admin
+    Should Be Equal As Integers    ${response}[status]    404
+    Go To    url=${SERVER_ROOT}/tools/dashboards
+    Get Url    ==    ${SERVER_ROOT}/tools/dashboards/
+    Go To    url=${SERVER_ROOT}/
+    Get Url    ==    ${SERVER_ROOT}/tools/dashboards/
+    Add Output Via Server    output-20260817-021512.xml
+    Open Served Dashboard
+    Should Show 1 Of 1 Runs
+    Click    id=openDashboard
+    Wait For Load State    load
+    Get Url    ==    ${SERVER_URL}/admin
+    Admin Run Table Should Contain    WebshopUI
+    Click    text=Swagger API Docs
+    Get Url    ==    ${SERVER_URL}/docs
+    Swagger Should Execute Get Outputs Below    ${SERVER_URL}/get-outputs
+
+Server Under A Base Path Opens Logs Below The Prefix
+    [Setup]    Start Dashboard Server    basepath=/tools/dashboards
+    Add Output Via Server    output-20260817-021512.xml
+    Add Log Via Server    log-20260817-021512.html    <html><body>uploaded log</body></html>
+    Open Served Dashboard
+    ${log_url}    Evaluate JavaScript    ${None}
+    ...    () => { let opened; window.open = (url) => { opened = url }; open_log_from_path(runs[0].path); return new URL(opened, location.href).href }
+    Should Start With    ${log_url}    ${SERVER_URL}/log?path=
+    Go To    url=${log_url}
+    Browser.Get Text    body    ==    uploaded log
+
+Listener Uploads Through The Base Path
+    [Setup]    Start Dashboard Server    basepath=/tools/dashboards
+    ${result}    Run Robot With Dashboard Listener    listener_args=:basepath=/tools/dashboards:uploadlog=true
+    Should Not Contain    ${result.stdout}    ERROR
+    Server Should Have 1 Outputs
+    ${logs}    Get Server Logs
+    Should Be Equal    ${logs}    ${{ ["log-listener.html"] }}
+
+Dashboard, Admin Page And Docs Work Behind A Proxy That Strips The Prefix
+    [Documentation]    Without --basepath the server never sees the prefix (Apache 'ProxyPass /dashboards/ ...'),
+    ...    so this only works when every link and request of the pages is relative.
+    Start Strip Prefix Proxy    /dashboards
+    Go To    url=${SERVER_URL}/admin
+    Fill Text    id=outputPath    ${OUTPUTS_FOLDER}/output-20260817-021512.xml
+    Click    id=addOutputPath
+    Admin Run Table Should Contain    WebshopUI
+    Click    css=a#openDashboard
+    Wait For Dashboard Ready
+    Get Url    ^=    ${SERVER_URL}/
+    Should Show 1 Of 1 Runs
+    Click    id=openDashboard
+    Wait For Load State    load
+    Get Url    ==    ${SERVER_URL}/admin
+    Click    text=Swagger API Docs
+    Get Url    ==    ${SERVER_URL}/docs
+    Swagger Should Execute Get Outputs Below    ${SERVER_URL}/get-outputs

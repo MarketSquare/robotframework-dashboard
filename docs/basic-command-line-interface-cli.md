@@ -309,6 +309,16 @@ robotdashboard -s 0.0.0.0:8543 --ssl-certfile /path/to/cert.pem --ssl-keyfile /p
 - Only relevant when used together with `--server`.
 - See [Dashboard Server](/dashboard-server.md) for more details.
 
+### Serve the server under a sub-path
+```bash
+robotdashboard --server 0.0.0.0:8543 --basepath /dashboards
+```
+- Optional: `--basepath` serves every route of the server under the given prefix: the dashboard at `/dashboards/`, the admin page at `/dashboards/admin`, the endpoints at `/dashboards/add-output-file`, … `/dashboards` and `/` redirect to `/dashboards/`.
+- Use it behind a reverse proxy that **keeps** the prefix when forwarding. A proxy that strips the prefix needs no `--basepath`: all links are relative.
+- `dashboards`, `/dashboards` and `/dashboards/` are the same; nested prefixes like `/tools/dashboards` work too.
+- Only relevant when used together with `--server`.
+- See [Dashboard Server](/dashboard-server.md#behind-a-reverse-proxy-sub-path) for proxy examples.
+
 ### Deprecated options
 
 - Exclude milliseconds: `-e False` (moved to dashboard Settings)  

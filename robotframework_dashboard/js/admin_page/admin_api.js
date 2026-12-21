@@ -37,7 +37,7 @@ function add_output_path() {
         output_version: outputVersion,
         output_custom_filters: outputCustomFilters,
     });
-    send_request("POST", "/add-outputs", body, "addPathSpinner")
+    send_request("POST", "add-outputs", body, "addPathSpinner")
 }
 
 // function to upload an output file to the database
@@ -58,7 +58,7 @@ function add_output_file() {
     formData.append("version", document.getElementById("outputFileVersion").value)
     formData.append("custom_filters", document.getElementById("outputFileCustomFilters").value)
 
-    send_request("POST", "/add-output-file", formData, "addFileSpinner")
+    send_request("POST", "add-output-file", formData, "addFileSpinner")
 }
 
 // function to add an output to the database based on raw data
@@ -82,7 +82,7 @@ function add_output_data() {
         output_version: outputDataVersion,
         output_custom_filters: outputDataCustomFilters,
     });
-    send_request("POST", "/add-outputs", body, "addDataSpinner")
+    send_request("POST", "add-outputs", body, "addDataSpinner")
 }
 
 // function to add output(s) to the database based on a folder path
@@ -103,7 +103,7 @@ function add_output_folder_path() {
         output_version: outputFolderVersion,
         output_custom_filters: outputFolderCustomFilters,
     });
-    send_request("POST", "/add-outputs", body, "addFolderSpinner")
+    send_request("POST", "add-outputs", body, "addFolderSpinner")
 }
 
 // function to remove outputs from the database
@@ -163,7 +163,7 @@ async function remove_outputs() {
     document.getElementById("removeLimit").value = ""
     document.getElementById("removeAge").value = ""
     const body = JSON.stringify(data)
-    send_request("DELETE", "/remove-outputs", body, "removeSpinner")
+    send_request("DELETE", "remove-outputs", body, "removeSpinner")
 }
 
 async function remove_all_outputs() {
@@ -176,7 +176,7 @@ async function remove_all_outputs() {
             const body = JSON.stringify({
                 all: true,
             });
-            send_request("DELETE", "/remove-outputs", body, "removeAllOutputsSpinner")
+            send_request("DELETE", "remove-outputs", body, "removeAllOutputsSpinner")
         } catch (e) {
             add_alert("Failed to remove all outputs: " + escape_html(e), "danger")
         }
@@ -187,7 +187,7 @@ async function remove_all_outputs() {
 async function get_outputs() {
     let runs;
     try {
-        runs = await request_json("GET", "/get-outputs");
+        runs = await request_json("GET", "get-outputs");
     } catch (error) {
         add_alert(escape_html(error.message), "danger");
         return;
@@ -254,7 +254,7 @@ async function send_request(method, endpoint, body, spinner, notifications = tru
 async function get_logs() {
     let logs;
     try {
-        logs = await request_json("GET", "/get-logs");
+        logs = await request_json("GET", "get-logs");
     } catch (error) {
         add_alert(escape_html(error.message), "danger");
         return;
@@ -290,7 +290,7 @@ function add_log() {
         log_data: logData,
         log_name: logName,
     });
-    send_request("POST", "/add-log", body, "addLogDataSpinner")
+    send_request("POST", "add-log", body, "addLogDataSpinner")
 }
 
 // function to upload an log file to the server
@@ -308,7 +308,7 @@ function add_log_file() {
     const formData = new FormData()
     formData.append("file", file)
 
-    send_request("POST", "/add-log-file", formData, "addLogFileSpinner")
+    send_request("POST", "add-log-file", formData, "addLogFileSpinner")
 }
 
 // function to remove outputs from the database
@@ -319,7 +319,7 @@ function remove_log() {
     const body = JSON.stringify({
         log_name: removeLog,
     });
-    send_request("DELETE", "/remove-log", body, "removeLogDataSpinner")
+    send_request("DELETE", "remove-log", body, "removeLogDataSpinner")
 }
 
 async function remove_all_logs() {
@@ -332,7 +332,7 @@ async function remove_all_logs() {
             const body = JSON.stringify({
                 all: true,
             });
-            send_request("DELETE", "/remove-log", body, "removeAllLogsSpinner")
+            send_request("DELETE", "remove-log", body, "removeAllLogsSpinner")
         } catch (e) {
             add_alert("Failed to remove all logs: " + escape_html(e), "danger")
         }
@@ -344,7 +344,7 @@ async function refresh_dashboard() {
     document.getElementById("refreshDashboardSpinner").hidden = false
     let response;
     try {
-        response = await request_json("POST", "/refresh-dashboard", JSON.stringify({}));
+        response = await request_json("POST", "refresh-dashboard", JSON.stringify({}));
     } catch (error) {
         add_alert(escape_html(error.message), "danger");
         return;

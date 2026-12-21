@@ -8,6 +8,7 @@ from os.path import join, exists
 from typing import NamedTuple
 from .version import __version__
 from .processors import DEFAULT_MESSAGE_LENGTH
+from .server_paths import normalize_basepath
 
 _VALID_LOG_TYPES = {"run", "suite", "test", "keyword", "all"}
 
@@ -198,6 +199,11 @@ class ArgumentParser:
         if no_autoupdate and not arguments.server:
             print(
                 "  WARNING: '--noautoupdate' was provided without '--server'.\n"
+                "   This flag only has effect in server mode and will be ignored."
+            )
+        if arguments.basepath and not arguments.server:
+            print(
+                "  WARNING: '--basepath' was provided without '--server'.\n"
                 "   This flag only has effect in server mode and will be ignored."
             )
         if arguments.project_version and no_outputs:
@@ -623,6 +629,19 @@ class ArgumentParser:
             dest="ssl_keyfile",
             default=None,
         )
+        server_group.add_argument(
+            "--basepath",
+            metavar="PATH",
+            help=(
+                "Serve the server under a sub-path, for a reverse proxy that keeps the prefix.\n"
+                "  • A proxy that strips the prefix needs no '--basepath', all links are relative\n"
+                "  • The listener needs the same prefix: 'basepath=/dashboards'\n"
+                "Examples:\n"
+                "  • '--basepath /dashboards' -> served at http://host:8543/dashboards/\n"
+            ),
+            dest="basepath",
+            default=None,
+        )
         return parser.parse_args()
 
     def _process_arguments(self, arguments):
@@ -774,6 +793,11 @@ class ArgumentParser:
 
         ssl_certfile = arguments.ssl_certfile
         ssl_keyfile = arguments.ssl_keyfile
+        try:
+            basepath = normalize_basepath(arguments.basepath)
+        except ValueError as error:
+            print(f"  ERROR: --basepath {error}")
+            exit(1)
 
         # handles --logremoved: "type1:type2:path" or "path" or "type1:type2"
         log_removed = None
@@ -826,6 +850,7 @@ class ArgumentParser:
             "no_autoupdate": no_autoupdate,
             "ssl_certfile": ssl_certfile,
             "ssl_keyfile": ssl_keyfile,
+            "basepath": basepath,
             "log_url": arguments.logurl,
             "log_removed": log_removed,
             "message_length": message_length,

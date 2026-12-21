@@ -131,6 +131,48 @@ robotdashboard --server --ssl-certfile cert.pem --ssl-keyfile key.pem
 
 > **Tip:** For production deployments it is recommended to use a certificate from a trusted Certificate Authority (CA). For local or internal testing, a self-signed certificate is sufficient.
 
+## Behind a Reverse Proxy (Sub-Path)
+
+The server can be reached under a sub-path of another site, for example `https://portal.example.com/dashboards/`. Every link and request of the dashboard, the admin page and the API docs is relative, so what's needed depends on what the proxy forwards.
+
+**The proxy strips the prefix** (the server receives `/admin` for `/dashboards/admin`): no extra option is needed. Apache example:
+
+```apache
+RedirectMatch ^/dashboards$ /dashboards/
+ProxyPass        /dashboards/ http://dashboard:8543/
+ProxyPassReverse /dashboards/ http://dashboard:8543/
+```
+
+**The proxy keeps the prefix** (the server receives `/dashboards/admin`): start the server with `--basepath`, so every route is served under that prefix. OpenShift Routes with a `path` forward it unchanged, for example:
+
+```bash
+robotdashboard --server 0.0.0.0:8543 --basepath /dashboards
+```
+
+```yaml
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: dashboard
+spec:
+  host: portal.example.com
+  path: /dashboards
+  to:
+    kind: Service
+    name: dashboard
+  port:
+    targetPort: 8543
+  tls:
+    termination: edge
+```
+
+With `--basepath /dashboards`:
+- The dashboard is at `/dashboards/`, the admin page at `/dashboards/admin`, the API docs at `/dashboards/docs` and the endpoints at `/dashboards/add-output-file`, `/dashboards/get-outputs`, …
+- `/dashboards` and `/` redirect to `/dashboards/`. The trailing slash matters: the relative links resolve against it.
+- Nothing is served outside the prefix.
+
+In both cases the page must be opened with the trailing slash (`/dashboards/`), and uploads from CI go through the same sub-path: give the [listener](/listener-integration.md) `basepath=/dashboards` (and `port=` when the proxy runs on the default port).
+
 ## Working Programmatically with the Server
 
 You can interact with the server programmatically using HTTP, Python, or Robot Framework. There are example scripts in the `example/server` folder:

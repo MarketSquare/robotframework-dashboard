@@ -91,6 +91,7 @@ def main():
             arguments.no_autoupdate,
             arguments.ssl_certfile,
             arguments.ssl_keyfile,
+            arguments.basepath,
         )
         server.set_robotdashboard(robotdashboard)
         server.run()

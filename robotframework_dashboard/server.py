@@ -1,6 +1,7 @@
 from fastapi_offline import FastAPIOffline
-from fastapi import Depends, HTTPException, status
-from fastapi.responses import HTMLResponse, FileResponse
+from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
+from fastapi.responses import HTMLResponse, FileResponse, RedirectResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from uvicorn import run
 
@@ -23,7 +24,7 @@ from .server_models import (
     RemoveOutputs,
     ResponseMessage,
 )
-from .server_paths import is_log_resource, is_within, log_path_from_run_path
+from .server_paths import is_log_resource, is_within, log_path_from_run_path, normalize_basepath
 from .server_routes_logs import register_log_routes
 from .server_routes_outputs import register_output_routes
 from .version import __version__
@@ -42,10 +43,17 @@ class ApiServer:
         no_autoupdate: bool = False,
         ssl_certfile: str = None,
         ssl_keyfile: str = None,
+        basepath: str = "",
     ):
         """Init function that starts up the fastapi app and initializes all the vars and endpoints"""
+        # the docs pages are registered in _setup_docs_routes with relative urls, so they work under any prefix
+        # "Try it out" resolves the relative server url against openapi.json, so requests keep the sub-path
         self.app = FastAPIOffline(
-            title="Robot Framework Dashboard Server", version=__version__
+            title="Robot Framework Dashboard Server",
+            version=__version__,
+            docs_url=None,
+            redoc_url=None,
+            servers=[{"url": ".", "description": "This server"}],
         )
         self.security = HTTPBasic(auto_error=False)
         self.robotdashboard: RobotDashboard
@@ -59,9 +67,55 @@ class ApiServer:
         self.ssl_keyfile = ssl_keyfile
         self.log_dir = "robot_logs"
         self.latest_log_dir = None
+        self.basepath = normalize_basepath(basepath)
 
+        self._setup_docs_routes()
         self._setup_routes()
         self._setup_catch_all_route()
+        self.asgi_app = self._mount_under_basepath() if self.basepath else self.app
+
+    def _setup_docs_routes(self):
+        """Swagger and Redoc pages with urls relative to the page, so they keep working when a proxy
+        serves the server under a sub-path (with or without --basepath)"""
+        title = self.app.title
+        openapi_url = self.app.openapi_url.lstrip("/")
+        static_url = "static-offline-docs"
+
+        @self.app.get("/docs", include_in_schema=False)
+        async def swagger_page() -> HTMLResponse:
+            return get_swagger_ui_html(
+                openapi_url=openapi_url,
+                title=f"{title} - Swagger UI",
+                swagger_js_url=f"{static_url}/swagger-ui-bundle.js",
+                swagger_css_url=f"{static_url}/swagger-ui.css",
+                swagger_favicon_url=f"{static_url}/favicon.png",
+            )
+
+        @self.app.get("/redoc", include_in_schema=False)
+        async def redoc_page() -> HTMLResponse:
+            return get_redoc_html(
+                openapi_url=openapi_url,
+                title=f"{title} - ReDoc",
+                redoc_js_url=f"{static_url}/redoc.standalone.js",
+                redoc_favicon_url=f"{static_url}/favicon.png",
+                with_google_fonts=False,
+            )
+
+    def _mount_under_basepath(self):
+        """Serve every route under --basepath, for proxies that keep the prefix when forwarding.
+        The redirects only hold a path, so they don't depend on the host or scheme the proxy forwards."""
+        root_app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        prefix = self.basepath
+
+        def redirect_to_prefix(request: Request):
+            query = f"?{request.url.query}" if request.url.query else ""
+            return RedirectResponse(f"{prefix}/{query}", status_code=307)
+
+        # without the trailing slash relative links would resolve against the parent path
+        root_app.add_api_route(prefix, redirect_to_prefix, methods=["GET", "HEAD"], include_in_schema=False)
+        root_app.add_api_route("/", redirect_to_prefix, methods=["GET", "HEAD"], include_in_schema=False)
+        root_app.mount(prefix, self.app)
+        return root_app
 
     def _get_admin_page(self):
         admin_file = join(dirname(abspath(__file__)), "./templates", "admin.html")
@@ -225,7 +279,7 @@ class ApiServer:
     def run(self):  # pragma: no cover
         """Function to start up the FastAPI server through uvicorn"""
         run(
-            self.app,
+            self.asgi_app,
             host=self.server_host,
             port=self.server_port,
             ssl_certfile=self.ssl_certfile,

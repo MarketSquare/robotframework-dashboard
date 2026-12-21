@@ -11,10 +11,14 @@ Resource    general-keywords.resource
 
 *** Variables ***
 ${SERVER_BASE_PORT}    8600
+${PROXY_BASE_PORT}    9600
 ${SERVER_USER}    admin
 ${SERVER_PASS}    secret
 ${SERVER_DIR}    ${None}
 ${SERVER_URL}    ${None}
+${SERVER_ROOT}    ${None}
+${SERVER_PORT}    ${None}
+${PROXY_STARTED}    ${False}
 ${OUTPUTS_FOLDER}    ${CURDIR}/../outputs
 
 
@@ -24,12 +28,16 @@ Start Dashboard Server
     ...    (the server writes robot_dashboard.html, the database and robot_logs/ into its working
     ...    directory). The port is derived from the shared dashboard index so parallel tests never
     ...    collide. ${auth}=True adds ${SERVER_USER}:${SERVER_PASS}; ${extra_args} are appended as-is.
-    [Arguments]    ${auth}=False    ${extra_args}=${EMPTY}
+    ...    ${basepath} starts it with --basepath: ${SERVER_URL} then ends in the prefix, ${SERVER_ROOT} never does.
+    [Arguments]    ${auth}=False    ${extra_args}=${EMPTY}    ${basepath}=${EMPTY}
     ${index}    Get Dashboard Index
     Release Lock    name=dashboard_index
     VAR    ${DASHBOARD_INDEX}    ${index}    scope=test
     ${port}    Evaluate    ${SERVER_BASE_PORT} + ${index}
-    VAR    ${SERVER_URL}    http://127.0.0.1:${port}    scope=test
+    VAR    ${SERVER_PORT}    ${port}    scope=test
+    VAR    ${SERVER_ROOT}    http://127.0.0.1:${port}    scope=test
+    VAR    ${SERVER_URL}    ${SERVER_ROOT}${basepath}    scope=test
+    IF    $basepath    VAR    ${extra_args}    ${extra_args} --basepath ${basepath}
     VAR    ${SERVER_DIR}    ${OUTPUT_DIR}/server_${index}    scope=test
     Create Directory    path=${SERVER_DIR}
     VAR    ${server}    127.0.0.1:${port}
@@ -44,9 +52,27 @@ Start Dashboard Server
     Wait Until Keyword Succeeds    30s    500ms    Go To    url=${SERVER_URL}/get-outputs
     Server Should Respond
 
+Start Strip Prefix Proxy
+    [Documentation]    Puts a proxy in front of the running server that serves it under ${prefix} and strips
+    ...    the prefix before forwarding, like Apache's ProxyPass; ${SERVER_URL} then points at the proxy.
+    ...    The server runs without --basepath, so only relative links keep working.
+    [Arguments]    ${prefix}
+    ${port}    Evaluate    ${PROXY_BASE_PORT} + ${DASHBOARD_INDEX}
+    Start Process    ${{sys.executable}}    ${CURDIR}/../scripts/strip_prefix_proxy.py    ${port}    ${SERVER_PORT}    ${prefix}
+    ...    alias=strip_proxy    stdout=${SERVER_DIR}/proxy_stdout.txt    stderr=STDOUT
+    VAR    ${PROXY_STARTED}    ${True}    scope=test
+    VAR    ${SERVER_URL}    http://127.0.0.1:${port}${prefix}    scope=test
+    Wait Until Keyword Succeeds    30s    500ms    Go To    url=${SERVER_URL}/get-outputs
+    Server Should Respond
+
 Stop Dashboard Server
     Close Page
     Close Context
+    IF    ${PROXY_STARTED}
+        Terminate Process    handle=strip_proxy    kill=True
+        ${proxy_log}    Get File    path=${SERVER_DIR}/proxy_stdout.txt
+        Log    ${proxy_log}
+    END
     ${result}    Terminate Process    handle=dashboard_server    kill=True
     ${stdout}    Get File    path=${SERVER_DIR}/server_stdout.txt
     Log    ${stdout}
@@ -131,12 +157,29 @@ Open Served Dashboard
     Go To    url=${SERVER_URL}/
     Wait For Dashboard Ready
 
+Admin Run Table Should Contain
+    [Documentation]    The admin page loads its run table from get-outputs once it has opened.
+    [Arguments]    ${text}
+    Wait For Elements State    css=#runTable >> text=${text}    visible    timeout=20s
+
+Swagger Should Execute Get Outputs Below
+    [Documentation]    Opens GET /get-outputs on the Swagger page, runs it with "Try it out" and checks the
+    ...    request went to ${url} and answered 200, so the spec and the requests both kept the sub-path.
+    [Arguments]    ${url}
+    VAR    ${operation}    id=operations-default-get_outputs_get_outputs_get
+    Click    ${operation} >> css=.opblock-summary
+    Click    ${operation} >> css=button.try-out__btn
+    Click    ${operation} >> css=button.execute
+    Wait For Elements State    ${operation} >> css=.request-url pre    visible    timeout=20s
+    Browser.Get Text    ${operation} >> css=.request-url pre    ==    ${url}
+    Browser.Get Text    ${operation} >> css=.live-responses-table tr.response .response-col_status    ==    200
+
 Run Robot With Dashboard Listener
     [Documentation]    Runs the listener fixture suite with the packaged listener pointed at this test's
     ...    server, the way a CI job would; output and log names follow the log linking convention.
     [Arguments]    ${listener_args}=${EMPTY}
     # built as a variable first: a literal "port=" in the argument would be taken as a named argument
-    VAR    ${listener}    robotframework_dashboard.robotdashboardlistener:port=${SERVER_URL.split(":")[-1]}${listener_args}
+    VAR    ${listener}    robotframework_dashboard.robotdashboardlistener:port=${SERVER_PORT}${listener_args}
     VAR    ${command}
     ...    robot --listener ${listener} --outputdir ${SERVER_DIR}/listener --output output-listener.xml --log log-listener.html --report report-listener.html ${CURDIR}/../listener/listener_suite.robot
     ${result}    Run Process    ${command}    shell=True    cwd=${SERVER_DIR}
