@@ -2,8 +2,9 @@ import pytest
 from datetime import datetime
 from unittest.mock import patch, MagicMock
 
-from robotframework_dashboard.arguments import dotdict
+from robotframework_dashboard.arguments import LogRemovedConfig, dotdict
 from robotframework_dashboard.main import main
+from robotframework_dashboard.teams import Team
 
 
 def _make_mock_args(**kwargs):
@@ -88,7 +89,41 @@ def test_main_with_server_passes_the_basepath():
             import robotframework_dashboard.server as server_module
             with patch.object(server_module, "ApiServer") as MockApiServer:
                 main()
-    assert MockApiServer.call_args.args[-1] == "/dashboards"
+    assert MockApiServer.call_args.args[-2:] == ("/dashboards", None)
+
+
+def test_main_with_teams_prepares_a_separate_dashboard_per_team(tmp_path, monkeypatch):
+    """Every team gets its own database path, removed runs log, title and dashboard file"""
+    monkeypatch.chdir(tmp_path)
+    teams = [Team("team-a", "Team A"), Team("team-b", "team-b")]
+    mock_args = _make_mock_args(
+        start_server=True,
+        teams=teams,
+        basepath="/dashboards",
+        database_path="data/{team}.db",
+        log_removed=LogRemovedConfig(types=["all"], path="removed_{team}.jsonl"),
+    )
+    with patch("robotframework_dashboard.main.ArgumentParser") as MockParser:
+        MockParser.return_value.get_arguments.return_value = mock_args
+        import robotframework_dashboard.server_teams as server_teams
+        with patch.object(server_teams, "TeamsServer") as MockTeamsServer:
+            main()
+    team_servers, basepath = MockTeamsServer.call_args.args
+    MockTeamsServer.return_value.run.assert_called_once()
+    assert basepath == "/dashboards"
+    dashboards = [server.robotdashboard for server in team_servers]
+    assert [server.team for server in team_servers] == teams
+    assert [server.basepath for server in team_servers] == ["", ""]
+    assert [rd.database_path for rd in dashboards] == ["data/team-a.db", "data/team-b.db"]
+    assert [rd.log_removed.path for rd in dashboards] == ["removed_team-a.jsonl", "removed_team-b.jsonl"]
+    assert [rd.dashboard_title for rd in dashboards] == [
+        "Robot Framework Dashboard - Team A", "Robot Framework Dashboard - team-b"
+    ]
+    assert (tmp_path / "data" / "team-a.db").exists()
+    assert "<title>Robot Framework Dashboard - Team A</title>" in (
+        tmp_path / "robot_dashboards" / "team-a.html"
+    ).read_text(encoding="utf-8")
+    assert (tmp_path / "robot_dashboards" / "team-b.html").exists()
 
 
 def test_main_with_server_missing_deps_exits(capsys):

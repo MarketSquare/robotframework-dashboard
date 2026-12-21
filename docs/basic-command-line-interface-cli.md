@@ -319,6 +319,15 @@ robotdashboard --server 0.0.0.0:8543 --basepath /dashboards
 - Only relevant when used together with `--server`.
 - See [Dashboard Server](/dashboard-server.md#behind-a-reverse-proxy-sub-path) for proxy examples.
 
+### Host a dashboard per team
+```bash
+robotdashboard --server --teams teams.json --databasepath results_{team}.db
+```
+- Optional: `--teams` hosts a separate dashboard per team, listed in a `.json` file such as `{"teams": {"team-a": {"title": "Team A"}, "team-b": {}}}`. Every team has its own database, dashboard, admin page and logs under `/<team>/`, and `/` lists the teams.
+- `--databasepath` needs a `{team}` placeholder. Without `--databasepath` the databases are named `robot_results_{team}.db`.
+- Requires `--server`, and can't be combined with `--outputpath`, `--outputfolderpath` or `--removeruns`.
+- See [Multi-Team Deployment](/multi-team.md) for uploading per team, MySQL/PostgreSQL and access per team.
+
 ### Deprecated options
 
 - Exclude milliseconds: `-e False` (moved to dashboard Settings)  

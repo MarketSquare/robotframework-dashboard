@@ -16,7 +16,7 @@ usage: robotdashboard [-v] [-h] [-o [PATH ...]] [-f [PATH ...]]
                       [--forcejsonconfig [BOOL]] [-m PATH]
                       [-s [HOST:PORT:USERNAME:PASSWORD]]
                       [--noautoupdate [BOOL]] [--ssl-certfile PATH]
-                      [--ssl-keyfile PATH] [--basepath PATH]
+                      [--ssl-keyfile PATH] [--basepath PATH] [--teams PATH]
 
 Generate an interactive HTML dashboard from Robot Framework output.xml results.
 
@@ -166,6 +166,13 @@ server:
                           • The listener needs the same prefix: 'basepath=/dashboards'
                         Examples:
                           • '--basepath /dashboards' -> served at http://host:8543/dashboards/
+  --teams PATH          Host a separate dashboard per team, defined in a .json file.
+                          • Every team has its own database, dashboard, admin page and logs under '/<team>/'
+                          • '--databasepath' needs a '{team}' placeholder (default: robot_results_{team}.db)
+                          • The listener uploads to a team with 'basepath=/<team>'
+                        Examples:
+                          • '{"teams": {"team-a": {"title": "Team A"}, "team-b": {}}}' -> example teams.json
+                          • '<DB>'
 
 Boolean flags: omit the value to toggle the default (e.g. '--uselogs'); or pass 'true'/'false' explicitly.
 For full documentation, visit: https://marketsquare.github.io/robotframework-dashboard/

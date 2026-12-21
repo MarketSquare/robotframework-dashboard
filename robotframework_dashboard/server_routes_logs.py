@@ -1,7 +1,7 @@
 from fastapi import Body, Depends, File, UploadFile
 
 from os.path import abspath, exists, isfile, join
-from os import listdir, mkdir, remove, replace
+from os import listdir, makedirs, remove, replace
 from pathlib import Path
 from typing import List
 
@@ -40,7 +40,7 @@ def register_log_routes(server, authenticate):
         console = ""
         try:
             if not exists(server.log_dir):
-                mkdir(server.log_dir)
+                makedirs(server.log_dir)
             log_path = join(server.log_dir, safe_file_name(add_log.log_name))
             # written next to its final name first: the database only points at the log once the
             # write succeeded, and a failed update leaves an existing log of that name untouched
@@ -93,7 +93,7 @@ def register_log_routes(server, authenticate):
         console = ""
         try:
             if not exists(server.log_dir):
-                mkdir(server.log_dir)
+                makedirs(server.log_dir)
             safe_file_name(file.filename)
             file_bytes = await file.read()
             # Accept gzipped uploads (.gz/.gzip) to reduce bandwidth; decompress before saving

@@ -1,5 +1,6 @@
 from .arguments import ArgumentParser
 from .robotdashboard import RobotDashboard
+from .teams import fill_team
 from sys import exit
 
 
@@ -20,8 +21,34 @@ def main():
         "======================================================================================"
     )
     arguments = ArgumentParser().get_arguments()
-    robotdashboard = RobotDashboard(
-        arguments.database_path,
+    if not arguments.start_server:
+        _run_steps(_create_robotdashboard(arguments), arguments)
+        return
+
+    _check_server_dependencies()
+    # the server starts after the first normal run, so there is a dashboard to serve
+    if arguments.teams:
+        from robotframework_dashboard.server_teams import TeamsServer
+
+        team_servers = []
+        for team in arguments.teams:
+            print(f" Team '{team.name}'")
+            team_servers.append(_prepare_server(arguments, team))
+        TeamsServer(team_servers, arguments.basepath).run()
+    else:
+        _prepare_server(arguments).run()
+
+
+def _create_robotdashboard(arguments, team=None):
+    """The RobotDashboard of the command line, or of one team: then with the {team} placeholders filled in"""
+    database_path = arguments.database_path
+    log_removed = arguments.log_removed
+    if team:
+        database_path = fill_team(database_path, team)
+        if log_removed:
+            log_removed = log_removed._replace(path=fill_team(log_removed.path, team))
+    return RobotDashboard(
+        database_path,
         arguments.generate_dashboard,
         arguments.dashboard_name,
         arguments.generation_datetime,
@@ -40,33 +67,12 @@ def main():
         arguments.timezone,
         arguments.log_url,
         arguments.custom_filters,
-        arguments.log_removed,
+        log_removed,
         arguments.message_length,
     )
-    # If arguments.start_server is provided override some required args
-    if arguments.start_server:
-        try:
-            from robotframework_dashboard.server import ApiServer
-            import python_multipart
-        except ModuleNotFoundError:
-            print(
-                "  ERROR: The packages 'fastapi-offline', 'uvicorn' and 'python_multipart' are required to run the server!"
-            )
-            print(
-                "         Please install them using  'pip install robotframework-dashboard[server]'"
-            )
-            print(
-                "         Or                         'pip install robotframework-dashboard[all]'"
-            )
-            exit(1)
-        robotdashboard.dashboard_name = "robot_dashboard.html"
-        robotdashboard.dashboard_title = (
-            "Robot Framework Dashboard"
-            if arguments.dashboard_title == ""
-            else arguments.dashboard_title
-        )
-        robotdashboard.generate_dashboard = True
-        robotdashboard.server = True
+
+
+def _run_steps(robotdashboard, arguments):
     # 1. Database preparation
     robotdashboard.initialize_database(suppress=False)
     # 2. Processing output XML(s)
@@ -80,21 +86,52 @@ def main():
     robotdashboard.remove_outputs(remove_runs=arguments.remove_runs)
     # 5. Creating dashboard HTML
     robotdashboard.create_dashboard()
-    # If required start the server, this will happen after the first normal run
-    if arguments.start_server:
-        server = ApiServer(
-            arguments.server_host,
-            arguments.server_port,
-            arguments.server_user,
-            arguments.server_pass,
-            arguments.offline_dependencies,
-            arguments.no_autoupdate,
-            arguments.ssl_certfile,
-            arguments.ssl_keyfile,
-            arguments.basepath,
+
+
+def _check_server_dependencies():
+    try:
+        import robotframework_dashboard.server
+        import python_multipart
+    except ModuleNotFoundError:
+        print(
+            "  ERROR: The packages 'fastapi-offline', 'uvicorn' and 'python_multipart' are required to run the server!"
         )
-        server.set_robotdashboard(robotdashboard)
-        server.run()
+        print(
+            "         Please install them using  'pip install robotframework-dashboard[server]'"
+        )
+        print(
+            "         Or                         'pip install robotframework-dashboard[all]'"
+        )
+        exit(1)
+
+
+def _prepare_server(arguments, team=None):
+    """Create the database and the dashboard, and the server that hosts them; with a team only that team's"""
+    from robotframework_dashboard.server import ApiServer
+
+    server = ApiServer(
+        arguments.server_host,
+        arguments.server_port,
+        arguments.server_user,
+        arguments.server_pass,
+        arguments.offline_dependencies,
+        arguments.no_autoupdate,
+        arguments.ssl_certfile,
+        arguments.ssl_keyfile,
+        # the teams server serves the base path, a team only knows its own routes
+        "" if team else arguments.basepath,
+        team,
+    )
+    robotdashboard = _create_robotdashboard(arguments, team)
+    # options of a normal run that are fixed in server mode
+    robotdashboard.dashboard_name = server.dashboard_file
+    title = arguments.dashboard_title or "Robot Framework Dashboard"
+    robotdashboard.dashboard_title = f"{title} - {team.title}" if team else title
+    robotdashboard.generate_dashboard = True
+    robotdashboard.server = True
+    _run_steps(robotdashboard, arguments)
+    server.set_robotdashboard(robotdashboard)
+    return server
 
 
 if __name__ == "__main__":  # pragma: no cover

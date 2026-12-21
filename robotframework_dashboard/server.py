@@ -8,7 +8,7 @@ from uvicorn import run
 from html import escape
 from os.path import join, abspath, dirname
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 from secrets import compare_digest
 
 from .robotdashboard import RobotDashboard
@@ -27,7 +27,29 @@ from .server_models import (
 from .server_paths import is_log_resource, is_within, log_path_from_run_path, normalize_basepath
 from .server_routes_logs import register_log_routes
 from .server_routes_outputs import register_output_routes
+from .teams import Team
 from .version import __version__
+
+DASHBOARD_FILE = "robot_dashboard.html"
+LOG_FOLDER = "robot_logs"
+# in teams mode: <TEAM_DASHBOARD_FOLDER>/<team>.html and <LOG_FOLDER>/<team>/
+TEAM_DASHBOARD_FOLDER = "robot_dashboards"
+
+
+def team_dashboard_file(team: Team) -> str:
+    return join(TEAM_DASHBOARD_FOLDER, f"{team.name}.html")
+
+
+def add_prefix_redirect(app: FastAPI, prefix: str, from_paths: List[str]):
+    """Redirect to the prefix with a trailing slash: without it relative links resolve against the parent path.
+    The location only holds a path, so it doesn't depend on the host or scheme a proxy forwards."""
+
+    def redirect_to_prefix(request: Request):
+        query = f"?{request.url.query}" if request.url.query else ""
+        return RedirectResponse(f"{prefix}/{query}", status_code=307)
+
+    for path in from_paths:
+        app.add_api_route(path, redirect_to_prefix, methods=["GET", "HEAD"], include_in_schema=False)
 
 
 class ApiServer:
@@ -44,12 +66,13 @@ class ApiServer:
         ssl_certfile: str = None,
         ssl_keyfile: str = None,
         basepath: str = "",
+        team: Optional[Team] = None,
     ):
         """Init function that starts up the fastapi app and initializes all the vars and endpoints"""
         # the docs pages are registered in _setup_docs_routes with relative urls, so they work under any prefix
         # "Try it out" resolves the relative server url against openapi.json, so requests keep the sub-path
         self.app = FastAPIOffline(
-            title="Robot Framework Dashboard Server",
+            title=f"Robot Framework Dashboard Server{f' - {team.title}' if team else ''}",
             version=__version__,
             docs_url=None,
             redoc_url=None,
@@ -65,7 +88,9 @@ class ApiServer:
         self.no_autoupdate = no_autoupdate
         self.ssl_certfile = ssl_certfile
         self.ssl_keyfile = ssl_keyfile
-        self.log_dir = "robot_logs"
+        self.team = team
+        self.dashboard_file = team_dashboard_file(team) if team else DASHBOARD_FILE
+        self.log_dir = join(LOG_FOLDER, team.name) if team else LOG_FOLDER
         self.latest_log_dir = None
         self.basepath = normalize_basepath(basepath)
 
@@ -102,19 +127,10 @@ class ApiServer:
             )
 
     def _mount_under_basepath(self):
-        """Serve every route under --basepath, for proxies that keep the prefix when forwarding.
-        The redirects only hold a path, so they don't depend on the host or scheme the proxy forwards."""
+        """Serve every route under --basepath, for proxies that keep the prefix when forwarding"""
         root_app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-        prefix = self.basepath
-
-        def redirect_to_prefix(request: Request):
-            query = f"?{request.url.query}" if request.url.query else ""
-            return RedirectResponse(f"{prefix}/{query}", status_code=307)
-
-        # without the trailing slash relative links would resolve against the parent path
-        root_app.add_api_route(prefix, redirect_to_prefix, methods=["GET", "HEAD"], include_in_schema=False)
-        root_app.add_api_route("/", redirect_to_prefix, methods=["GET", "HEAD"], include_in_schema=False)
-        root_app.mount(prefix, self.app)
+        add_prefix_redirect(root_app, self.basepath, from_paths=[self.basepath, "/"])
+        root_app.mount(self.basepath, self.app)
         return root_app
 
     def _get_admin_page(self):
@@ -129,6 +145,13 @@ class ApiServer:
             "<!-- placeholder_noautoupdate -->",
             "true" if self.no_autoupdate else "false",
         )
+        team_title = escape(self.team.title) if self.team else ""
+        admin_html = admin_html.replace(
+            "<!-- placeholder_team -->",
+            f'<span class="navbar-text fw-bold ms-2 me-3" id="teamTitle">{team_title}</span>' if self.team else "",
+        )
+        if self.team:
+            admin_html = admin_html.replace("<title>Admin Page</title>", f"<title>Admin Page - {team_title}</title>")
         dependency_processor = DependencyProcessor(admin_page=True)
         admin_html = admin_html.replace(
             "<!-- placeholder_javascript -->", dependency_processor.get_js_block()
@@ -189,7 +212,7 @@ class ApiServer:
         )
         async def dashboard_page():
             """Serve robotdashboard HTML endpoint function"""
-            with open("robot_dashboard.html", "r", encoding="utf-8") as _f:
+            with open(self.dashboard_file, "r", encoding="utf-8") as _f:
                 robot_dashboard_html = _f.read()
             return robot_dashboard_html
 
@@ -247,7 +270,11 @@ class ApiServer:
                 raise HTTPException(404, "No log file opened yet")
 
             resource_path = (self.latest_log_dir / full_path).resolve()
-            if not is_within(resource_path, self.latest_log_dir) or not is_log_resource(resource_path):
+            if (
+                not is_within(resource_path, self.latest_log_dir)
+                or not is_log_resource(resource_path)
+                or self._belongs_to_another_team(resource_path)
+            ):
                 raise HTTPException(403, "Access denied")
 
             if not resource_path.exists():
@@ -257,6 +284,8 @@ class ApiServer:
 
     def _is_known_log(self, log_path: Path) -> bool:
         """A log may be served when it is in the log folder or is the log of an output stored in the database"""
+        if self._belongs_to_another_team(log_path):
+            return False
         if is_within(log_path, Path(self.log_dir)):
             return True
         try:
@@ -271,6 +300,15 @@ class ApiServer:
             if expected_log.name == log_path.name and expected_log.resolve() == log_path:
                 return True
         return False
+
+    def _belongs_to_another_team(self, path: Path) -> bool:
+        """The paths stored in a team's database are chosen by whoever uploads to it, so they can point at
+        the logs or the dashboard of another team"""
+        if not self.team:
+            return False
+        if is_within(path, Path(LOG_FOLDER)):
+            return not is_within(path, Path(self.log_dir))
+        return is_within(path, Path(TEAM_DASHBOARD_FOLDER)) and path.resolve() != Path(self.dashboard_file).resolve()
 
     def set_robotdashboard(self, robotdashboard: RobotDashboard):
         """Function to initialize the RobotDashboard class"""

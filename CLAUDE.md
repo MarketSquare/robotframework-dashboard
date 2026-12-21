@@ -58,6 +58,7 @@ Optional `--server` mode hosts the same pipeline behind FastAPI (upload endpoint
 | `robotframework_dashboard/dashboard.py` | `DashboardGenerator` — template rendering |
 | `robotframework_dashboard/dependencies.py` | `DependencyProcessor` — JS/CSS inlining, CDN/offline switching |
 | `robotframework_dashboard/server.py`, `server_models.py`, `server_routes_outputs.py` / `server_routes_logs.py` | `ApiServer` (app setup, auth, HTML routes `/`, `/admin`, `/log`); Pydantic models + OpenAPI examples; the `/…-output(s)` and `/…-log(s)` endpoints registered by `_setup_routes` |
+| `robotframework_dashboard/teams.py`, `server_teams.py` | `--teams`: the teams file, and `TeamsServer` that mounts one `ApiServer` per team |
 | `robotframework_dashboard/robotdashboardlistener.py` | Robot listener that uploads results to the server |
 | `robotframework_dashboard/js/main.js` | Browser startup entry; everything is reached via its import graph |
 | `robotframework_dashboard/templates/dashboard.html`, `admin.html` | Templates with string placeholders (not Jinja) |

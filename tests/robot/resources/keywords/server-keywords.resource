@@ -17,6 +17,7 @@ ${SERVER_PASS}    secret
 ${SERVER_DIR}    ${None}
 ${SERVER_URL}    ${None}
 ${SERVER_ROOT}    ${None}
+${TEAMS_URL}    ${None}
 ${SERVER_PORT}    ${None}
 ${PROXY_STARTED}    ${False}
 ${OUTPUTS_FOLDER}    ${CURDIR}/../outputs
@@ -29,7 +30,8 @@ Start Dashboard Server
     ...    directory). The port is derived from the shared dashboard index so parallel tests never
     ...    collide. ${auth}=True adds ${SERVER_USER}:${SERVER_PASS}; ${extra_args} are appended as-is.
     ...    ${basepath} starts it with --basepath: ${SERVER_URL} then ends in the prefix, ${SERVER_ROOT} never does.
-    [Arguments]    ${auth}=False    ${extra_args}=${EMPTY}    ${basepath}=${EMPTY}
+    ...    ${teams} is the content of a --teams file; every keyword then works on the first team until `Use Team`.
+    [Arguments]    ${auth}=False    ${extra_args}=${EMPTY}    ${basepath}=${EMPTY}    ${teams}=${None}
     ${index}    Get Dashboard Index
     Release Lock    name=dashboard_index
     VAR    ${DASHBOARD_INDEX}    ${index}    scope=test
@@ -37,12 +39,20 @@ Start Dashboard Server
     VAR    ${SERVER_PORT}    ${port}    scope=test
     VAR    ${SERVER_ROOT}    http://127.0.0.1:${port}    scope=test
     VAR    ${SERVER_URL}    ${SERVER_ROOT}${basepath}    scope=test
+    VAR    ${TEAMS_URL}    ${SERVER_URL}    scope=test
     IF    $basepath    VAR    ${extra_args}    ${extra_args} --basepath ${basepath}
     VAR    ${SERVER_DIR}    ${OUTPUT_DIR}/server_${index}    scope=test
     Create Directory    path=${SERVER_DIR}
+    VAR    ${database}    robotresults.db
+    IF    $teams
+        Create File    path=${SERVER_DIR}/teams.json    content=${teams}
+        VAR    ${extra_args}    ${extra_args} --teams teams.json
+        VAR    ${database}    robotresults_{team}.db
+        Use Team    ${{ list(json.loads($teams)["teams"])[0] }}
+    END
     VAR    ${server}    127.0.0.1:${port}
     IF    ${auth}    VAR    ${server}    ${server}:${SERVER_USER}:${SERVER_PASS}
-    Start Process    robotdashboard --server ${server} -d robotresults.db ${extra_args}
+    Start Process    robotdashboard --server ${server} -d ${database} ${extra_args}
     ...    shell=True    cwd=${SERVER_DIR}    alias=dashboard_server
     ...    stdout=${SERVER_DIR}/server_stdout.txt    stderr=STDOUT
     # the Http keyword runs fetch() inside the page, so the page must be on the server's origin
@@ -51,6 +61,11 @@ Start Dashboard Server
     New Page
     Wait Until Keyword Succeeds    30s    500ms    Go To    url=${SERVER_URL}/get-outputs
     Server Should Respond
+
+Use Team
+    [Documentation]    Points every keyword of this file at the endpoints of one team of a --teams server.
+    [Arguments]    ${team}
+    VAR    ${SERVER_URL}    ${TEAMS_URL}/${team}    scope=test
 
 Start Strip Prefix Proxy
     [Documentation]    Puts a proxy in front of the running server that serves it under ${prefix} and strips

@@ -173,6 +173,10 @@ With `--basepath /dashboards`:
 
 In both cases the page must be opened with the trailing slash (`/dashboards/`), and uploads from CI go through the same sub-path: give the [listener](/listener-integration.md) `basepath=/dashboards` (and `port=` when the proxy runs on the default port).
 
+## Several Teams on One Server
+
+With `--teams` one server hosts a separate dashboard, database and admin page per team, under `/team-a/`, `/team-b/`, … See [Multi-Team Deployment](/multi-team.md).
+
 ## Working Programmatically with the Server
 
 You can interact with the server programmatically using HTTP, Python, or Robot Framework. There are example scripts in the `example/server` folder:
