@@ -38,7 +38,7 @@ function normalize_filter_selections(profile) {
 }
 
 // apply every run level filter except the one whose options are being counted
-function apply_filters_except(runList, selections, facet, dimName = null, suiteList = null) {
+function apply_filters_except(runList, selections, facet, dimName = null, suiteIndex = undefined) {
     let result = runList;
     if (facet !== "runs") { result = apply_run_name_filter(result, selections.runs); }
     if (facet !== "runTags") { result = apply_runtag_filter(result, selections.runTags, selections.tagMode); }
@@ -54,7 +54,7 @@ function apply_filters_except(runList, selections, facet, dimName = null, suiteL
         result = apply_date_filter(result, selections.dateRange.from, selections.dateRange.to);
     }
     if (selections.suitePath && selections.suitePath !== "All") {
-        result = apply_suite_path_run_filter(result, selections.suitePath, suiteList ?? get_transformed_data("suites"));
+        result = apply_suite_path_run_filter(result, selections.suitePath, suiteIndex);
     }
     return result;
 }
@@ -86,17 +86,17 @@ function invert_counts_for_not_mode(counts, mode, total) {
 // how many runs every option of every filter would match, as {facet: Map(option -> count)}.
 // Multi valued filters (run tags, metadata) count a run for each of its values, so their
 // counts do not add up to the total, which is what the "All" option holds.
-function compute_filter_option_availability(runList, selections, suiteList = null) {
+function compute_filter_option_availability(runList, selections, suiteIndex = undefined) {
     const availability = { customFilters: {} };
 
     availability.runs = seed_option_counts(runList.map(run => run.name));
-    const runNameBase = apply_filters_except(runList, selections, "runs", null, suiteList);
+    const runNameBase = apply_filters_except(runList, selections, "runs", null, suiteIndex);
     availability.runs.set("All", runNameBase.length);
     for (const run of runNameBase) { count_option(availability.runs, run.name); }
 
     const all_tags = (run) => run.tags.split(",").filter(tag => tag);
     availability.runTags = seed_option_counts(runList.flatMap(all_tags));
-    const runTagBase = apply_filters_except(runList, selections, "runTags", null, suiteList);
+    const runTagBase = apply_filters_except(runList, selections, "runTags", null, suiteIndex);
     availability.runTags.set("All", runTagBase.length);
     for (const run of runTagBase) {
         for (const tag of all_tags(run)) { count_option(availability.runTags, tag); }
@@ -104,13 +104,13 @@ function compute_filter_option_availability(runList, selections, suiteList = nul
     invert_counts_for_not_mode(availability.runTags, selections.tagMode, runTagBase.length);
 
     availability.projectVersions = seed_option_counts(runList.map(get_project_version_value));
-    const versionBase = apply_filters_except(runList, selections, "projectVersions", null, suiteList);
+    const versionBase = apply_filters_except(runList, selections, "projectVersions", null, suiteIndex);
     availability.projectVersions.set("All", versionBase.length);
     for (const run of versionBase) { count_option(availability.projectVersions, get_project_version_value(run)); }
 
     // counted with the filter itself, so a count always matches what selecting the option leaves
     availability.metadata = new Map();
-    const metadataBase = apply_filters_except(runList, selections, "metadata", null, suiteList);
+    const metadataBase = apply_filters_except(runList, selections, "metadata", null, suiteIndex);
     availability.metadata.set("All", metadataBase.length);
     for (const option of get_metadata_options(runList)) {
         availability.metadata.set(option, apply_metadata_filter(metadataBase, option).length);
@@ -118,7 +118,7 @@ function compute_filter_option_availability(runList, selections, suiteList = nul
 
     for (const [dimName, dimSelection] of Object.entries(selections.customFilters)) {
         const counts = seed_option_counts(runList.map(run => get_custom_filter_value(run, dimName)));
-        const dimBase = apply_filters_except(runList, selections, "customFilters", dimName, suiteList);
+        const dimBase = apply_filters_except(runList, selections, "customFilters", dimName, suiteIndex);
         counts.set("All", dimBase.length);
         for (const run of dimBase) { count_option(counts, get_custom_filter_value(run, dimName)); }
         availability.customFilters[dimName] = invert_counts_for_not_mode(counts, dimSelection.mode, dimBase.length);

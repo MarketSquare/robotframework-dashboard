@@ -151,9 +151,14 @@ function setup_data_and_graphs(menuUpdate = false, prepareOverviewProjectData = 
     pendingOverviewPreparation = pendingOverviewPreparation || prepareOverviewProjectData;
     setup_spinner(false);
     requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
+        requestAnimationFrame(async () => {
             if (generation !== dataAndGraphsGeneration) return;
-            setup_filtered_data_and_filters();
+            // a filter apply that started meanwhile only redraws the graphs, this call also rebuilds
+            // the layout, so it filters again instead of leaving the page to the other one
+            while (!(await setup_filtered_data_and_filters())) {
+                if (generation !== dataAndGraphsGeneration) return;
+            }
+            if (generation !== dataAndGraphsGeneration) return;
             update_url_from_filters();
             if (pendingOverviewPreparation) {
                 pendingOverviewPreparation = false;

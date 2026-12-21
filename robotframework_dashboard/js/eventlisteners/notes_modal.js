@@ -1,5 +1,5 @@
 import { escape_html } from "../escape.js";
-import { runs, tests } from "../variables/data.js";
+import { ensure_run_details, runs, tests } from "../variables/data.js";
 import { add_alert } from "../common.js";
 import { pencilSVG } from "../variables/svg.js";
 import { confirm_action } from "./confirm_modal.js";
@@ -144,7 +144,9 @@ function render_notes_storage_usage() {
     bar.classList.toggle("bg-danger", usage.ratio >= 0.95);
 }
 
-function render_notes_modal() {
+async function render_notes_modal() {
+    // a note is unmatched when its test is no longer in its run, which needs the tests of the noted runs
+    await ensure_run_details(Object.keys(notesStore.tests));
     document.getElementById("notesLoadError").hidden = !notesLoadError;
     document.getElementById("notesLoadErrorMessage").innerText = notesLoadError ? `The stored notes could not be read: ${notesLoadError}.` : "";
     const unmatched = find_unmatched_notes(notesStore, runs, tests);

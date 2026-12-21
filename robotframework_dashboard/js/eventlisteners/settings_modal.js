@@ -1,5 +1,5 @@
 import { escape_html } from "../escape.js";
-import { keywords } from "../variables/data.js";
+import { runDetailsIndex } from "../variables/data.js";
 import { settings } from "../variables/settings.js";
 import { add_alert } from "../common.js";
 import { set_local_storage_item } from "../localstorage.js";
@@ -34,11 +34,8 @@ function setup_settings_modal() {
     });
     // function to catch the closing of the settings modal
     document.getElementById("settingsModal").addEventListener("shown.bs.modal", function () {
-        const libraries = [...new Set(
-            keywords
-                .map(item => item.owner)
-                .filter(owner => owner)
-        )];
+        // the libraries of every run, also of the runs whose keywords are not decoded
+        const libraries = runDetailsIndex.owners;
         const keywordPrefs = settings.libraries ?? {};
         function render_keyword_libraries() {
             const container = document.getElementById("keywordLibraryList");

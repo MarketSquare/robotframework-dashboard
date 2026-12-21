@@ -1,9 +1,10 @@
 import { settings } from '../variables/settings.js';
-import { exceptions, filteredAmount, keywords, runs, suites, tests, unified_dashboard_title } from '../variables/data.js';
+import { ensure_run_details, exceptions, get_run_details_size, filteredAmount, keywords, runDetailsVersion, runs, suites, tests, unified_dashboard_title } from '../variables/data.js';
 import { add_alert, get_run_projects, get_tz_suffix, parse_custom_filters, parse_metadata_items, strip_tz_suffix } from '../common.js';
 import { filteredExceptions, filteredKeywords, filteredRuns, filteredSuites, filteredTests, selectedRunSetting, selectedTagSetting } from '../variables/globals.js';
 import { setup_keywords_in_select, setup_runs_in_compare_selects, setup_suites_in_suite_select, setup_suites_in_test_select, setup_tests_in_select, setup_testtags_in_select } from './section_selects.js';
 import { filter_runs_by_suite_path, filter_suite_path_data } from './suite_path.js';
+import { fit_run_starts_to_budget } from '../run_details.js';
 
 // Sort an array of run objects by wall-clock run_start (timezone offset stripped),
 // ensuring correct chronological order when timestamps span mixed timezone offsets.
@@ -16,12 +17,19 @@ function sort_wall_clock(data) {
 
 // the run_start transformations only depend on these settings, so they are cached per combination
 // instead of copying every row on each filter apply; the filter availability uses the same copies
-let transformedDataCache = { key: null, data: {} };
+let transformedDataCache = { key: null, detailsVersion: null, data: {} };
 
 function get_transformed_data(name) {
     const key = `${settings.show.milliseconds}|${settings.show.convertTimezone}|${settings.show.timezones}`;
     if (transformedDataCache.key !== key) {
-        transformedDataCache = { key: key, data: {} };
+        transformedDataCache = { key: key, detailsVersion: runDetailsVersion, data: {} };
+    }
+    // decoding more runs only adds detail rows: the runs keep their copies, and so their identity
+    if (transformedDataCache.detailsVersion !== runDetailsVersion) {
+        transformedDataCache.detailsVersion = runDetailsVersion;
+        for (const cached of Object.keys(transformedDataCache.data)) {
+            if (cached !== "runs" && cached !== "runs:sorted") delete transformedDataCache.data[cached];
+        }
     }
     if (!(name in transformedDataCache.data)) {
         const sourceData = { runs, suites, tests, keywords, exceptions }[name];
@@ -71,23 +79,65 @@ function apply_custom_filter_visibility() {
     }
 }
 
-// function updates the data in the graphs whenever filters are updated
-function setup_filtered_data_and_filters() {
+// custom graphs that ignore the global filters draw every run, so they need the details of all runs
+function needs_all_run_details() {
+    return (settings.customGraphs ?? []).some(graph => graph?.useGlobalFilters === false);
+}
+
+let filterGeneration = 0;
+
+function get_stored_run_start(run) {
+    return run.raw_run_start ?? run.run_start;
+}
+
+function newest_first(runList) {
+    return sort_wall_clock(runList).reverse();
+}
+
+// the run_starts whose details are decoded: the selected runs, newest first, as far as they fit the
+// memory budget (then followed by the other runs, for the custom graphs that ignore the filters)
+function keep_run_details_within_budget(selectedRuns) {
+    let wanted = newest_first(selectedRuns);
+    const allRuns = needs_all_run_details();
+    if (allRuns) {
+        const selected = new Set(selectedRuns);
+        wanted = wanted.concat(newest_first(get_transformed_data("runs").filter(run => !selected.has(run))));
+    }
+    const kept = fit_run_starts_to_budget(wanted.map(get_stored_run_start), get_run_details_size);
+    const shown = selectedRuns.filter(run => kept.has(get_stored_run_start(run))).length;
+    if (shown < selectedRuns.length) {
+        add_alert(`Showing the newest ${shown} of the ${selectedRuns.length} selected runs: the details of all of them need more memory than a browser tab can safely use. Narrow the filters (dates, projects or amount) to look at older runs.`, "warning", 15000);
+    } else if (allRuns && kept.size < new Set(wanted.map(get_stored_run_start)).size) {
+        add_alert("Custom graphs that ignore the global filters show the newest runs that fit in memory, not the whole history.", "warning", 15000);
+    }
+    return kept;
+}
+
+// function updates the data in the graphs whenever filters are updated. The run filters decide
+// which runs are shown, then only the details of those runs are decoded. Resolves to false when
+// a later call took over while the details were decoded, the caller then leaves the graphs to it
+async function setup_filtered_data_and_filters() {
+    const generation = ++filterGeneration;
     apply_custom_filter_visibility();
-    filteredRuns = get_transformed_data("runs");
+    // determine the runs with all run-level filters (suite path + amount last)
+    let selectedRuns = get_transformed_data("runs");
+    selectedRuns = filter_runs(selectedRuns);
+    selectedRuns = filter_runtags(selectedRuns);
+    selectedRuns = filter_dates(selectedRuns);
+    selectedRuns = filter_metadata(selectedRuns);
+    selectedRuns = filter_project_versions(selectedRuns);
+    selectedRuns = filter_custom_filters(selectedRuns);
+    selectedRuns = filter_runs_by_suite_path(selectedRuns);
+    selectedRuns = filter_amount(selectedRuns);
+    const detailRuns = keep_run_details_within_budget(selectedRuns);
+    selectedRuns = selectedRuns.filter(run => detailRuns.has(get_stored_run_start(run)));
+    await ensure_run_details(detailRuns);
+    if (generation !== filterGeneration) return false;
+    filteredRuns = selectedRuns;
     filteredSuites = get_sorted_transformed_data("suites");
     filteredTests = get_sorted_transformed_data("tests");
     filteredKeywords = get_sorted_transformed_data("keywords");
     filteredExceptions = get_sorted_transformed_data("exceptions");
-    // determine filteredRuns with all run-level filters (suite path + amount last)
-    filteredRuns = filter_runs(filteredRuns);
-    filteredRuns = filter_runtags(filteredRuns);
-    filteredRuns = filter_dates(filteredRuns);
-    filteredRuns = filter_metadata(filteredRuns);
-    filteredRuns = filter_project_versions(filteredRuns);
-    filteredRuns = filter_custom_filters(filteredRuns);
-    filteredRuns = filter_runs_by_suite_path(filteredRuns);
-    filteredRuns = filter_amount(filteredRuns);
     // single pass: filter each dependent array against the final filteredRuns
     filteredSuites = filter_data(filteredSuites);
     filteredTests = filter_data(filteredTests);
@@ -122,6 +172,7 @@ function setup_filtered_data_and_filters() {
     setup_testtags_in_select();
     setup_tests_in_select();
     setup_keywords_in_select();
+    return true;
 }
 
 // function to remove milliseconds if needed

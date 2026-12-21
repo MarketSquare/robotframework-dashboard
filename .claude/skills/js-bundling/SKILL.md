@@ -116,21 +116,18 @@ The built JS, CSS and offline-dependency blocks are cached per process, keyed on
 
 ## Data Encoding (Python → HTML → Browser)
 
-Robot Framework data is embedded in the HTML as compressed strings:
+Robot Framework data is embedded in the HTML as compressed strings (`json.dumps` → `zlib.compress` → `base64`):
 
-**Python (generation time):**
-```python
-json.dumps(data).encode("utf-8")  # serialize
-→ zlib.compress(...)              # compress  
-→ base64.b64encode(...).decode()  # encode to ASCII string
-→ embedded as "placeholder_runs" literal in template
-```
+| Payload | Where | Decoded |
+|---|---|---|
+| runs | `"placeholder_runs"` literal in `js/variables/data.js` | at startup, all runs |
+| run details index (columns, suite names per run, keyword owners, row totals, decoded size per run) | `"placeholder_run_details_index"` literal in `data.js` | at startup |
+| suites/tests/keywords/exceptions, **one payload per run** | `<script>runDetailPayloads.push(...)</script>` blocks of ≤ 8 MB that replace `<!-- placeholder_run_details -->`, before the main script | only for the runs the filters select |
 
-**JavaScript (browser):**
-```javascript
-// js/variables/data.js
-await load_data();   // main() awaits this before anything reads runs/suites/tests/...
-// atob() → Uint8Array → native DecompressionStream("deflate") → Response.json()
-```
+`robotframework_dashboard/run_details.py` builds the per-run payloads: values every row of a run shares (`run_start`, `run_alias`, ...) are stored once (`"c"`), the other values as one array per row (`"r"`) in the column order of the index; rows without one shared set of keys fall back to objects (`"o"`). `js/run_details.js` expands them again.
+
+**Browser:** `await load_data()` (in `main()`) decodes the runs and the index. `ensure_run_details(runStarts)` decodes the details of runs not decoded yet and rebuilds `suites/tests/keywords/exceptions` from the decoded runs; `setup_filtered_data_and_filters()` (async) calls it with the runs its run filters selected. A memory budget (`RUN_DETAILS_MEMORY_BUDGET`, 512 MiB of decoded JSON) caps what is kept: a selection that needs more shows the newest runs that fit plus an alert. So the detail arrays only hold the decoded runs — code that needs every run (suite path filter, library list, database stats) reads `runDetailsIndex` instead.
+
+Why scripts and not one string or inert tags: one big string hits Chrome's ~512 MiB string limit (the original failure), and Chromium parses hundreds of `<script type="application/octet-stream">` tags several times slower than small executable scripts.
 
 Decoding needs no library: the browser's `DecompressionStream` inflates the zlib payload. It is async, so the data arrays are empty `let` bindings until `load_data()` resolves — never read them at module load time, only from code that runs after `main()` awaited it.

@@ -1,4 +1,4 @@
-import { runs, suites, tests, keywords } from './variables/data.js';
+import { runs, runDetailsIndex } from './variables/data.js';
 
 // set default values
 function setup_database_stats() {
@@ -12,19 +12,19 @@ function setup_database_stats() {
             <div class="list-group-item d-flex justify-content-between align-items-center">
                 <span>Suites</span>
                 <div class="d-flex align-items-center">
-                    <span >${suites.length}</span>
+                    <span >${runDetailsIndex.totals.suites ?? 0}</span>
                 </div>
             </div>
             <div class="list-group-item d-flex justify-content-between align-items-center">
                 <span>Tests</span>
                 <div class="d-flex align-items-center">
-                    <span >${tests.length}</span>
+                    <span >${runDetailsIndex.totals.tests ?? 0}</span>
                 </div>
             </div>
             <div class="list-group-item d-flex justify-content-between align-items-center">
                 <span>Keywords</span>
                 <div class="d-flex align-items-center">
-                    <span >${keywords.length}</span>
+                    <span >${runDetailsIndex.totals.keywords ?? 0}</span>
                 </div>
             </div>
         </div>`

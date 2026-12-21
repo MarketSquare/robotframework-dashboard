@@ -7,7 +7,12 @@ from zlib import compress
 from base64 import b64encode
 
 from .dependencies import DependencyProcessor
+from .run_details import build_run_details
 from .version import __version__
+
+
+# the size of the base64 run payloads one script holds
+RUN_DETAIL_SCRIPT_SIZE = 8 * 2**20
 
 
 class DashboardGenerator:
@@ -59,19 +64,9 @@ class DashboardGenerator:
             dashboard_data = dashboard_data.replace(
                 '"placeholder_runs"', f'"{self._compress_and_encode(runs_data)}"'
             )
+            details_index, detail_chunks = build_run_details(data)
             dashboard_data = dashboard_data.replace(
-                '"placeholder_suites"', f'"{self._compress_and_encode(data["suites"])}"'
-            )
-            dashboard_data = dashboard_data.replace(
-                '"placeholder_tests"', f'"{self._compress_and_encode(data["tests"])}"'
-            )
-            dashboard_data = dashboard_data.replace(
-                '"placeholder_keywords"',
-                f'"{self._compress_and_encode(data["keywords"])}"',
-            )
-            dashboard_data = dashboard_data.replace(
-                '"placeholder_exceptions"',
-                f'"{self._compress_and_encode(data.get("exceptions", []))}"',
+                '"placeholder_run_details_index"', f'"{self._compress_and_encode(details_index)}"'
             )
             dashboard_data = dashboard_data.replace(
                 '"placeholder_amount"', str(quantity)
@@ -118,8 +113,11 @@ class DashboardGenerator:
         path = Path(name_dashboard)
         path.parent.mkdir(exist_ok=True, parents=True)
 
-        # minify html
+        # minify html, then add the run details: they are long single lines the minifier would only copy
         dashboard_data = self._minify_text(dashboard_data)
+        dashboard_data = dashboard_data.replace(
+            "<!-- placeholder_run_details -->", self._run_detail_scripts(detail_chunks)
+        )
 
         # write template
         with open(name_dashboard, "w", encoding="utf-8") as file:
@@ -151,6 +149,27 @@ class DashboardGenerator:
         json_data = dumps(obj).encode("utf-8")
         compressed = compress(json_data)
         return b64encode(compressed).decode("utf-8")
+
+    def _run_detail_scripts(self, chunks, script_size=RUN_DETAIL_SCRIPT_SIZE):
+        """The payload of every run as a string in runDetailPayloads (js/variables/data.js decodes
+        one when a filter selects its run), spread over small scripts before the main one: no
+        single script or JS string holds the whole history. Chromium parses many inert
+        <script type="application/octet-stream"> tags several times slower than these"""
+        scripts = ["<script>var runDetailPayloads = [];</script>"]
+        batches, batch, batch_size = [], [], 0
+        for chunk in chunks:
+            payload = b64encode(compress(chunk.encode("utf-8"))).decode("utf-8")
+            if batch and batch_size + len(payload) > script_size:
+                batches.append(batch)
+                batch, batch_size = [], 0
+            batch.append(payload)
+            batch_size += len(payload)
+        if batch:
+            batches.append(batch)
+        for batch in batches:
+            payloads = '","'.join(batch)
+            scripts.append(f'<script>runDetailPayloads.push("{payloads}");</script>')
+        return "".join(scripts)
 
     def _minify_text(self, text):
         cleaned_lines = []

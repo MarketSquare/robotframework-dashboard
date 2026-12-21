@@ -1,5 +1,6 @@
 import { settings } from '../variables/settings.js';
-import { runs, suites } from '../variables/data.js';
+import { runs, runDetailsIndex } from '../variables/data.js';
+import { suite_path_matches } from '../run_details.js';
 import { apply_filter_profile, capture_current_filters, get_default_filters, update_profile_select_display } from './profiles.js';
 import { update_filters_button_indicator } from './controls.js';
 
@@ -145,7 +146,7 @@ function select_has_option(selectId, value) {
 function is_valid_dom_option(key, value) {
     if (key === "runs") return select_has_option("runs", value);
     if (key === "metadata") return select_has_option("metadata", value);
-    if (key === "suitePath") return value === "All" || suites.some(suite => suite.full_name === value || suite.full_name.startsWith(value + "."));
+    if (key === "suitePath") return value === "All" || runDetailsIndex.suite_names.some(name => suite_path_matches(name, value));
     return true;
 }
 
