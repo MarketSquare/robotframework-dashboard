@@ -817,6 +817,20 @@ Click Custom Graph Value
     ...    }
     Mouse Button    click    ${point}[x]    ${point}[y]
 
+Click Custom Graph Axis Label
+    [Documentation]    Clicks the label of column ${index} on the X axis of the custom graph with id ${id}, just below the axis line.
+    [Arguments]    ${id}    ${index}
+    Scroll To Element    selector=id=customGraph-${id}-graph
+    Wait For Dashboard Idle
+    ${point}    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        const canvas = document.getElementById('customGraph-${id}-graph');
+    ...        const rect = canvas.getBoundingClientRect();
+    ...        const scale = Chart.getChart(canvas).scales.x;
+    ...        return { x: rect.left + scale.getPixelForValue(${index}), y: rect.top + scale.top + 4 };
+    ...    }
+    Mouse Button    click    ${point}[x]    ${point}[y]
+
 Get Runs In Custom Graph Runs Modal
     [Documentation]    The run labels the run picker of a custom graph lists, newest first.
     ${runs}    Evaluate JavaScript    ${None}

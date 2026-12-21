@@ -220,7 +220,7 @@ Custom Graph With Columns Per View Scrolls Through The Runs
 
 Custom Graph Opens The Log Of A Clicked Value Or Lets You Pick A Run
     [Documentation]    A bar over project versions holds several runs: a click lists them newest first and opens
-    ...    the log of the picked one. A heatmap cell of one test in one run opens its log at that test.
+    ...    the log of the picked one; a click on its axis label lists them too. A heatmap cell of one test in one run opens its log at that test.
     [Setup]    Run Keywords    Generate Dashboard With Logs    Open Dashboard
     Apply Settings JSON
     ...    s.customGraphs = [{ id: "versions", section: "run", title: "Runs per version", source: "runs", x: { field: "project_version" }, metric: { agg: "count" }, viz: { type: "bar" } }, { id: "token", section: "run", title: "Token test", source: "tests", where: [{ field: "full_name", op: "is", value: "WebshopAPI.Auth Tokens.Obtain Token With Valid Credentials" }], x: { field: "run" }, series: { field: "name" }, metric: { agg: "count" }, viz: { type: "heatmap" } }]
@@ -238,6 +238,13 @@ Custom Graph Opens The Log Of A Clicked Value Or Lets You Pick A Run
     ${urls}    Get Opened Logs
     Length Should Be    ${urls}    1
     Should End With    ${urls}[0]    log-20260822-101527.html
+    # the label of a column lists the same runs as its bar
+    Click Custom Graph Axis Label    versions    0
+    Wait For Modal Opened    customGraphRunsModal
+    ${runs}    Get Runs In Custom Graph Runs Modal
+    Length Should Be    ${runs}    7
+    Click    selector=id=closeCustomGraphRuns
+    Wait For Elements State    selector=id=customGraphRunsModal    state=hidden    timeout=10s
     # the last column is the most recent run with the test
     ${columns}    Evaluate JavaScript    ${None}    () => Chart.getChart(document.getElementById("customGraph-token-graph")).data.datasets[0].data.length
     Click Custom Graph Value    token    0    ${{ $columns - 1 }}

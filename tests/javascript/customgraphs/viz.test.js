@@ -5,7 +5,7 @@ vi.mock('@js/variables/settings.js', () => ({ settings: { show: { axisTitles: tr
 vi.mock('@js/variables/chartconfig.js', () => import('../mocks/chartconfig.js'));
 vi.mock('@js/graph_data/graph_config.js', () => ({ get_graph_config: (type, data) => ({ data, options: { plugins: {}, scales: { x: {}, y: {} } } }) }));
 
-import { build_custom_graph_chart_config, get_custom_graph_view_size, get_custom_graph_x_range, get_custom_graph_clicked_value, get_custom_graph_tooltip_content, get_custom_graph_run_tooltip_content } from '@js/customgraphs/viz.js';
+import { build_custom_graph_chart_config, get_custom_graph_view_size, get_custom_graph_x_range, get_custom_graph_clicked_value, get_custom_graph_column_value, get_custom_graph_tooltip_content, get_custom_graph_run_tooltip_content } from '@js/customgraphs/viz.js';
 import { run_custom_graph_query } from '@js/customgraphs/engine.js';
 import { validate_custom_graph_spec } from '@js/customgraphs/spec.js';
 import { make_dataset } from './dataset.js';
@@ -108,6 +108,27 @@ describe('clicked values', () => {
         const { spec, result } = query({ x: { field: 'run' }, viz: { type: 'bar' } });
         expect(get_custom_graph_clicked_value(spec, result, undefined)).toBeNull();
         expect(get_custom_graph_clicked_value(spec, result, { datasetIndex: 0, index: 9 })).toBeNull();
+    });
+
+    it('gives the column of a single series graph its value', () => {
+        const { spec, result } = query({ x: { field: 'project_version' }, viz: { type: 'bar' } });
+        expect(get_custom_graph_column_value(spec, result, 0)).toEqual(get_custom_graph_clicked_value(spec, result, { datasetIndex: 0, index: 0 }));
+    });
+
+    it('merges the runs of every series of a column', () => {
+        const { spec, result } = query({ x: { field: 'run' }, series: { field: 'status' }, viz: { type: 'stacked_bar' } });
+        expect(get_custom_graph_column_value(spec, result, 1)).toEqual({ name: 'Nightly', runs: [{ runStart: second, id: '' }], details: null });
+    });
+
+    it('merges the rows of a heatmap column', () => {
+        const { spec, result } = query({ x: { field: 'project_version' }, series: { field: 'name' }, viz: { type: 'heatmap' } });
+        expect(get_custom_graph_column_value(spec, result, 0).runs.map(run => run.runStart)).toEqual([first, second]);
+    });
+
+    it('returns null for a column that does not exist', () => {
+        const { spec, result } = query({ x: { field: 'run' }, viz: { type: 'bar' } });
+        expect(get_custom_graph_column_value(spec, result, 9)).toBeNull();
+        expect(get_custom_graph_column_value(spec, result, -1)).toBeNull();
     });
 });
 
