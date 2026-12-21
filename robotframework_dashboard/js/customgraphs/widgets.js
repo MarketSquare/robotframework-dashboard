@@ -3,7 +3,8 @@ import { settings, get_run_label } from "../variables/settings.js";
 import { set_local_storage_item } from "../localstorage.js";
 import { add_alert, generate_id } from "../common.js";
 import { apply_widget_control_icons } from "../theme.js";
-import { open_log_from_label, open_test_log } from "../log.js";
+import { open_test_log } from "../log.js";
+import { apply_label_click } from "../graph_creation/label_click.js";
 import { use_logs } from "../variables/data.js";
 import { open_custom_graph_runs_modal } from "../eventlisteners/custom_graph_runs_modal.js";
 import { get_transformed_data } from "../filter/pipeline.js";
@@ -24,6 +25,7 @@ import {
     get_custom_graph_view_size,
     get_custom_graph_x_range,
     get_custom_graph_clicked_value,
+    get_custom_graph_column_value,
     get_custom_graph_tooltip_content,
     get_custom_graph_run_tooltip_content,
 } from "./viz.js";
@@ -147,19 +149,9 @@ function destroy_custom_graph_chart(chartId) {
     customGraphCharts.delete(chartId);
 }
 
-function create_custom_graph_chart(canvas, config, logClick) {
+function create_custom_graph_chart(canvas, config) {
     destroy_custom_graph_chart(canvas.id);
     customGraphCharts.set(canvas.id, new Chart(canvas, config));
-    // the canvas outlives its charts (edits and filter changes recreate them), so it gets one
-    // listener that reads the current chart instead of one listener per chart
-    canvas.dataset.logClick = logClick ? "true" : "";
-    if (!canvas.dataset.logClickBound) {
-        canvas.dataset.logClickBound = "true";
-        canvas.addEventListener("click", (event) => {
-            const chart = customGraphCharts.get(canvas.id);
-            if (canvas.dataset.logClick && chart) open_log_from_label(chart, event);
-        });
-    }
 }
 
 // the columns a graph with column scrolling shows: the previous position when the graph is
@@ -246,14 +238,28 @@ function setup_custom_graph_scroll(body, chartId) {
     observer.observe(scrollbar);
 }
 
-// opens the log behind a clicked value: directly when one run is behind it, else after picking a run
-function open_custom_graph_value_log(spec, result, event, chart) {
-    // bars react to the whole column (interaction mode "x"), the log belongs to the clicked part
-    const [clicked] = chart.getElementsAtEventForMode(event, "nearest", { intersect: true }, false);
-    const value = get_custom_graph_clicked_value(spec, result, clicked);
+// opens the log behind a value: directly when one run is behind it, else after picking a run
+function open_custom_graph_log(spec, result, value) {
     if (!value || value.runs.length === 0) return;
     if (value.runs.length === 1) open_test_log(value.runs[0].runStart, value.runs[0].id);
     else open_custom_graph_runs_modal(value.name, value.runs, (runStart, runLabel) => get_custom_graph_run_tooltip_content(spec, result, value, runStart, runLabel));
+}
+
+// a click on a value opens the log of the runs behind it, a click on a label of the category axis
+// the runs of its whole column. A donut has no axis, and a line over runs a time axis without labels
+function apply_custom_graph_log_click(config, spec, result) {
+    if (spec.viz.type !== "donut" && !(spec.viz.type === "line" && result.xKind === "run")) {
+        // the labels the click reports are the column indexes: two columns can share a label (runs
+        // with the same name), and the chart labels of a heatmap are its keys
+        apply_label_click(config, column => open_custom_graph_log(spec, result, get_custom_graph_column_value(spec, result, column)),
+            { labels: result.x.map((_key, index) => index) });
+    }
+    // the bar click of apply_label_click knows only the column, a value is one series of it: bars
+    // react to the whole column (interaction mode "x"), the log belongs to the clicked part
+    config.options.onClick = (event, _elements, chart) => {
+        const [clicked] = chart.getElementsAtEventForMode(event, "nearest", { intersect: true }, false);
+        open_custom_graph_log(spec, result, get_custom_graph_clicked_value(spec, result, clicked));
+    };
 }
 
 function show_custom_graph_message(body, chartId, message) {
@@ -304,10 +310,10 @@ function draw_custom_graph_into(body, rawSpec, chartId, { forceCreate = false, s
     }
     const config = build_custom_graph_chart_config(spec, result, view);
     if (spec.viz.details) apply_custom_graph_details_tooltip(config, spec, result);
-    if (use_logs && logLinks) config.options.onClick = (event, _elements, chart) => open_custom_graph_value_log(spec, result, event, chart);
+    if (use_logs && logLinks) apply_custom_graph_log_click(config, spec, result);
     const chart = customGraphCharts.get(chartId);
     if (forceCreate || !chart) {
-        create_custom_graph_chart(body.querySelector("canvas"), config, result.xKind === "run" && !["donut", "heatmap"].includes(spec.viz.type));
+        create_custom_graph_chart(body.querySelector("canvas"), config);
     } else {
         chart.data = config.data;
         chart.options = config.options;
