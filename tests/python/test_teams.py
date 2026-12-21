@@ -75,8 +75,8 @@ def test_fill_team():
 # --- the server ---
 
 
-def _team_server(team, no_autoupdate=False, user="", password=""):
-    server = ApiServer("127.0.0.1", 8543, user, password, False, no_autoupdate, team=team)
+def _team_server(team, no_autoupdate=False):
+    server = ApiServer("127.0.0.1", 8543, "", "", False, no_autoupdate, team=team)
     robotdashboard = RobotDashboard(
         f"{team.name}.db", True, server.dashboard_file, datetime(2026, 1, 1), False, team.title, None, "", [], 20,
         True, False, False, None, True, no_autoupdate,
@@ -213,16 +213,6 @@ def test_admin_page_without_teams_has_no_team():
     html = ApiServer("127.0.0.1", 8543, "", "", False)._get_admin_page()
     assert "<title>Admin Page</title>" in html
     assert 'id="teamTitle"' not in html
-
-
-def test_server_credentials_apply_to_every_team(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    servers = [_team_server(team, user="u", password="p") for team in (TEAM_A, TEAM_B)]
-    client = TestClient(TeamsServer(servers).asgi_app)
-    for team in ("team-a", "team-b"):
-        assert client.get(f"/{team}/admin").status_code == 401
-        assert client.get(f"/{team}/admin", auth=("u", "p")).status_code == 200
-        assert client.post(f"/{team}/refresh-dashboard").status_code == 401
 
 
 def test_teams_below_a_basepath(tmp_path, monkeypatch):

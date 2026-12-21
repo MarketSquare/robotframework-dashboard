@@ -174,6 +174,11 @@ def test_headers_with_content_type():
     assert _make_listener()._headers("application/json") == {"Content-Type": "application/json"}
 
 
+def test_headers_with_a_token_leave_out_the_password():
+    rd = _make_listener(user="admin", password="secret", token="abc")
+    assert rd._headers() == {"Authorization": "Bearer abc"}
+
+
 def test_headers_with_auth():
     headers = _make_listener(user="admin", password="secret")._headers()
     assert headers["Authorization"] == "Basic " + b64encode(b"admin:secret").decode("ascii")

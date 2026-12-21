@@ -114,7 +114,42 @@ If you start the server with a username and password, the admin page **and all m
 - Add or remove logs manually  
 - Trigger a dashboard refresh  
 
-The dashboard itself (the HTML) does **not** require authentication. Read-only endpoints (`/get-outputs`, `/get-logs`) also do **not** require authentication.
+By default the dashboard itself (the HTML), the logs and the read-only endpoints (`/get-outputs`, `/get-logs`) do **not** require authentication.
+
+### Require a Login to View the Dashboard
+
+`--protectdashboard` asks for the same username and password to view the dashboard, the logs and screenshots, the read-only endpoints and the API docs:
+
+```bash
+robotdashboard --server 0.0.0.0:8543:admin:secret --protectdashboard
+```
+
+Only the API schema (`/openapi.json`) stays readable, it holds no results.
+
+### Upload Tokens
+
+A CI job doesn't need the admin password to upload results. An upload token can only add and remove outputs and logs; it can't open the admin page, refresh the dashboard or view a protected dashboard.
+
+Make a random token and its hash:
+
+```bash
+TOKEN=$(python -c "import secrets; print(secrets.token_urlsafe(32))")
+echo "$TOKEN"
+echo "$TOKEN" | robotdashboard --hashpassword
+```
+
+Start the server with the hash, and give the token itself to the [listener](/listener-integration.md):
+
+```bash
+robotdashboard --server 0.0.0.0:8543:admin:secret --uploadtoken 'scrypt$16384$8$1$...'
+robot --listener robotframework_dashboard.robotdashboardlistener:token=$TOKEN tests.robot
+```
+
+- Put the hash between single quotes, because a shell replaces the `$` parts otherwise. Or use `--uploadtoken env:NAME` to read the hash from an environment variable.
+- Repeat `--uploadtoken` for more tokens, for example one per CI system. Leave one out and restart the server to withdraw it.
+- Other clients send the token as the header `Authorization: Bearer <token>`.
+
+To give several teams their own users, roles and tokens, see [Multi-Team Deployment](/multi-team.md#logins-per-team).
 
 ## Security: HTTPS (Optional)
 

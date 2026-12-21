@@ -234,3 +234,51 @@ Listener Uploads To A Team Below A Base Path
     Server Should Have 1 Outputs
     Use Team    team-a
     Server Should Have 0 Outputs
+
+Protected Dashboard Needs A Login And An Upload Token Can Only Upload
+    [Documentation]    --protectdashboard and --uploadtoken on a server without teams.
+    [Setup]    NONE
+    ${hash}    Hash Secret    ci-token
+    Start Dashboard Server    auth=True    extra_args=--protectdashboard --uploadtoken '${hash}'
+    VAR    ${token}    {"Authorization": "Bearer ci-token"}
+    ${admin}    Basic Auth Header
+    FOR    ${path}    IN    /    /get-outputs    /get-logs    /docs    /log?path=x
+        Server Should Answer 401 To GET ${path} With ${None}
+        Server Should Answer 401 To GET ${path} With ${token}
+    END
+    Server Should Answer 401 To GET /admin With ${token}
+    ${result}    Run Robot With Dashboard Listener    listener_args=:token=ci-token:uploadlog=true
+    Should Not Contain    ${result.stdout}    ERROR
+    ${response}    Server Request    GET    /get-outputs    headers=${admin}
+    Length Should Be    ${response}[body]    1
+    Log In The Browser As    ${SERVER_USER}    ${SERVER_PASS}
+    Open Served Dashboard
+    Should Show 1 Of 1 Runs
+
+Teams With Logins Keep Each Others Users And Tokens Out
+    [Documentation]    Both teams have a user 'lead' with another password, so a login can only match its own team.
+    [Setup]    Start Dashboard Server With Team Logins
+    ${viewer}    Basic Auth Header    viewer    viewer-secret
+    ${lead_a}    Basic Auth Header    lead    lead-secret
+    ${lead_b}    Basic Auth Header    lead    other-secret
+    ${admin}    Basic Auth Header
+    # team B is open for reading, but only its own writer and the admin can open its admin page
+    Server Should Answer 200 To GET /get-outputs With ${None}
+    Server Should Answer 200 To GET /admin With ${lead_b}
+    Server Should Answer 200 To GET /admin With ${admin}
+    Server Should Answer 401 To GET /admin With ${lead_a}
+    # the token of team A doesn't work for team B
+    ${result}    Run Robot With Dashboard Listener    listener_args=:basepath=/team-b:token=token-a
+    Should Contain    ${result.stdout}    ERROR
+    Server Should Have 0 Outputs
+    Use Team    team-a
+    ${result}    Run Robot With Dashboard Listener    listener_args=:basepath=/team-a:token=token-a:uploadlog=true
+    Should Not Contain    ${result.stdout}    ERROR
+    Server Should Answer 401 To GET /get-outputs With ${None}
+    Server Should Answer 401 To GET /get-outputs With ${lead_b}
+    Server Should Answer 401 To GET /admin With ${viewer}
+    Server Should Answer 200 To GET /admin With ${lead_a}
+    Log In The Browser As    viewer    viewer-secret
+    Open Served Dashboard
+    Get Title    ==    Robot Framework Dashboard - Team A
+    Should Show 1 Of 1 Runs

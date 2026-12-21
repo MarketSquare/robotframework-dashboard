@@ -89,7 +89,7 @@ def test_main_with_server_passes_the_basepath():
             import robotframework_dashboard.server as server_module
             with patch.object(server_module, "ApiServer") as MockApiServer:
                 main()
-    assert MockApiServer.call_args.args[-2:] == ("/dashboards", None)
+    assert MockApiServer.call_args.args[-4:-2] == ("/dashboards", None)
 
 
 def test_main_with_teams_prepares_a_separate_dashboard_per_team(tmp_path, monkeypatch):

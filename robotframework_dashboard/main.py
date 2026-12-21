@@ -1,25 +1,14 @@
 from .arguments import ArgumentParser
 from .robotdashboard import RobotDashboard
 from .teams import fill_team
-from sys import exit
+from sys import argv, exit
 
 
 def main():
     """Main function that runs robotdashboard. Everything is orchestrated from here!"""
-    print(
-        "======================================================================================"
-    )
-    print(
-        """ ____   ___  ____   ___ _____ ____    _    ____  _   _ ____   ___    _    ____  ____  
-|  _ \\ / _ \\| __ ) / _ |_   _|  _ \\  / \\  / ___|| | | | __ ) / _ \\  / \\  |  _ \\|  _ \\ 
-| |_) | | | |  _ \\| | | || | | | | |/ _ \\ \\___ \\| |_| |  _ \\| | | |/ _ \\ | |_) | | | |
-|  _ <| |_| | |_) | |_| || | | |_| / ___ \\ ___) |  _  | |_) | |_| / ___ \\|  _ <| |_| |
-|_| \\_\\\\___/|____/ \\___/ |_| |____/_/   \\_|____/|_| |_|____/ \\___/_/   \\_|_| \\_|____/ 
-"""
-    )
-    print(
-        "======================================================================================"
-    )
+    # only the hash is printed then, so a script can store the output
+    if "--hashpassword" not in argv:
+        _print_banner()
     arguments = ArgumentParser().get_arguments()
     if not arguments.start_server:
         _run_steps(_create_robotdashboard(arguments), arguments)
@@ -37,6 +26,23 @@ def main():
         TeamsServer(team_servers, arguments.basepath).run()
     else:
         _prepare_server(arguments).run()
+
+
+def _print_banner():
+    print(
+        "======================================================================================"
+    )
+    print(
+        """ ____   ___  ____   ___ _____ ____    _    ____  _   _ ____   ___    _    ____  ____  
+|  _ \\ / _ \\| __ ) / _ |_   _|  _ \\  / \\  / ___|| | | | __ ) / _ \\  / \\  |  _ \\|  _ \\ 
+| |_) | | | |  _ \\| | | || | | | | |/ _ \\ \\___ \\| |_| |  _ \\| | | |/ _ \\ | |_) | | | |
+|  _ <| |_| | |_) | |_| || | | |_| / ___ \\ ___) |  _  | |_) | |_| / ___ \\|  _ <| |_| |
+|_| \\_\\\\___/|____/ \\___/ |_| |____/_/   \\_|____/|_| |_|____/ \\___/_/   \\_|_| \\_|____/ 
+"""
+    )
+    print(
+        "======================================================================================"
+    )
 
 
 def _create_robotdashboard(arguments, team=None):
@@ -112,8 +118,9 @@ def _prepare_server(arguments, team=None):
     server = ApiServer(
         arguments.server_host,
         arguments.server_port,
-        arguments.server_user,
-        arguments.server_pass,
+        # with teams the login of --server is the admin in the logins of every team
+        "" if team else arguments.server_user,
+        "" if team else arguments.server_pass,
         arguments.offline_dependencies,
         arguments.no_autoupdate,
         arguments.ssl_certfile,
@@ -121,6 +128,8 @@ def _prepare_server(arguments, team=None):
         # the teams server serves the base path, a team only knows its own routes
         "" if team else arguments.basepath,
         team,
+        arguments.protect_dashboard,
+        arguments.upload_tokens or (),
     )
     robotdashboard = _create_robotdashboard(arguments, team)
     # options of a normal run that are fixed in server mode

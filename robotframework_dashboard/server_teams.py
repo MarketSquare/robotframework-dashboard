@@ -6,7 +6,9 @@ from html import escape
 from os.path import abspath, dirname, join
 from typing import List
 
+from .auth import Access
 from .server import ApiServer, add_prefix_redirect
+from .server_auth import RouteAccess
 from .server_paths import normalize_basepath
 from .version import __version__
 
@@ -23,8 +25,11 @@ class TeamsServer:
 
     def _setup_routes(self):
         teams_page = self._get_teams_page()
+        # the list belongs to no team, so with a server-wide admin only the admin can open it
+        admin = self.team_servers[0].team.access.admin
+        access = RouteAccess(Access(admin=admin, protect_reads=admin is not None), realm="Teams")
 
-        @self.asgi_app.get(f"{self.basepath}/", response_class=HTMLResponse)
+        @self.asgi_app.get(f"{self.basepath}/", response_class=HTMLResponse, dependencies=access.read_dependencies)
         async def teams_overview():
             """The list of teams, the only page that belongs to no team"""
             return teams_page

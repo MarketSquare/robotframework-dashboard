@@ -5,15 +5,16 @@ from os import listdir, makedirs, remove, replace
 from pathlib import Path
 from typing import List
 
+from .auth import Login
 from .server_paths import decompress_upload, is_error_message, safe_file_name
 from .server_models import AddLog, GetLog, RemoveLog, ResponseMessage, model_examples
 
 
-def register_log_routes(server, authenticate):
+def register_log_routes(server, access):
     """Register every /…-log(s) endpoint on the server's FastAPI app"""
     app = server.app
 
-    @app.get("/get-logs")
+    @app.get("/get-logs", dependencies=access.read_dependencies)
     async def get_logs() -> List[GetLog]:
         """Get a list containing the log file names currently available on the server"""
         logs = listdir(server.log_dir) if exists(server.log_dir) else []
@@ -31,7 +32,7 @@ def register_log_routes(server, authenticate):
             ...,
             openapi_examples=model_examples(AddLog),
         ),
-        username: str = Depends(authenticate),
+        login: Login = Depends(access.upload),
     ) -> ResponseMessage:
         """Adds the log file to a folder and updates the database for the required output
         IMPORTANT! The log_name that is provided should be similar to the output.xml that has been uploaded
@@ -80,7 +81,7 @@ def register_log_routes(server, authenticate):
     @app.post("/add-log-file")
     async def add_log_file(
         file: UploadFile = File(...),
-        username: str = Depends(authenticate),
+        login: Login = Depends(access.upload),
     ) -> ResponseMessage:
         """Add log file to server endpoint function
         The log file name should match the output.xml alias (e.g., 'log-alias.html' for 'output-alias.xml')
@@ -157,7 +158,7 @@ def register_log_routes(server, authenticate):
             ...,
             openapi_examples=model_examples(RemoveLog),
         ),
-        username: str = Depends(authenticate),
+        login: Login = Depends(access.upload),
     ) -> ResponseMessage:
         """Removes the log file from the folder on the server"""
         console = ""

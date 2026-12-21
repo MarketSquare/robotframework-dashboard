@@ -17,6 +17,8 @@ usage: robotdashboard [-v] [-h] [-o [PATH ...]] [-f [PATH ...]]
                       [-s [HOST:PORT:USERNAME:PASSWORD]]
                       [--noautoupdate [BOOL]] [--ssl-certfile PATH]
                       [--ssl-keyfile PATH] [--basepath PATH] [--teams PATH]
+                      [--protectdashboard [BOOL]] [--uploadtoken HASH]
+                      [--hashpassword]
 
 Generate an interactive HTML dashboard from Robot Framework output.xml results.
 
@@ -173,6 +175,15 @@ server:
                         Examples:
                           • '{"teams": {"team-a": {"title": "Team A"}, "team-b": {}}}' -> example teams.json
                           • '<DB>'
+  --protectdashboard [BOOL]
+                        `boolean` [default: False] Also require the login of '--server' to view the dashboard and logs.
+                          • With '--teams' this is 'protect_reads' per team in the teams file
+  --uploadtoken HASH    Hash of a token that can only add and remove outputs and logs, for the listener ('token=').
+                          • Can be repeated; 'env:NAME' reads the hash from an environment variable
+                          • With '--teams' these are the 'upload_tokens' per team in the teams file
+                        Examples:
+                          • '--uploadtoken env:DASHBOARD_TOKEN_HASH'
+  --hashpassword        Ask for a password or token, print its hash for '--teams' or '--uploadtoken', and exit.
 
 Boolean flags: omit the value to toggle the default (e.g. '--uselogs'); or pass 'true'/'false' explicitly.
 For full documentation, visit: https://marketsquare.github.io/robotframework-dashboard/

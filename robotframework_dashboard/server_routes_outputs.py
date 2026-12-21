@@ -6,6 +6,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import List
 
+from .auth import Login
+from .server_auth import check_team_upload
 from .server_paths import decompress_upload, log_name_from_output_name, safe_file_name
 from .server_models import (
     AddOutput,
@@ -16,11 +18,11 @@ from .server_models import (
 )
 
 
-def register_output_routes(server, authenticate):
+def register_output_routes(server, access):
     """Register every /…-output(s) endpoint on the server's FastAPI app"""
     app = server.app
 
-    @app.get("/get-outputs")
+    @app.get("/get-outputs", dependencies=access.read_dependencies)
     async def get_outputs() -> List[GetOutput]:
         """Get a list of dictionaries containting the runs (run_starts) and names of the runs
         currently available in the database"""
@@ -44,7 +46,7 @@ def register_output_routes(server, authenticate):
             ...,
             openapi_examples=model_examples(AddOutput),
         ),
-        username: str = Depends(authenticate),
+        login: Login = Depends(access.upload),
     ) -> ResponseMessage:
         """Add output to database endpoint function
         The following combinations of parameters are valid:
@@ -59,6 +61,8 @@ def register_output_routes(server, authenticate):
         input = "provided input, overwritten on runtime"
         console = "no console output"
         try:
+            server_path = add_output.output_path if add_output.output_path is not None else add_output.output_folder_path
+            check_team_upload(login, server.team, server_path, add_output.output_log_url)
             if (
                 (
                     add_output.output_path != None
@@ -148,7 +152,7 @@ def register_output_routes(server, authenticate):
         version: str = Form(default=""),
         custom_filters: str = Form(default=""),
         log_url: str = Form(default=""),
-        username: str = Depends(authenticate),
+        login: Login = Depends(access.upload),
     ) -> ResponseMessage:
         """Add output file to database endpoint function
         The tags parameter should be provided as colon-separated values (e.g., 'tag1:tag2:tag3')
@@ -159,6 +163,7 @@ def register_output_routes(server, authenticate):
         """
         console = "no console output"
         try:
+            check_team_upload(login, server.team, log_url=log_url)
             safe_file_name(file.filename)
             file_bytes = await file.read()
             # Accept gzipped uploads to reduce bandwidth; decompress before processing
@@ -210,7 +215,7 @@ def register_output_routes(server, authenticate):
             ...,
             openapi_examples=model_examples(RemoveOutputs),
         ),
-        username: str = Depends(authenticate),
+        login: Login = Depends(access.upload),
     ) -> ResponseMessage:
         """Remove outputs from database endpoint function
         Can be either indexes or run_starts that are known in the database

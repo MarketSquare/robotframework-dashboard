@@ -326,7 +326,26 @@ robotdashboard --server --teams teams.json --databasepath results_{team}.db
 - Optional: `--teams` hosts a separate dashboard per team, listed in a `.json` file such as `{"teams": {"team-a": {"title": "Team A"}, "team-b": {}}}`. Every team has its own database, dashboard, admin page and logs under `/<team>/`, and `/` lists the teams.
 - `--databasepath` needs a `{team}` placeholder. Without `--databasepath` the databases are named `robot_results_{team}.db`.
 - Requires `--server`, and can't be combined with `--outputpath`, `--outputfolderpath` or `--removeruns`.
-- See [Multi-Team Deployment](/multi-team.md) for uploading per team, MySQL/PostgreSQL and access per team.
+- See [Multi-Team Deployment](/multi-team.md) for uploading per team, MySQL/PostgreSQL and logins per team.
+
+### Require a login to view the dashboard
+```bash
+robotdashboard --server 0.0.0.0:8543:admin:secret --protectdashboard
+```
+- Optional: `--protectdashboard` also requires the username and password of `--server` to view the dashboard, logs and read-only endpoints.
+- Default: False (only the admin page and the endpoints that change data require the login).
+- With `--teams`, use `protect_reads` per team in the teams file instead.
+- See [Dashboard Server](/dashboard-server.md#require-a-login-to-view-the-dashboard) for more details.
+
+### Accept upload tokens
+```bash
+robotdashboard --hashpassword
+robotdashboard --server 0.0.0.0:8543:admin:secret --uploadtoken env:DASHBOARD_TOKEN_HASH
+```
+- Optional: `--uploadtoken` takes the hash of a token that can only add and remove outputs and logs. Can be repeated. `env:NAME` reads the hash from an environment variable.
+- `--hashpassword` asks for a password or token, prints its hash and exits. The value can also be piped in.
+- With `--teams`, use `upload_tokens` per team in the teams file instead.
+- See [Dashboard Server](/dashboard-server.md#upload-tokens) for more details.
 
 ### Deprecated options
 
