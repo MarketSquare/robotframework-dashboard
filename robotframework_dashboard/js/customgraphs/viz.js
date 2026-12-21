@@ -345,6 +345,21 @@ function get_custom_graph_clicked_value(spec, result, clicked) {
     return value_of(item, clicked.index, name_of(item, clicked.index), item.runs[clicked.index] ?? []);
 }
 
+// the value of a whole column, for a click on its axis label: the value of its only series, or the
+// runs of all series merged (without a value or hover details, which belong to one series); null
+// for a column that does not exist
+function get_custom_graph_column_value(spec, result, columnIndex) {
+    if (!(columnIndex >= 0 && columnIndex < result.x.length)) return null;
+    if (result.series.length === 1 && spec.viz.type !== "heatmap") {
+        return get_custom_graph_clicked_value(spec, result, { datasetIndex: 0, index: columnIndex });
+    }
+    return {
+        name: String(result.xLabels[columnIndex] ?? ""),
+        runs: merge_custom_graph_runs(result.series.map(item => item.runs[columnIndex] ?? [])),
+        details: null,
+    };
+}
+
 // the hover details tooltip of a value: { title, lines, sections: [{ label, items }] }; a value
 // without a value key (a run of a percentage graph) leaves the value line out
 function get_custom_graph_tooltip_content(spec, result, value) {
@@ -394,6 +409,7 @@ export {
     build_custom_graph_table_html,
     format_custom_graph_value,
     get_custom_graph_clicked_value,
+    get_custom_graph_column_value,
     get_custom_graph_tooltip_content,
     get_custom_graph_run_tooltip_content,
 };
