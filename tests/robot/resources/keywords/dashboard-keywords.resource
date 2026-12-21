@@ -753,6 +753,9 @@ Set Custom Graph Chart Type
     [Arguments]    ${type}
     Click    selector=css=.custom-graph-viz-btn[data-viz="${type}"]
 
+Invert Custom Graph Order
+    Check Checkbox    selector=id=customGraphInvertOrder
+
 Follow Section Filters In Custom Graph Builder
     [Documentation]    The switch is only offered in the suite, test and keyword sections.
     Check Checkbox    selector=id=customGraphSectionFilters
@@ -783,6 +786,56 @@ Get Custom Graphs In Grid
     ${graphs}    Evaluate JavaScript    ${None}
     ...    () => [...document.querySelectorAll('#${grid} [data-gs-id^="customGraph-"]')].map(el => { const canvas = el.querySelector("canvas"); const chart = canvas ? Chart.getChart(canvas) : null; return [el.querySelector("h6").innerText, chart?.data.labels ?? [], chart ? chart.data.datasets.map(dataset => dataset.label) : [], chart?.data.datasets[0]?.data.length ?? 0]; })
     RETURN    ${graphs}
+
+Get Custom Graph X Range
+    [Documentation]    [min, max] of the x scale of the custom graph with id ${id}: the columns in view.
+    [Arguments]    ${id}
+    ${range}    Evaluate JavaScript    ${None}
+    ...    () => { const scale = Chart.getChart(document.getElementById("customGraph-${id}-graph")).scales.x; return [scale.min, scale.max]; }
+    RETURN    ${range}
+
+Record Opened Logs
+    [Documentation]    Replaces window.open, so the urls of opened logs can be read with Get Opened Logs.
+    Evaluate JavaScript    ${None}
+    ...    () => { window.openedLogs = []; window.open = (url) => { window.openedLogs.push(url); return null; }; }
+
+Get Opened Logs
+    ${urls}    Evaluate JavaScript    ${None}    () => window.openedLogs
+    RETURN    ${urls}
+
+Click Custom Graph Value
+    [Documentation]    Clicks the value ${index} of dataset ${dataset} (a bar, point or heatmap cell) of the custom graph with id ${id}.
+    [Arguments]    ${id}    ${dataset}    ${index}
+    Scroll To Element    selector=id=customGraph-${id}-graph
+    Wait For Dashboard Idle
+    ${point}    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        const canvas = document.getElementById('customGraph-${id}-graph');
+    ...        const rect = canvas.getBoundingClientRect();
+    ...        const center = Chart.getChart(canvas).getDatasetMeta(${dataset}).data[${index}].getCenterPoint();
+    ...        return { x: rect.left + center.x, y: rect.top + center.y };
+    ...    }
+    Mouse Button    click    ${point}[x]    ${point}[y]
+
+Click Custom Graph Axis Label
+    [Documentation]    Clicks the label of column ${index} on the X axis of the custom graph with id ${id}, just below the axis line.
+    [Arguments]    ${id}    ${index}
+    Scroll To Element    selector=id=customGraph-${id}-graph
+    Wait For Dashboard Idle
+    ${point}    Evaluate JavaScript    ${None}
+    ...    () => {
+    ...        const canvas = document.getElementById('customGraph-${id}-graph');
+    ...        const rect = canvas.getBoundingClientRect();
+    ...        const scale = Chart.getChart(canvas).scales.x;
+    ...        return { x: rect.left + scale.getPixelForValue(${index}), y: rect.top + scale.top + 4 };
+    ...    }
+    Mouse Button    click    ${point}[x]    ${point}[y]
+
+Get Runs In Custom Graph Runs Modal
+    [Documentation]    The run labels the run picker of a custom graph lists, newest first.
+    ${runs}    Evaluate JavaScript    ${None}
+    ...    () => [...document.querySelectorAll('#customGraphRunsList .custom-graph-run-log')].map(link => link.textContent)
+    RETURN    ${runs}
 
 Get Stat Widgets In Grid
     [Documentation]    [title, value] of every custom stat widget tile in the grid.

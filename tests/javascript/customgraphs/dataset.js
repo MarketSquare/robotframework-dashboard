@@ -19,8 +19,8 @@ const runs = [
 ];
 
 const suites = runs.flatMap(run => [
-    { run_start: run.run_start, name: "Login", full_name: "Web.Login", total: 2, passed: 2, failed: 0, skipped: 0, elapsed_s: "10", run_alias: run.run_alias },
-    { run_start: run.run_start, name: "Cart", full_name: "Web.Cart", total: 1, passed: 1, failed: 0, skipped: 0, elapsed_s: "5", run_alias: run.run_alias },
+    { run_start: run.run_start, id: "s1-s1", name: "Login", full_name: "Web.Login", total: 2, passed: 2, failed: 0, skipped: 0, elapsed_s: "10", run_alias: run.run_alias },
+    { run_start: run.run_start, id: "s1-s2", name: "Cart", full_name: "Web.Cart", total: 1, passed: 1, failed: 0, skipped: 0, elapsed_s: "5", run_alias: run.run_alias },
 ]);
 
 const testStatuses = {
@@ -29,14 +29,14 @@ const testStatuses = {
     "2026-08-10 10:00:00+02:00": ["passed", "failed", "passed"],
 };
 const testDefs = [
-    { name: "Valid Login", full_name: "Web.Login.Valid Login", tags: "[smoke,login]", elapsed: [2, 3, 4] },
-    { name: "Invalid Login", full_name: "Web.Login.Invalid Login", tags: "[login]", elapsed: [1, 1, 1] },
-    { name: "Add To Cart", full_name: "Web.Cart.Add To Cart", tags: "[]", elapsed: [5, 7, 9] },
+    { id: "s1-s1-t1", name: "Valid Login", full_name: "Web.Login.Valid Login", tags: "[smoke,login]", elapsed: [2, 3, 4] },
+    { id: "s1-s1-t2", name: "Invalid Login", full_name: "Web.Login.Invalid Login", tags: "[login]", elapsed: [1, 1, 1] },
+    { id: "s1-s2-t1", name: "Add To Cart", full_name: "Web.Cart.Add To Cart", tags: "[]", elapsed: [5, 7, 9] },
 ];
 const tests = runs.flatMap((run, runIndex) => testDefs.map((def, testIndex) => {
     const status = testStatuses[run.run_start][testIndex];
     return {
-        run_start: run.run_start, name: def.name, full_name: def.full_name, tags: def.tags,
+        run_start: run.run_start, id: def.id, name: def.name, full_name: def.full_name, tags: def.tags,
         passed: status === "passed" ? 1 : 0, failed: status === "failed" ? 1 : 0, skipped: status === "skipped" ? 1 : 0,
         elapsed_s: String(def.elapsed[runIndex]), message: status === "failed" ? "AssertionError" : "",
         // the rebot --merge history as the database stores it

@@ -179,6 +179,80 @@ Custom Graph From A Settings JSON Without An Id Is Rendered
     Length Should Be    ${graphs}[0][1]    18
     Should Be Equal    ${graphs}[0][2]    ${{ ["Passed", "Failed", "Skipped"] }}
 
+Custom Graph With An Inverted Order Shows The Most Recent Run First
+    [Documentation]    Invert order in the builder reverses the X axis values and is saved as invertOrder.
+    Enter Layout Edit Mode
+    Open Custom Graph Builder    run
+    Pick Custom Graph Preset    ${EMPTY}
+    Save Custom Graph
+    ${graphs}    Get Custom Graphs In Grid    gridRun
+    ${labels}    Set Variable    ${graphs}[0][1]
+    Edit First Custom Graph    gridRun
+    Invert Custom Graph Order
+    Save Custom Graph
+    ${graphs}    Get Custom Graphs In Grid    gridRun
+    Should Be Equal    ${graphs}[0][1]    ${{ list(reversed($labels)) }}
+    Save Layout
+    Reload Dashboard
+    ${settings}    Get Settings From Local Storage
+    Should Be Equal    ${settings}[customGraphs][0][invertOrder]    ${True}
+
+Custom Graph With Columns Per View Scrolls Through The Runs
+    [Documentation]    A graph with viz.columns shows that many runs at a time, the most recent ones first;
+    ...    its scrollbar and shift + wheel over the chart page through the other runs.
+    Apply Settings JSON
+    ...    s.customGraphs = [{ id: "scroll", section: "run", title: "Scrolling", source: "tests", x: { field: "run" }, series: { field: "status" }, metric: { agg: "count" }, viz: { type: "stacked_bar", columns: 5 } }]
+    Wait For Function    () => !!document.querySelector("#customGraph-scroll-body .custom-graph-scrollbar")    timeout=10s
+    ${range}    Get Custom Graph X Range    scroll
+    Should Be Equal    ${range}    ${{ [13, 17] }}
+    Evaluate JavaScript    ${None}
+    ...    () => { document.querySelector("#customGraph-scroll-body .custom-graph-scrollbar").scrollLeft = 0; }
+    Wait For Function    () => Chart.getChart(document.getElementById("customGraph-scroll-graph")).scales.x.min === 0    timeout=5s
+    ${range}    Get Custom Graph X Range    scroll
+    Should Be Equal    ${range}    ${{ [0, 4] }}
+    Hover    selector=id=customGraph-scroll-graph
+    Keyboard Key    down    Shift
+    Mouse Wheel    0    100
+    Keyboard Key    up    Shift
+    Wait For Function    () => Chart.getChart(document.getElementById("customGraph-scroll-graph")).scales.x.min > 0    timeout=5s
+    ${range}    Get Custom Graph X Range    scroll
+    Should Be Equal As Integers    ${{ ${range}[1] - ${range}[0] }}    4
+
+Custom Graph Opens The Log Of A Clicked Value Or Lets You Pick A Run
+    [Documentation]    A bar over project versions holds several runs: a click lists them newest first and opens
+    ...    the log of the picked one; a click on its axis label lists them too. A heatmap cell of one test in one run opens its log at that test.
+    [Setup]    Run Keywords    Generate Dashboard With Logs    Open Dashboard
+    Apply Settings JSON
+    ...    s.customGraphs = [{ id: "versions", section: "run", title: "Runs per version", source: "runs", x: { field: "project_version" }, metric: { agg: "count" }, viz: { type: "bar" } }, { id: "token", section: "run", title: "Token test", source: "tests", where: [{ field: "full_name", op: "is", value: "WebshopAPI.Auth Tokens.Obtain Token With Valid Credentials" }], x: { field: "run" }, series: { field: "name" }, metric: { agg: "count" }, viz: { type: "heatmap" } }]
+    Wait For Function    () => !!Chart.getChart(document.getElementById("customGraph-token-graph"))    timeout=10s
+    Record Opened Logs
+    ${labels}    Evaluate JavaScript    ${None}    () => Chart.getChart(document.getElementById("customGraph-versions-graph")).data.labels
+    Should Be Equal    ${labels}[0]    1.0
+    Click Custom Graph Value    versions    0    0
+    Wait For Modal Opened    customGraphRunsModal
+    ${runs}    Get Runs In Custom Graph Runs Modal
+    Length Should Be    ${runs}    7
+    Should Start With    ${runs}[0]    2026-08-22 10:15:27
+    Click    selector=css=#customGraphRunsList .custom-graph-run-log >> nth=0
+    Wait For Elements State    selector=id=customGraphRunsModal    state=hidden    timeout=10s
+    ${urls}    Get Opened Logs
+    Length Should Be    ${urls}    1
+    Should End With    ${urls}[0]    log-20260822-101527.html
+    # the label of a column lists the same runs as its bar
+    Click Custom Graph Axis Label    versions    0
+    Wait For Modal Opened    customGraphRunsModal
+    ${runs}    Get Runs In Custom Graph Runs Modal
+    Length Should Be    ${runs}    7
+    Click    selector=id=closeCustomGraphRuns
+    Wait For Elements State    selector=id=customGraphRunsModal    state=hidden    timeout=10s
+    # the last column is the most recent run with the test
+    ${columns}    Evaluate JavaScript    ${None}    () => Chart.getChart(document.getElementById("customGraph-token-graph")).data.datasets[0].data.length
+    Click Custom Graph Value    token    0    ${{ $columns - 1 }}
+    Wait For Function    () => window.openedLogs.length === 2    timeout=5s
+    ${urls}    Get Opened Logs
+    Should End With    ${urls}[1]    log-20260910-060011.html#s1-s1-t1
+    [Teardown]    Run Keywords    Close Dashboard    Remove Database And Dashboard With Index
+
 Custom Graph Follows The Section Filters When Enabled
     Enter Layout Edit Mode
     Open Custom Graph Builder    test

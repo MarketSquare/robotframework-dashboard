@@ -27,6 +27,17 @@ const CUSTOM_GRAPH_ORDERS = [
     { key: "label", label: "Alphabetical" },
 ];
 const CUSTOM_GRAPH_PERCENT_VIZ_TYPES = ["bar", "stacked_bar", "hbar"];
+// chart types with columns along a horizontal axis, which can show a few of them at a time
+const CUSTOM_GRAPH_SCROLL_VIZ_TYPES = ["line", "bar", "stacked_bar", "heatmap"];
+// what the tooltip of a value can show besides the value; every source but exceptions has a status
+const CUSTOM_GRAPH_DETAILS = [
+    { key: "status", label: "Status and counts" },
+    { key: "runs", label: "Runs" },
+    { key: "failed_suites", label: "Failed suites" },
+    { key: "failed_tests", label: "Failed tests and messages" },
+];
+const CUSTOM_GRAPH_MIN_COLUMNS = 2;
+const CUSTOM_GRAPH_MAX_COLUMNS = 100;
 const CUSTOM_GRAPH_MAX_TITLE = 60;
 const CUSTOM_GRAPH_MAX_LIMIT = 500;
 const CUSTOM_GRAPH_MAX_REGEX = 100;
@@ -76,6 +87,26 @@ function is_custom_graph_status_grouped(spec) {
 // into and values that add up
 function custom_graph_supports_percent(spec) {
     return CUSTOM_GRAPH_PERCENT_VIZ_TYPES.includes(spec.viz?.type) && !!spec.series && !!get_custom_graph_agg(spec.metric?.agg)?.sums;
+}
+
+// column scrolling pages through the X axis values, so it needs an X axis to page through
+function custom_graph_supports_columns(spec) {
+    return CUSTOM_GRAPH_SCROLL_VIZ_TYPES.includes(spec.viz?.type) && !!spec.x;
+}
+
+// the number of columns per view, or 0 to show all of them; out of range values are clamped
+function get_custom_graph_columns_value(raw) {
+    const columns = parseInt(raw, 10);
+    if (Number.isNaN(columns) || columns <= 0) return 0;
+    return Math.min(CUSTOM_GRAPH_MAX_COLUMNS, Math.max(CUSTOM_GRAPH_MIN_COLUMNS, columns));
+}
+
+// the hover details a spec can show, in their fixed order; unknown and unavailable ones are dropped
+function get_custom_graph_details_value(raw, spec) {
+    if (!Array.isArray(raw) || spec.viz?.type === "table") return [];
+    return CUSTOM_GRAPH_DETAILS
+        .map(detail => detail.key)
+        .filter(key => raw.includes(key) && (key !== "status" || spec.source !== "exceptions"));
 }
 
 function create_default_custom_graph_spec(section = "run") {
@@ -178,6 +209,9 @@ function validate_custom_graph_spec(raw) {
         .map(condition => validate_custom_graph_condition(condition, spec.source, errors));
     spec.x = validate_custom_graph_group(raw.x, spec.source, "X axis", errors);
     spec.series = validate_custom_graph_group(raw.series, spec.source, "Split by", errors);
+    // only present when set, so graphs that are not inverted keep their exact definition;
+    // without an X axis there is no order to invert
+    if (raw.invertOrder === true && spec.x) spec.invertOrder = true;
     if (spec.x && spec.series && spec.x.field === spec.series.field && spec.x.key === spec.series.key) {
         errors.push("Split by: choose a different field than the X axis");
     }
@@ -202,6 +236,12 @@ function validate_custom_graph_spec(raw) {
     if (!vizType) errors.push(`Chart: "${raw.viz?.type}" is not a known chart type`);
     spec.viz = { type: vizType ? vizType.key : "bar", percent: false };
     spec.viz.percent = raw.viz?.percent === true && custom_graph_supports_percent(spec);
+    // only present when set, so graphs without column scrolling keep their exact definition
+    const columns = get_custom_graph_columns_value(raw.viz?.columns);
+    if (columns > 0 && custom_graph_supports_columns(spec)) spec.viz.columns = columns;
+    // only present when set, so graphs with the plain tooltip keep their exact definition
+    const details = get_custom_graph_details_value(raw.viz?.details, spec);
+    if (details.length > 0) spec.viz.details = details;
     if (spec.viz.type === "donut" && spec.series) {
         errors.push("Chart: a donut shows a single series, remove the split by");
     }
@@ -247,6 +287,15 @@ function sanitize_custom_graph_spec(draft) {
     }
     if (agg.key !== "pass_rate") delete spec.metric.ignoreSkips;
     if (spec.viz && !custom_graph_supports_percent(spec)) spec.viz.percent = false;
+    if (spec.invertOrder !== true || !spec.x) delete spec.invertOrder;
+    if (spec.viz) {
+        const columns = get_custom_graph_columns_value(spec.viz.columns);
+        if (columns > 0 && custom_graph_supports_columns(spec)) spec.viz.columns = columns;
+        else delete spec.viz.columns;
+        const details = get_custom_graph_details_value(spec.viz.details, spec);
+        if (details.length > 0) spec.viz.details = details;
+        else delete spec.viz.details;
+    }
     return spec;
 }
 
@@ -258,10 +307,14 @@ export {
     CUSTOM_GRAPH_PERCENT_VIZ_TYPES,
     CUSTOM_GRAPH_MAX_TITLE,
     CUSTOM_GRAPH_MAX_LIMIT,
+    CUSTOM_GRAPH_MIN_COLUMNS,
+    CUSTOM_GRAPH_MAX_COLUMNS,
+    CUSTOM_GRAPH_DETAILS,
     create_default_custom_graph_spec,
     validate_custom_graph_spec,
     sanitize_custom_graph_spec,
     get_custom_graph_regex_problem,
     is_custom_graph_status_grouped,
     custom_graph_supports_percent,
+    custom_graph_supports_columns,
 };

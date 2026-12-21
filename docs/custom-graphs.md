@@ -44,8 +44,10 @@ Presets that need input (a test name, a tag) put the cursor in that field when y
 | **X axis** | What to group the rows on. *None* puts everything in one bar. |
 | **Split by** | An optional second grouping: one line or bar color per value (at most 10, the rest is reported above the graph). |
 | **Metric** | What to calculate per group. |
-| **Order and limit** | How the X axis is sorted and how many values are kept. |
+| **Order and limit** | How the X axis is sorted and how many values are kept. **Invert order** shows the values in reverse. |
 | **Chart** | Line, bar, stacked bar, horizontal bar, donut, heatmap or table. Bar charts with a split by can show percentages per column, for metrics that add up (count, sum, distinct count, passed, failed, skipped, flips). |
+| **Columns per view** | Line, bar, stacked bar and heatmap only. Empty (default) shows every X axis value; a number (2 to 100) shows that many at a time with a scrollbar. See [Column scrolling](#column-scrolling). |
+| **Hover details** | Every chart type but the table. Adds the status and counts, the runs, the failed suites and the failed tests with their messages to the tooltip of a value. See [Hover details](#hover-details). |
 | **Apply the global filters** | On (default): the graph follows the [filter modal](filtering.md) like every other graph. Off: the graph always uses all runs. |
 | **Follow the section filters** | Only in the Suite, Test and Keyword sections, off by default. See [Section filters](#section-filters). |
 
@@ -114,6 +116,27 @@ A heatmap shows the X axis as columns, the split by as rows and the metric as th
 
 With a split by, values that add up are ranked on their total, and the other metrics (average, percentiles, pass rate, …) on the average of the series.
 
+**Invert order** (only with an X axis) shows the same values in reverse order: the limit is applied first, so a top 10 stays the same 10 values, from the 10th to the 1st. On a run or date axis in *Automatic* order the most recent value comes first; a line graph over runs flips its time axis.
+
+### Column scrolling
+
+With **Columns per view** set, a graph with more X axis values than that shows only that many columns at a time and gets a scrollbar below the chart. The value axis and the heatmap row labels stay in place while the columns scroll. Hold Shift and turn the mouse wheel over the chart to scroll it too (a horizontal touchpad swipe works without Shift).
+
+A run or date axis in *Automatic* order opens on the most recent columns (the first ones with **Invert order**), any other axis on the first ones. The scroll position is kept when the graph is redrawn (filters, fullscreen, new runs); a graph scrolled to its end stays at the end. The columns per view also apply in fullscreen, where every column gets more room.
+
+### Hover details
+
+The tooltip of a value shows its name and value. Tick one or more **Hover details** to add more about the rows behind the value:
+
+| Detail | Shows |
+|---|---|
+| Status and counts | The combined status (failed when anything failed, else passed, else skipped; *No tests* for runs without tests), the passed/failed/skipped counts and the number of runs. Graphs over keywords count keyword runs, graphs over exceptions have no status. |
+| Runs | Every run behind the value with its label, start and status |
+| Failed suites | The deepest failed suites; a failed suite fails its parents too, so they are left out |
+| Failed tests and messages | The failed tests with their message, shortened to 120 characters |
+
+The lists show up to 10 entries each. With suites or tests as the data, the lists come from the graph's own rows, so its filters narrow them down too (e.g. a graph filtered on one tag only lists failed tests with that tag); with runs, keywords or exceptions they hold the failures of the runs behind the value. The passed or skipped part of a graph split by status lists no failures. With hover details the tooltip follows the single value under the mouse instead of listing every series of a column. In the dialog that lists the runs of a value (see [log linking](#working-with-custom-graphs)), hovering a run shows the same tooltip for only that run: its own value (left out on percentages), status, counts and failures.
+
 ## Working with custom graphs
 
 In **Customize view** mode every custom graph has buttons to **edit** (pencil), **duplicate**, **copy graph definition** (copies the graph as JSON to the clipboard), move to first/last and **remove** it. Adding, editing, duplicating and removing can be undone with the undo button.
@@ -123,7 +146,7 @@ Outside Customize view mode a custom graph has two buttons:
 - **Show data / graph** switches between the chart and a table with the numbers behind it.
 - **Fullscreen** shows the graph over the whole window. A graph with a limit shows five times as many values in fullscreen (a top 10 becomes a top 50), like the built-in graphs. A graph that follows the section filters takes them along into fullscreen. Close it with the close button or Escape.
 
-Clicking a bar or point of a graph with runs on the X axis opens the log of that run, like the built-in graphs.
+With [log linking](/log-linking.md) enabled, clicking a value of a custom graph (a bar, point, heatmap cell or donut slice) opens the log of the run behind it, whatever the X axis is. When several runs make up the value, for example a bar per project version, a dialog lists them newest first and opens the log of the one you pick. For graphs over suites or tests, the log opens at the suite or test when the run has only that one in the value. Clicking a label on the X axis (the Y axis of a horizontal bar graph) does the same for every run in that column, so a run label opens the log of its run, like the built-in graphs. Line graphs over runs have a time axis, so only their points can be clicked.
 
 ## Sharing graphs as JSON
 
@@ -140,11 +163,13 @@ The **JSON** tab of the builder shows the graph definition. Paste a definition s
   "metric": { "agg": "count" },
   "order": "auto",
   "limit": 0,
-  "viz": { "type": "stacked_bar", "percent": false },
+  "viz": { "type": "stacked_bar", "percent": false, "columns": 10 },
   "useGlobalFilters": true,
   "useSectionFilters": false
 }
 ```
+
+`viz.columns` is optional: leave it out to show every column. `viz.details` is optional too: a list of `"status"`, `"runs"`, `"failed_suites"` and `"failed_tests"`; leave it out for the plain tooltip. `"invertOrder": true` reverses the order of the X axis values; leave it out for the normal order.
 
 Custom graphs are stored in localStorage under `customGraphs` and are part of the settings JSON, so they can be shipped to a whole team with [`--jsonconfig` / `--forcejsonconfig`](settings.md). A graph in a JSON config may leave out `id` and `section`: it is then placed in the Run section and given an id when the dashboard loads.
 

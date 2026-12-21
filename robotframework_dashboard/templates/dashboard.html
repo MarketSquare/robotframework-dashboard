@@ -1355,6 +1355,26 @@
             </div>
         </div>
 
+        <!-- Custom Graph Runs Modal -->
+        <div class="modal fade" id="customGraphRunsModal" tabindex="-1" aria-labelledby="customGraphRunsModalLabel">
+            <div class="modal-dialog modal-dialog-scrollable">
+                <div class="modal-content mt-5">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="customGraphRunsModalLabel">Open Log</h5>
+                        <div>
+                            <button type="button" class="btn btn-outline-light btn-sm mt-auto ms-5"
+                                data-bs-dismiss="modal" id="closeCustomGraphRuns">Close</button>
+                        </div>
+                    </div>
+                    <div class="modal-body">
+                        <h6 id="customGraphRunsName"></h6>
+                        <div class="mb-2" id="customGraphRunsSummary"></div>
+                        <ul class="list-group" id="customGraphRunsList"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Confirmation Modal -->
         <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel">
             <div class="modal-dialog">
@@ -1707,6 +1727,10 @@
                                                 <select id="customGraphOrder" class="form-select form-select-sm"></select>
                                                 <input type="number" id="customGraphLimit" class="form-control form-control-sm custom-graph-limit" min="0" max="500" placeholder="All" aria-label="Limit">
                                             </div>
+                                            <div class="form-check form-switch mt-1" id="customGraphInvertOrderGroup" hidden>
+                                                <input class="form-check-input" type="checkbox" role="switch" id="customGraphInvertOrder">
+                                                <label class="form-check-label" for="customGraphInvertOrder">Invert order</label>
+                                            </div>
                                         </div>
                                         <div class="mb-2">
                                             <label class="form-label d-block">Chart</label>
@@ -1714,6 +1738,14 @@
                                             <div class="form-check form-switch mt-1" id="customGraphPercentGroup" hidden>
                                                 <input class="form-check-input" type="checkbox" role="switch" id="customGraphPercent">
                                                 <label class="form-check-label" for="customGraphPercent">Show as percentages</label>
+                                            </div>
+                                            <div class="custom-graph-group align-items-center mt-1" id="customGraphColumnsGroup" hidden>
+                                                <label class="form-label mb-0" for="customGraphColumns">Columns per view</label>
+                                                <input type="number" id="customGraphColumns" class="form-control form-control-sm custom-graph-limit" min="2" max="100" placeholder="All">
+                                            </div>
+                                            <div class="mt-1" id="customGraphDetailsGroup" hidden>
+                                                <label class="form-label d-block mb-0">Hover details</label>
+                                                <div id="customGraphDetails"></div>
                                             </div>
                                         </div>
                                         <div class="form-check form-switch">

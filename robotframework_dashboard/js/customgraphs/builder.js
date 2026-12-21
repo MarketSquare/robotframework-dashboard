@@ -16,11 +16,13 @@ import {
 import {
     CUSTOM_GRAPH_VIZ_TYPES,
     CUSTOM_GRAPH_ORDERS,
+    CUSTOM_GRAPH_DETAILS,
     create_default_custom_graph_spec,
     validate_custom_graph_spec,
     sanitize_custom_graph_spec,
     is_custom_graph_status_grouped,
     custom_graph_supports_percent,
+    custom_graph_supports_columns,
 } from "./spec.js";
 import { CUSTOM_GRAPH_PRESETS } from "./presets.js";
 import { get_custom_graph_rows } from "./engine.js";
@@ -159,12 +161,25 @@ function render_custom_graph_form() {
     document.getElementById("customGraphOrder").innerHTML = CUSTOM_GRAPH_ORDERS
         .map(order => custom_graph_option(order.key, order.label, order.key === draft.order)).join("");
     document.getElementById("customGraphLimit").value = draft.limit || "";
+    document.getElementById("customGraphInvertOrderGroup").hidden = !draft.x;
+    document.getElementById("customGraphInvertOrder").checked = draft.invertOrder === true;
 
     document.getElementById("customGraphViz").innerHTML = CUSTOM_GRAPH_VIZ_TYPES
         .map(viz => `<button type="button" class="btn ${get_custom_graph_button_class()} btn-sm custom-graph-viz-btn${viz.key === draft.viz.type ? " active" : ""}"
                         data-viz="${viz.key}" aria-pressed="${viz.key === draft.viz.type}">${viz.label}</button>`).join("");
     document.getElementById("customGraphPercentGroup").hidden = !custom_graph_supports_percent(draft);
     document.getElementById("customGraphPercent").checked = draft.viz.percent === true;
+    document.getElementById("customGraphColumnsGroup").hidden = !custom_graph_supports_columns(draft);
+    document.getElementById("customGraphColumns").value = draft.viz.columns || "";
+    document.getElementById("customGraphDetailsGroup").hidden = draft.viz.type === "table";
+    const details = draft.viz.details ?? [];
+    document.getElementById("customGraphDetails").innerHTML = CUSTOM_GRAPH_DETAILS
+        .filter(detail => detail.key !== "status" || draft.source !== "exceptions")
+        .map(detail => `<div class="form-check form-check-inline">
+                            <input class="form-check-input custom-graph-detail" type="checkbox" id="customGraphDetail-${detail.key}"
+                                value="${detail.key}"${details.includes(detail.key) ? " checked" : ""}>
+                            <label class="form-check-label" for="customGraphDetail-${detail.key}">${escape_html(detail.label)}</label>
+                        </div>`).join("");
     document.getElementById("customGraphGlobalFilters").checked = draft.useGlobalFilters !== false;
     const sectionData = CUSTOM_GRAPH_SECTION_FILTER_DATA[customGraphSection];
     document.getElementById("customGraphSectionFiltersGroup").hidden = !sectionData;
@@ -208,7 +223,13 @@ function read_custom_graph_form() {
     if (draft.metric.agg === "pass_rate") draft.metric.ignoreSkips = document.getElementById("customGraphIgnoreSkips").checked;
     draft.order = document.getElementById("customGraphOrder").value;
     draft.limit = parseInt(document.getElementById("customGraphLimit").value, 10) || 0;
+    if (document.getElementById("customGraphInvertOrder").checked) draft.invertOrder = true;
+    else delete draft.invertOrder;
     draft.viz = { type: customGraphDraft.viz.type, percent: document.getElementById("customGraphPercent").checked };
+    const columns = parseInt(document.getElementById("customGraphColumns").value, 10) || 0;
+    if (columns > 0) draft.viz.columns = columns;
+    const details = [...document.querySelectorAll("#customGraphDetails .custom-graph-detail:checked")].map(input => input.value);
+    if (details.length > 0) draft.viz.details = details;
     draft.useGlobalFilters = document.getElementById("customGraphGlobalFilters").checked;
     draft.useSectionFilters = !!CUSTOM_GRAPH_SECTION_FILTER_DATA[customGraphSection]
         && document.getElementById("customGraphSectionFilters").checked;
@@ -227,7 +248,8 @@ function render_custom_graph_preview() {
         .map(error => `<div>${escape_html(error)}</div>`).join("");
     const body = document.getElementById("customGraphPreviewBody");
     if (!body.offsetParent) return;
-    draw_custom_graph_into(body, customGraphDraft, CUSTOM_GRAPH_PREVIEW_ID, { forceCreate: true });
+    // a click on a value would open the run picker on top of the builder dialog
+    draw_custom_graph_into(body, customGraphDraft, CUSTOM_GRAPH_PREVIEW_ID, { forceCreate: true, logLinks: false });
 }
 
 const schedule_custom_graph_preview = debounce(render_custom_graph_preview, 250);
