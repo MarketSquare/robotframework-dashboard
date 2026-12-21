@@ -195,6 +195,7 @@ export default defineConfig({
         items: [
           { text: '📐 Architecture', link: '/architecture.md' },
           { text: '🖥️ Dashboard Server', link: '/dashboard-server.md' },
+          { text: '👥 Multi-Team Deployment', link: '/multi-team.md' },
           { text: '🗄️ Custom Database Class', link: '/custom-database-class.md' },
           { text: '🔔 Listener Integration', link: '/listener-integration.md' },
           { text: '📂 Log Linking', link: '/log-linking.md' },

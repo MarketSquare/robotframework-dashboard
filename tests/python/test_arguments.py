@@ -131,6 +131,7 @@ def _make_namespace(**kwargs):
         "ssl_certfile": None,
         "ssl_keyfile": None,
         "basepath": None,
+        "teams": None,
         "logurl": None,
         "custom_filters": None,
         "logremoved": None,
@@ -455,7 +456,7 @@ def test_process_arguments_returns_all_keys():
         "message_config", "quantity", "use_logs", "offline_dependencies",
         "force_json_config", "project_version", "no_vacuum", "timezone",
         "no_autoupdate", "ssl_certfile", "ssl_keyfile", "log_url",
-        "message_length", "basepath",
+        "message_length", "basepath", "teams",
     }
     for key in expected_keys:
         assert key in result, f"Missing key: {key}"
@@ -487,6 +488,52 @@ def test_process_arguments_basepath_without_server_warns(capsys):
 def test_process_arguments_basepath_with_server_does_not_warn(capsys):
     ArgumentParser()._process_arguments(_make_namespace(server="default", basepath="/dashboards"))
     assert "--basepath" not in capsys.readouterr().out
+
+
+@pytest.fixture
+def teams_file(tmp_path):
+    path = tmp_path / "teams.json"
+    path.write_text('{"teams": {"team-a": {"title": "Team A"}, "team-b": {}}}', encoding="utf-8")
+    return str(path)
+
+
+def test_process_arguments_teams_defaults_to_no_teams():
+    result = ArgumentParser()._process_arguments(_make_namespace(server="default"))
+    assert result.teams == []
+    assert result.database_path == "robot_results.db"
+
+
+def test_process_arguments_teams_are_loaded_with_the_database_path_as_given(teams_file):
+    args = _make_namespace(server="default", teams=teams_file, databasepath="data/{team}.db")
+    result = ArgumentParser()._process_arguments(args)
+    assert [team.name for team in result.teams] == ["team-a", "team-b"]
+    assert result.database_path == "data/{team}.db"
+
+
+def test_process_arguments_teams_get_a_default_database_path_per_team(teams_file):
+    result = ArgumentParser()._process_arguments(_make_namespace(server="default", teams=teams_file))
+    assert result.database_path == "robot_results_{team}.db"
+
+
+@pytest.mark.parametrize(
+    "kwargs, problem",
+    [
+        ({"server": None}, "without '--server'"),
+        ({"databasepath": "results.db"}, "needs a '{team}' placeholder"),
+        ({"outputpath": [["output.xml"]]}, "can't be combined with '-o', '-f' or '-r'"),
+        ({"outputfolderpath": [["results"]]}, "can't be combined with '-o', '-f' or '-r'"),
+        ({"removeruns": [["index=0"]]}, "can't be combined with '-o', '-f' or '-r'"),
+        ({"teams": "missing.json"}, "'missing.json' can't be read"),
+    ],
+)
+def test_process_arguments_teams_errors_exit(teams_file, capsys, kwargs, problem):
+    args = _make_namespace(**{"server": "default", "teams": teams_file, **kwargs})
+    with pytest.raises(SystemExit) as exc:
+        ArgumentParser()._process_arguments(args)
+    assert exc.value.code == 1
+    output = capsys.readouterr().out
+    assert "ERROR: --teams" in output
+    assert problem in output
 
 
 def test_process_arguments_ssl_defaults_none():

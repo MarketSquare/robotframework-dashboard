@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Robot Framework Dashboard - Teams</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --background: light-dark(#f5f5f5, #0f172a);
+            --card: light-dark(#ffffff, #1e293b);
+            --border: light-dark(#d4d4d4, #334155);
+            --text: light-dark(#171717, #eeeeee);
+            --muted: light-dark(#525252, #94a3b8);
+        }
+
+        body {
+            margin: 0;
+            padding: 3rem 1rem;
+            background: var(--background);
+            color: var(--text);
+            font-family: system-ui, sans-serif;
+        }
+
+        main {
+            max-width: 40rem;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+        }
+
+        ul {
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            margin-bottom: 0.5rem;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+        }
+
+        a {
+            flex: 1;
+            padding: 1rem;
+            color: inherit;
+            font-weight: 600;
+            text-decoration: none;
+            overflow-wrap: anywhere;
+        }
+
+        a.admin {
+            flex: none;
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        a:hover,
+        a:focus-visible {
+            text-decoration: underline;
+        }
+
+        footer {
+            color: var(--muted);
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>Robot Framework Dashboard</h1>
+        <ul id="teams">
+<!-- placeholder_teams -->
+        </ul>
+        <footer>"placeholder_version"</footer>
+    </main>
+</body>
+
+</html>

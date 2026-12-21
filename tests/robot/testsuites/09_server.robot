@@ -11,6 +11,10 @@ Test Setup    Start Dashboard Server
 Test Teardown    Stop Dashboard Server
 
 
+*** Variables ***
+${TWO_TEAMS}    {"teams": {"team-a": {"title": "Team A"}, "team-b": {}}}
+
+
 *** Test Cases ***
 Server Hosts The Dashboard And The Admin Page
     ${response}    Server Request    GET    /
@@ -184,3 +188,49 @@ Dashboard, Admin Page And Docs Work Behind A Proxy That Strips The Prefix
     Click    text=Swagger API Docs
     Get Url    ==    ${SERVER_URL}/docs
     Swagger Should Execute Get Outputs Below    ${SERVER_URL}/get-outputs
+
+Teams Have Their Own Dashboard, Admin Page And Database
+    [Documentation]    --teams hosts a dashboard per team: a run added to one team is not in the other one,
+    ...    neither in the endpoints nor in the data of the dashboard page.
+    [Setup]    Start Dashboard Server    teams=${TWO_TEAMS}
+    Add Output Via Server    output-20260817-021512.xml
+    Use Team    team-b
+    Add Output Via Server    output-20260817-060004.xml
+    Add Output Via Server    output-20260818-021545.xml
+    Server Should Have 2 Outputs
+    Go To    url=${TEAMS_URL}/
+    Click    text=Team A
+    Wait For Dashboard Ready
+    Get Title    ==    Robot Framework Dashboard - Team A
+    Should Show 1 Of 1 Runs
+    Click    id=openDashboard
+    Wait For Load State    load
+    Get Url    ==    ${TEAMS_URL}/team-a/admin
+    Browser.Get Text    id=teamTitle    ==    Team A
+    Admin Run Table Should Contain    WebshopUI
+    Get Element Count    css=#runTable tbody tr    ==    1
+    Open Served Dashboard
+    Get Title    ==    Robot Framework Dashboard - team-b
+    Should Show 2 Of 2 Runs
+
+Teams Can Not Open Each Others Logs
+    [Setup]    Start Dashboard Server    teams=${TWO_TEAMS}
+    Add Output Via Server    output-20260817-021512.xml
+    Add Log Via Server    log-20260817-021512.html    <html><body>log of team A</body></html>
+    File Should Exist    path=${SERVER_DIR}/robot_logs/team-a/log-20260817-021512.html
+    ${response}    Server Request    GET    /log?path=robot_logs/team-a/log-20260817-021512.html
+    Should Contain    ${response}[body]    log of team A
+    Use Team    team-b
+    ${logs}    Get Server Logs
+    Should Be Empty    ${logs}
+    ${response}    Server Request    GET    /log?path=robot_logs/team-a/log-20260817-021512.html
+    Should Be Equal As Integers    ${response}[status]    404
+
+Listener Uploads To A Team Below A Base Path
+    [Setup]    Start Dashboard Server    teams=${TWO_TEAMS}    basepath=/dashboards
+    Use Team    team-b
+    ${result}    Run Robot With Dashboard Listener    listener_args=:basepath=/dashboards/team-b:uploadlog=true
+    Should Not Contain    ${result.stdout}    ERROR
+    Server Should Have 1 Outputs
+    Use Team    team-a
+    Server Should Have 0 Outputs

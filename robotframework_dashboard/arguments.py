@@ -9,7 +9,9 @@ from typing import NamedTuple
 from .version import __version__
 from .processors import DEFAULT_MESSAGE_LENGTH
 from .server_paths import normalize_basepath
+from .teams import TEAM_PLACEHOLDER, load_teams
 
+DEFAULT_DATABASE_PATH = "robot_results.db"
 _VALID_LOG_TYPES = {"run", "suite", "test", "keyword", "all"}
 
 
@@ -136,6 +138,32 @@ class ArgumentParser:
             if "message" not in rule and "regex" not in rule:
                 self._message_config_error(path, f"rule {number} needs a 'message' template or a 'regex' to match")
         return rules
+
+    def _load_teams(self, arguments, outputs, outputfolderpaths, remove_runs):
+        """Read the --teams file and check the options that only make sense for one database"""
+        if not arguments.server:
+            self._teams_error("was provided without '--server', a dashboard per team only exists in server mode")
+        if outputs or outputfolderpaths or remove_runs:
+            self._teams_error(
+                "can't be combined with '-o', '-f' or '-r': it is unknown which team they are for.\n"
+                "   Upload to the endpoint of the team, or run '-d <database of the team> -f ...' without '--teams' first"
+            )
+        if TEAM_PLACEHOLDER not in arguments.databasepath:
+            if arguments.databasepath != DEFAULT_DATABASE_PATH:
+                self._teams_error(
+                    f"needs a '{TEAM_PLACEHOLDER}' placeholder in '--databasepath', so every team gets its own "
+                    f"database, e.g. '-d results_{TEAM_PLACEHOLDER}.db'"
+                )
+            arguments.databasepath = f"robot_results_{TEAM_PLACEHOLDER}.db"
+        try:
+            return load_teams(arguments.teams)
+        except ValueError as error:
+            self._teams_error(f"'{arguments.teams}' {error}")
+
+    @staticmethod
+    def _teams_error(problem: str):
+        print(f"  ERROR: --teams {problem}")
+        exit(1)
 
     @staticmethod
     def _message_config_error(path: str, problem: str):
@@ -394,7 +422,7 @@ class ArgumentParser:
                 "Examples:\n"
                 "  • '-d path/to/myresults.db'\n"
             ),
-            default="robot_results.db",
+            default=DEFAULT_DATABASE_PATH,
         )
         db_group.add_argument(
             "-r",
@@ -642,6 +670,21 @@ class ArgumentParser:
             dest="basepath",
             default=None,
         )
+        server_group.add_argument(
+            "--teams",
+            metavar="PATH",
+            help=(
+                "Host a separate dashboard per team, defined in a .json file.\n"
+                "  • Every team has its own database, dashboard, admin page and logs under '/<team>/'\n"
+                "  • '--databasepath' needs a '{team}' placeholder (default: robot_results_{team}.db)\n"
+                "  • The listener uploads to a team with 'basepath=/<team>'\n"
+                "Examples:\n"
+                "  • '{\"teams\": {\"team-a\": {\"title\": \"Team A\"}, \"team-b\": {}}}' -> example teams.json\n"
+                "  • '--server --teams teams.json -d results_{team}.db'\n"
+            ),
+            dest="teams",
+            default=None,
+        )
         return parser.parse_args()
 
     def _process_arguments(self, arguments):
@@ -816,6 +859,10 @@ class ArgumentParser:
             path = ":".join(remaining) if remaining else "robot_removed_runs.jsonl"
             log_removed = LogRemovedConfig(types=types, path=path)
 
+        teams = []
+        if arguments.teams:
+            teams = self._load_teams(arguments, outputs, outputfolderpaths, remove_runs)
+
         # validates argument combinations
         self._check_argument_errors(arguments, outputs, outputfolderpaths, force_json_config, database_class)
         self._check_argument_warnings(arguments, outputs, outputfolderpaths, use_logs, generate_dashboard, no_autoupdate, offline_dependencies)
@@ -851,6 +898,7 @@ class ArgumentParser:
             "ssl_certfile": ssl_certfile,
             "ssl_keyfile": ssl_keyfile,
             "basepath": basepath,
+            "teams": teams,
             "log_url": arguments.logurl,
             "log_removed": log_removed,
             "message_length": message_length,

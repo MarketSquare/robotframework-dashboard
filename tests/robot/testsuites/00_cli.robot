@@ -107,6 +107,12 @@ Validate RobotDashboard basepath
 Validate RobotDashboard basepath invalid
     Validate CLI    command=robotdashboard -d basepath_invalid.db --server --basepath /tools/../dashboards    expected=basepath_invalid
 
+Validate RobotDashboard teams without a database per team
+    [Documentation]    The teams would share one database, so the server doesn't start.
+    Create File    path=teams_cli.json    content={"teams": {"team-a": {}}}
+    Validate CLI    command=robotdashboard -d teams.db --server --teams teams_cli.json    expected=teams_database
+    [Teardown]    Remove File    path=teams_cli.json
+
 Validate RobotDashboard q
     Validate CLI    command=robotdashboard -d q.db -q 25    expected=quantity
 

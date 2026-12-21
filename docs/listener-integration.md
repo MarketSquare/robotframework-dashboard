@@ -122,7 +122,7 @@ The listener supports the following arguments:
 | `uploadlog` | Set to `true` to upload the log file to the server (default: `false`) |
 | `host` | Dashboard server hostname (default: `127.0.0.1`) |
 | `port` | Dashboard server port (default: `8543`). Leave empty (`port=`) to omit the port from the URL entirely — for a server reachable on the protocol's default port (80/443) or behind a reverse proxy that doesn't expose one |
-| `basepath` | Sub-path the server is reached under, e.g. `/dashboards` behind a reverse proxy (default: none, the root of the host) |
+| `basepath` | Sub-path the server is reached under, e.g. `/dashboards` behind a reverse proxy, or `/team-a` to upload to one team of a [multi-team server](/multi-team.md) (default: none, the root of the host) |
 | `protocol` | Protocol to use when connecting to the server: `http` or `https` (default: `http`) |
 | `sslverify` | SSL certificate verification for HTTPS: `true` (default), `false` (skip verification for self-signed certs), or a path to a CA bundle file |
 | `limit` | Maximum number of runs stored in the database (older runs will be auto-deleted, based on the order in the database) |

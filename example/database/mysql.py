@@ -8,7 +8,10 @@ ROBOTDASHBOARD_MYSQL_* environment variables) and run e.g.:
 
     robotdashboard --databaseclass example/database/mysql.py -o output.xml
 
-The database itself must exist; the tables are created on the first run.
+The database itself must exist; the tables are created on the first run. '-d database=<name>' uses
+another database than the configured one. With '--teams' that keeps the teams apart:
+
+    robotdashboard --server --teams teams.json -c example/database/mysql.py -d "database=results_{team}"
 """
 
 import os
@@ -88,9 +91,13 @@ OPTIMIZE_TABLE = """OPTIMIZE TABLE `{table}`"""
 
 class DatabaseProcessor(AbstractDatabaseProcessor):
     def __init__(self, database_path: Path, log_removed=None):
-        """Connects to MySQL and creates/migrates the tables. database_path is unused (the connection
-        settings live in MYSQL_CONFIG) but must stay in the signature: robotdashboard passes it."""
+        """Connects to MySQL and creates/migrates the tables. The connection settings live in MYSQL_CONFIG;
+        database_path (-d) only selects the database, any other value than 'database=<name>' is ignored."""
         self.database_path = database_path
+        path = str(database_path)
+        self.config = dict(MYSQL_CONFIG)
+        if path.startswith("database="):
+            self.config["database"] = path[len("database="):]
         self.connection = None
         # set again by robotdashboard after construction when --logremoved is used
         self.log_removed_path = log_removed.path if log_removed else None
@@ -101,7 +108,7 @@ class DatabaseProcessor(AbstractDatabaseProcessor):
 
     def open_database(self):
         """This function should handle the setting of the connection to the database"""
-        self.connection = mysql.connector.connect(**MYSQL_CONFIG)
+        self.connection = mysql.connector.connect(**self.config)
 
     def close_database(self):
         """This function is called to close the connection to the database"""

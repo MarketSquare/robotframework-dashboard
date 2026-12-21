@@ -49,6 +49,7 @@ Your custom database class must implement the following methods:
 - Responsible for initial setup.  
 - Should create the database file (if applicable) and initialize tables or structures.  
 - `database_path` is provided by the dashboard and points to the configured database file or directory.
+- With [`--teams`](/multi-team.md) the class is created once per team, with the team filled in for `{team}`. Use the value to select a database or schema per team, otherwise the teams share their runs.
 
 ---
 

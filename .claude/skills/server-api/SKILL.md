@@ -28,6 +28,14 @@ The route modules are plain functions that take the `ApiServer` instance (they r
 - `server_paths.normalize_basepath` → `/a/b` or `''`; rejects `.`/`..`/empty segments and `?#%\` whitespace.
 - Robot: `Start Dashboard Server    basepath=/x` (then `${SERVER_URL}` ends in the prefix, `${SERVER_ROOT}` doesn't); `Start Strip Prefix Proxy    /x` runs `tests/robot/resources/scripts/strip_prefix_proxy.py` in front.
 
+## Teams mode (`--teams`, #404)
+
+- `teams.py`: reads and validates the teams file (`load_teams` → `Team(name, title)`), fills `{team}` in paths. Unknown keys and duplicate names are errors.
+- `server_teams.py` `TeamsServer`: root app with the team list at `/`; every team is a **complete `ApiServer`** (own app, `RobotDashboard`, database, `log_dir`, `latest_log_dir`) mounted at `{basepath}/{team}`. Endpoints need no team parameter, so new endpoints work per team automatically. `main._prepare_server(arguments, team)` builds one.
+- Files: `robot_dashboards/<team>.html`, `robot_logs/<team>/`, `-d` with `{team}`.
+- Stored run paths are chosen by the uploader (`log_url`), so anything that serves a file from disk has to refuse `_belongs_to_another_team(path)`.
+- Unit tests use real databases (`tests/python/test_teams.py`). Robot: `Start Dashboard Server    teams=<json>`, then `Use Team    team-b` points all server keywords at a team.
+
 ## Starting the Server
 
 ```bash

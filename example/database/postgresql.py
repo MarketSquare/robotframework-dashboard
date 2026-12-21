@@ -10,6 +10,11 @@ and the schema migration differ.
 
 Connection settings come from the ROBOTDASHBOARD_POSTGRES_* environment variables below.
 The database must exist; the tables are created on the first run.
+
+The tables go to the default schema, or to the one given as '-d schema=<name>'. With '--teams' that
+keeps the teams apart in one database:
+
+    robotdashboard --server --teams teams.json -c example/database/postgresql.py -d "schema={team}"
 """
 
 import os
@@ -21,6 +26,7 @@ from time import time
 from typing import Union
 
 import psycopg
+from psycopg import sql
 from psycopg.rows import dict_row
 from robotframework_dashboard.abstractdb import AbstractDatabaseProcessor
 
@@ -78,9 +84,11 @@ UPDATE_RUN_PATH = """UPDATE runs SET path = %s WHERE run_start = %s"""
 
 class DatabaseProcessor(AbstractDatabaseProcessor):
     def __init__(self, database_path: Path, log_removed=None):
-        """database_path is unused (the connection settings live in POSTGRES_CONFIG) but must stay
-        in the signature: robotdashboard passes it."""
+        """The connection settings live in POSTGRES_CONFIG; database_path (-d) only selects the schema,
+        any other value than 'schema=<name>' is ignored."""
         self.database_path = database_path
+        path = str(database_path)
+        self.schema = path[len("schema="):] if path.startswith("schema=") else None
         self.connection = None
         # set again by robotdashboard after construction when --logremoved is used
         self.log_removed_path = log_removed.path if log_removed else None
@@ -91,6 +99,9 @@ class DatabaseProcessor(AbstractDatabaseProcessor):
 
     def open_database(self):
         self.connection = psycopg.connect(**POSTGRES_CONFIG)
+        if self.schema:
+            self.connection.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(self.schema)))
+            self.connection.commit()
 
     def close_database(self):
         if self.connection is not None:
@@ -99,6 +110,11 @@ class DatabaseProcessor(AbstractDatabaseProcessor):
 
     def _create_tables(self):
         with self.connection.cursor() as cursor:
+            if self.schema:
+                # checked first: CREATE SCHEMA IF NOT EXISTS needs the CREATE privilege even when a DBA made the schema
+                cursor.execute("SELECT 1 FROM pg_namespace WHERE nspname = %s", (self.schema,))
+                if cursor.fetchone() is None:
+                    cursor.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(self.schema)))
             for statement in CREATE_TABLES:
                 cursor.execute(statement)
             for table, columns in TABLE_COLUMNS.items():
