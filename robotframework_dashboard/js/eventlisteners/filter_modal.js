@@ -128,7 +128,7 @@ function setup_filter_modal() {
                 document.getElementById("refreshDashboardSpinner").hidden = false
                 let response;
                 try {
-                    const answer = await fetch("/refresh-dashboard", {
+                    const answer = await fetch("refresh-dashboard", {
                         method: "POST",
                         headers: { "Content-Type": "application/json; charset=UTF-8" },
                         body: JSON.stringify({}),

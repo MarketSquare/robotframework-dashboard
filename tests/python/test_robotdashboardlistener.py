@@ -121,6 +121,22 @@ def test_base_url_omits_port_when_not_provided(port_value):
     assert rd._base_url() == "http://dashboard.example.com"
 
 
+@pytest.mark.parametrize("basepath", ["/dashboards", "dashboards", "/dashboards/", " dashboards/ "])
+def test_base_url_ends_in_the_basepath(basepath):
+    rd = _make_listener(host="portal.example.com", port="", protocol="https", basepath=basepath)
+    assert rd._base_url() == "https://portal.example.com/dashboards"
+
+
+def test_base_url_with_port_and_nested_basepath():
+    rd = _make_listener(port="8543", basepath="/tools/dashboards")
+    assert rd._base_url() == "http://127.0.0.1:8543/tools/dashboards"
+
+
+@pytest.mark.parametrize("basepath", [None, "", "/"])
+def test_base_url_without_basepath_is_the_root(basepath):
+    assert _make_listener(basepath=basepath)._base_url() == "http://127.0.0.1:8543"
+
+
 def test_ssl_context_http_returns_none():
     rd = _make_listener(protocol="http")
     assert rd._ssl_context() is None

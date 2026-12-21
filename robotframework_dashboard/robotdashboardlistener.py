@@ -41,6 +41,8 @@ from pathlib import Path
 #                                             omit the port from the URL entirely, for servers
 #                                             reachable on the protocol's default port (80/443)
 #                                             or behind a reverse proxy that doesn't expose one.
+#   basepath=/dashboards                   - Sub-path the server is reachable under, behind a
+#                                             reverse proxy (default: none, the root of the host)
 #   protocol=http                          - Protocol to use: 'http' or 'https' (default: http)
 #   sslverify=true                         - Verify SSL certificates for HTTPS: 'true', 'false', or path to CA bundle (default: true)
 #   limit=100                              - Max runs in database; auto-delete oldest (default: 0 = unlimited)
@@ -71,9 +73,11 @@ class robotdashboardlistener:
         customfilters: str = None,  # custom filter key=value pairs (colon-separated, e.g. key=val:key=val)
         user: str = None,
         password: str = None,
+        basepath: str = None,  # sub-path the server is reachable under, e.g. /dashboards behind a proxy
     ):
         self.host = host
         self.port = port
+        self.basepath = self._normalize_basepath(basepath)
         self.protocol = protocol
         self.ssl_verify = self._parse_ssl_verify(sslverify)
         self.tags = tags.split(",") if tags != None else [""]
@@ -98,12 +102,19 @@ class robotdashboardlistener:
             return False
         return sslverify  # treat as path to CA bundle
 
+    @staticmethod
+    def _normalize_basepath(basepath: str):
+        """'dashboards', '/dashboards' and '/dashboards/' all become '/dashboards'; no value becomes ''"""
+        basepath = str(basepath or "").strip().strip("/")
+        return f"/{basepath}" if basepath else ""
+
     def _base_url(self):
         """Build the server base URL, omitting the port when none was provided
-        (e.g. servers reachable on the protocol's default port or behind a reverse proxy)"""
+        (e.g. servers reachable on the protocol's default port or behind a reverse proxy)
+        and ending in the base path when the server is reachable under a sub-path"""
         if self.port in (None, "", "none", "None"):
-            return f"{self.protocol}://{self.host}"
-        return f"{self.protocol}://{self.host}:{self.port}"
+            return f"{self.protocol}://{self.host}{self.basepath}"
+        return f"{self.protocol}://{self.host}:{self.port}{self.basepath}"
 
     def _ssl_context(self):
         """Build the SSL context used for HTTPS requests, honoring the sslverify parameter"""

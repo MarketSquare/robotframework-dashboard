@@ -130,6 +130,7 @@ def _make_namespace(**kwargs):
         "dashboardtitle": "",
         "ssl_certfile": None,
         "ssl_keyfile": None,
+        "basepath": None,
         "logurl": None,
         "custom_filters": None,
         "logremoved": None,
@@ -454,10 +455,38 @@ def test_process_arguments_returns_all_keys():
         "message_config", "quantity", "use_logs", "offline_dependencies",
         "force_json_config", "project_version", "no_vacuum", "timezone",
         "no_autoupdate", "ssl_certfile", "ssl_keyfile", "log_url",
-        "message_length",
+        "message_length", "basepath",
     }
     for key in expected_keys:
         assert key in result, f"Missing key: {key}"
+
+
+def test_process_arguments_basepath_defaults_to_the_root():
+    result = ArgumentParser()._process_arguments(_make_namespace())
+    assert result.basepath == ""
+
+
+@pytest.mark.parametrize("value, expected", [("/dashboards", "/dashboards"), ("dashboards/", "/dashboards"), ("/", "")])
+def test_process_arguments_basepath_is_normalized(value, expected):
+    result = ArgumentParser()._process_arguments(_make_namespace(server="default", basepath=value))
+    assert result.basepath == expected
+
+
+def test_process_arguments_invalid_basepath_exits(capsys):
+    with pytest.raises(SystemExit) as exc:
+        ArgumentParser()._process_arguments(_make_namespace(server="default", basepath="/a/../b"))
+    assert exc.value.code == 1
+    assert "ERROR: --basepath" in capsys.readouterr().out
+
+
+def test_process_arguments_basepath_without_server_warns(capsys):
+    ArgumentParser()._process_arguments(_make_namespace(basepath="/dashboards"))
+    assert "'--basepath' was provided without '--server'" in capsys.readouterr().out
+
+
+def test_process_arguments_basepath_with_server_does_not_warn(capsys):
+    ArgumentParser()._process_arguments(_make_namespace(server="default", basepath="/dashboards"))
+    assert "--basepath" not in capsys.readouterr().out
 
 
 def test_process_arguments_ssl_defaults_none():

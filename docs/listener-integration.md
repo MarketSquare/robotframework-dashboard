@@ -75,6 +75,12 @@ robot --listener robotframework_dashboard.robotdashboardlistener:host=10.0.0.5:p
 robot --listener robotframework_dashboard.robotdashboardlistener:host=dashboard.internal.company.com:port= tests.robot  
 ```
 
+**Under a sub-path** — for a server reached through a reverse proxy at `https://portal.example.com/dashboards/` (see [Behind a Reverse Proxy](/dashboard-server.md#behind-a-reverse-proxy-sub-path)), give the sub-path with `basepath`:
+
+```bash
+robot --listener robotframework_dashboard.robotdashboardlistener:host=portal.example.com:port=:protocol=https:basepath=/dashboards tests.robot  
+```
+
 **With HTTPS**
 
 ```bash
@@ -116,6 +122,7 @@ The listener supports the following arguments:
 | `uploadlog` | Set to `true` to upload the log file to the server (default: `false`) |
 | `host` | Dashboard server hostname (default: `127.0.0.1`) |
 | `port` | Dashboard server port (default: `8543`). Leave empty (`port=`) to omit the port from the URL entirely — for a server reachable on the protocol's default port (80/443) or behind a reverse proxy that doesn't expose one |
+| `basepath` | Sub-path the server is reached under, e.g. `/dashboards` behind a reverse proxy (default: none, the root of the host) |
 | `protocol` | Protocol to use when connecting to the server: `http` or `https` (default: `http`) |
 | `sslverify` | SSL certificate verification for HTTPS: `true` (default), `false` (skip verification for self-signed certs), or a path to a CA bundle file |
 | `limit` | Maximum number of runs stored in the database (older runs will be auto-deleted, based on the order in the database) |
@@ -209,6 +216,13 @@ Since the listener ships inside the package, `robot.toml` can reference it by it
 "robotframework_dashboard.robotdashboardlistener" = ["host=dashboard.internal.company.com", "port="]  
 ```
 
+**Under a sub-path** (server behind a reverse proxy at `https://portal.example.com/dashboards/`)
+
+```bash
+[listeners]  
+"robotframework_dashboard.robotdashboardlistener" = ["host=portal.example.com", "port=", "protocol=https", "basepath=/dashboards"]  
+```
+
 **Automatic deletion when more than 100 runs exist**
 
 ```bash
@@ -265,6 +279,12 @@ python robotdashboardscript.py --output path/to/output.xml --host 10.0.0.5 --por
 python robotdashboardscript.py --output path/to/output.xml --host dashboard.internal.company.com --port ""
 ```
 
+**Under a sub-path** — for a server reached through a reverse proxy at `https://portal.example.com/dashboards/`:
+
+```bash
+python robotdashboardscript.py --output path/to/output.xml --host portal.example.com --port "" --protocol https --basepath /dashboards
+```
+
 **With HTTPS and SSL verification disabled (for self-signed certificates)**
 
 ```bash
@@ -295,6 +315,7 @@ The arguments mirror those of `robotdashboardlistener.py`:
 | `--version` | Version label for the run (e.g., software version, release tag) |
 | `--host` | Dashboard server hostname (default: `127.0.0.1`) |
 | `--port` | Dashboard server port (default: `8543`). Pass an empty string (`""`) to omit the port from the URL entirely |
+| `--basepath` | Sub-path the server is reached under, e.g. `/dashboards` behind a reverse proxy (default: none) |
 | `--protocol` | Protocol to use when connecting to the server: `http` or `https` (default: `http`) |
 | `--sslverify` | SSL certificate verification for HTTPS: `true` (default), `false` (skip verification for self-signed certs), or a path to a CA bundle file |
 | `--limit` | Maximum number of runs stored in the database (older runs will be auto-deleted) |

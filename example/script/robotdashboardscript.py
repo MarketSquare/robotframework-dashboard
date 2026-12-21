@@ -14,6 +14,7 @@ from requests.exceptions import ConnectionError
 #   python robotdashboardscript.py --output path/to/output.xml --log path/to/log.html
 #   python robotdashboardscript.py --output path/to/output.xml --tags tag1,tag2 --version v1.2.3
 #   python robotdashboardscript.py --output path/to/output.xml --host 10.0.0.5 --port 8543
+#   python robotdashboardscript.py --output path/to/output.xml --host portal.example.com --port "" --protocol https --basepath /dashboards
 #   python robotdashboardscript.py --output path/to/output.xml --protocol https --sslverify false
 #   python robotdashboardscript.py --output path/to/output.xml --protocol https --sslverify /path/to/ca-bundle.pem
 #   python robotdashboardscript.py --output path/to/output.xml --limit 100
@@ -26,6 +27,7 @@ from requests.exceptions import ConnectionError
 #   --version       v1.2.3                 Version label for the run (default: none)
 #   --host          127.0.0.1              Server hostname (default: 127.0.0.1)
 #   --port          8543                   Server port (default: 8543)
+#   --basepath      /dashboards            Sub-path the server is reachable under, behind a reverse proxy (default: none)
 #   --protocol      http                   Protocol: 'http' or 'https' (default: http)
 #   --sslverify     true                   SSL verification: 'true', 'false', or path to CA bundle (default: true)
 #   --limit         100                    Keep only the N most recent runs; auto-delete the rest (default: 0 = unlimited)
@@ -71,6 +73,12 @@ def _parse_args():
         "or behind a reverse proxy that doesn't expose one.",
     )
     parser.add_argument(
+        "--basepath",
+        default="",
+        help="Sub-path the server is reachable under, e.g. '/dashboards' behind a reverse proxy "
+        "(default: none, the root of the host).",
+    )
+    parser.add_argument(
         "--protocol",
         default="http",
         choices=["http", "https"],
@@ -114,12 +122,15 @@ def _parse_ssl_verify(sslverify: str):
     return sslverify  # treat as path to CA bundle
 
 
-def _base_url(protocol, host, port):
+def _base_url(protocol, host, port, basepath=""):
     """Build the server base URL, omitting the port when none was provided
-    (e.g. servers reachable on the protocol's default port or behind a reverse proxy)"""
+    (e.g. servers reachable on the protocol's default port or behind a reverse proxy)
+    and ending in the base path when the server is reachable under a sub-path"""
+    basepath = str(basepath or "").strip().strip("/")
+    basepath = f"/{basepath}" if basepath else ""
     if port in (None, "", "none", "None"):
-        return f"{protocol}://{host}"
-    return f"{protocol}://{host}:{port}"
+        return f"{protocol}://{host}{basepath}"
+    return f"{protocol}://{host}:{port}{basepath}"
 
 
 def _print_pusher(value: str):
@@ -134,7 +145,7 @@ def _print_console_message(response):
         _print_pusher(f"{message_line}")
 
 
-def _add_output_to_server(output_path: str, tags, version, customfilters, host, port, protocol, ssl_verify, auth):
+def _add_output_to_server(output_path: str, tags, version, customfilters, host, port, protocol, ssl_verify, auth, basepath=""):
     _print_pusher(f"starting processing output.xml '{output_path}'")
     tags_list = tags.split(",") if tags else []
     tags_str = ":".join(filter(None, tags_list)) if tags_list else ""
@@ -154,7 +165,7 @@ def _add_output_to_server(output_path: str, tags, version, customfilters, host, 
             )
         }
         response = post(
-            f"{_base_url(protocol, host, port)}/add-output-file",
+            f"{_base_url(protocol, host, port, basepath)}/add-output-file",
             data=form_data,
             files=files,
             auth=auth,
@@ -162,7 +173,7 @@ def _add_output_to_server(output_path: str, tags, version, customfilters, host, 
         )
     except ConnectionError:
         _print_pusher(
-            f"ERROR the server is not running or the url {_base_url(protocol, host, port)}/add-output-file is not correct!"
+            f"ERROR the server is not running or the url {_base_url(protocol, host, port, basepath)}/add-output-file is not correct!"
         )
         exit(1)
     except Exception as e:
@@ -179,7 +190,7 @@ def _add_output_to_server(output_path: str, tags, version, customfilters, host, 
         exit(1)
 
 
-def _upload_log_file(log_path: str, host, port, protocol, ssl_verify, auth):
+def _upload_log_file(log_path: str, host, port, protocol, ssl_verify, auth, basepath=""):
     if not exists(log_path):
         _print_pusher(f"WARNING log file '{log_path}' not found, skipping log upload")
         return
@@ -194,14 +205,14 @@ def _upload_log_file(log_path: str, host, port, protocol, ssl_verify, auth):
             )
         }
         response = post(
-            f"{_base_url(protocol, host, port)}/add-log-file",
+            f"{_base_url(protocol, host, port, basepath)}/add-log-file",
             files=files,
             auth=auth,
             verify=ssl_verify,
         )
     except ConnectionError:
         _print_pusher(
-            f"ERROR the server is not running or the url {_base_url(protocol, host, port)}/add-log-file is not correct!"
+            f"ERROR the server is not running or the url {_base_url(protocol, host, port, basepath)}/add-log-file is not correct!"
         )
         return
     except Exception as e:
@@ -217,18 +228,18 @@ def _upload_log_file(log_path: str, host, port, protocol, ssl_verify, auth):
         )
 
 
-def _remove_runs_over_limit(limit: int, host, port, protocol, ssl_verify, auth):
+def _remove_runs_over_limit(limit: int, host, port, protocol, ssl_verify, auth, basepath=""):
     body = {"limit": limit}
     try:
         response = delete(
-            f"{_base_url(protocol, host, port)}/remove-outputs",
+            f"{_base_url(protocol, host, port, basepath)}/remove-outputs",
             json=body,
             auth=auth,
             verify=ssl_verify,
         )
     except ConnectionError:
         _print_pusher(
-            f"ERROR the server is not running or the url {_base_url(protocol, host, port)}/remove-outputs is not correct!"
+            f"ERROR the server is not running or the url {_base_url(protocol, host, port, basepath)}/remove-outputs is not correct!"
         )
         return
     if response.status_code == 200:
@@ -256,6 +267,7 @@ def main():
         customfilters=args.customfilters,
         host=args.host,
         port=args.port,
+        basepath=args.basepath,
         protocol=args.protocol,
         ssl_verify=ssl_verify,
         auth=auth,
@@ -266,6 +278,7 @@ def main():
             log_path=args.log,
             host=args.host,
             port=args.port,
+            basepath=args.basepath,
             protocol=args.protocol,
             ssl_verify=ssl_verify,
             auth=auth,
@@ -276,6 +289,7 @@ def main():
             limit=limit,
             host=args.host,
             port=args.port,
+            basepath=args.basepath,
             protocol=args.protocol,
             ssl_verify=ssl_verify,
             auth=auth,
