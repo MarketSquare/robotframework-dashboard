@@ -6,11 +6,13 @@ import { open_test_log } from "../log.js";
 import { get_run_status } from "../common.js";
 import { show_custom_graph_tooltip, hide_custom_graph_tooltip } from "../customgraphs/tooltip.js";
 
-const STATUS_BADGES = {
-    failed: ["bg-danger", "Failed"],
-    skipped: ["bg-warning text-dark", "Skipped"],
-    passed: ["bg-success", "Passed"],
-};
+// the status of a run as Robot Framework names it, badged like the test messages modal
+const CUSTOM_GRAPH_RUN_STATUSES = { passed: "PASS", failed: "FAIL", skipped: "SKIP" };
+
+function custom_graph_run_badge(run) {
+    const status = CUSTOM_GRAPH_RUN_STATUSES[get_run_status(run)];
+    return `<span class="badge test-status-badge test-status-${status.toLowerCase()} ms-3">${status}</span>`;
+}
 
 // the runs the modal lists, a click on one opens its log (at its suite or test when it has an id)
 let shownCustomGraphRuns = [];
@@ -30,10 +32,9 @@ function open_custom_graph_runs_modal(name, cellRuns, tooltip = null) {
         const run = filteredRuns.find(item => item.run_start === entry.runStart) ?? runs.find(item => item.run_start === entry.runStart);
         const label = run ? String(get_run_label(run) ?? entry.runStart) : entry.runStart;
         const start = label !== entry.runStart ? `<span class="text-secondary ms-2">${escape_html(entry.runStart)}</span>` : "";
-        const [badgeClass, badgeText] = run ? STATUS_BADGES[get_run_status(run)] : ["", ""];
-        const badge = run ? `<span class="badge ${badgeClass} ms-3">${badgeText}</span>` : "";
+        const badge = run ? custom_graph_run_badge(run) : "";
         return `<li class="list-group-item d-flex justify-content-between align-items-center" data-index="${index}" data-label="${escape_html(label)}">
-                <span><a class="custom-graph-run-log" href="#" data-index="${index}">${escape_html(label)}</a>${start}</span>${badge}</li>`;
+                <span><a class="custom-graph-run-log" href="#" data-index="${index}" title="Open the log of this run">${escape_html(label)}</a>${start}</span>${badge}</li>`;
     }).join("");
     bootstrap.Modal.getOrCreateInstance(document.getElementById("customGraphRunsModal")).show();
 }
