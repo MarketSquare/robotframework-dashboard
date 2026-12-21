@@ -146,7 +146,7 @@ Outside Customize view mode a custom graph has two buttons:
 - **Show data / graph** switches between the chart and a table with the numbers behind it.
 - **Fullscreen** shows the graph over the whole window. A graph with a limit shows five times as many values in fullscreen (a top 10 becomes a top 50), like the built-in graphs. A graph that follows the section filters takes them along into fullscreen. Close it with the close button or Escape.
 
-With [log linking](/log-linking.md) enabled, clicking a value of a custom graph (a bar, point, heatmap cell or donut slice) opens the log of the run behind it, whatever the X axis is. When several runs make up the value, for example a bar per project version, a dialog lists them newest first and opens the log of the one you pick. For graphs over suites or tests, the log opens at the suite or test when the run has only that one in the value. On a run axis, clicking a run label opens its log as well, like the built-in graphs.
+With [log linking](/log-linking.md) enabled, clicking a value of a custom graph (a bar, point, heatmap cell or donut slice) opens the log of the run behind it, whatever the X axis is. When several runs make up the value, for example a bar per project version, a dialog lists them newest first and opens the log of the one you pick. For graphs over suites or tests, the log opens at the suite or test when the run has only that one in the value. Clicking a label on the X axis (the Y axis of a horizontal bar graph) does the same for every run in that column, so a run label opens the log of its run, like the built-in graphs. Line graphs over runs have a time axis, so only their points can be clicked.
 
 ## Sharing graphs as JSON
 
